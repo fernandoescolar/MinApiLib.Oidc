@@ -21,6 +21,8 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/keys")
         var issuer = await request.Issuer.GetCurrentAsync();
         return Results.Ok(new Response(
             issuer.TrimEnd('/') + "/.well-known/openid-configuration/jwks",
+            [.. request.Options.Value.KeyManagement.SigningAlgorithms],
+            [.. OidcServerConstants.SupportedSigningAlgorithms],
             keys.OrderByDescending(k => k.Created).Select(k => (ResponseKey)k).ToList()));
     }
 }

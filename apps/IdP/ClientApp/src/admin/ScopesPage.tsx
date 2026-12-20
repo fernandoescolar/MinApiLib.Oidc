@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Badge, Button, Card, Checkbox, Code, ConfirmDialog, Field, ListField, Modal, PageHeader, Table, Tabs, TextArea } from '../components/ui';
 import { useAdmin, useBusy, useLoad } from './hooks';
-import { BusyAlerts, CheckboxList, Dash, Errors, KeyValueEditor, Loader, SecretsPanel } from './shared';
+import { AlgorithmsField, BusyAlerts, CheckboxList, Dash, Errors, KeyValueEditor, Loader, SecretsPanel } from './shared';
 import type { ApiResourceModel, NewSecretResult, ResourceModel } from './types';
 
 type Kind = 'identity-resources' | 'api-scopes' | 'api-resources';
@@ -177,7 +177,7 @@ function ResourceModal({ kind, resource, isNew, onClose, onSaved }: { kind: Kind
           </fieldset>
         )}
         <ListField id="res-claims" label="User claims" value={form.userClaims} onChange={userClaims => patch({ userClaims })} hint="Claim types included in the tokens. One per line." />
-        {isApiResource && <ListField id="res-algs" label="Allowed access token signing algorithms" value={form.allowedAccessTokenSigningAlgorithms} onChange={allowedAccessTokenSigningAlgorithms => patch({ allowedAccessTokenSigningAlgorithms })} hint="Empty: the server default. One per line." />}
+        {isApiResource && <AlgorithmsField id="res-algs" of="signingAlgorithms" label="Allowed access token signing algorithms" value={form.allowedAccessTokenSigningAlgorithms} onChange={allowedAccessTokenSigningAlgorithms => patch({ allowedAccessTokenSigningAlgorithms })} hint="None: the default of the server." />}
         <KeyValueEditor label="Properties" value={form.properties} onChange={properties => patch({ properties })} />
       </form>
     </Modal>

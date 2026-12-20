@@ -27,10 +27,10 @@ public sealed class UserAccessTokenTests : IAsyncDisposable
         }
     }
 
-    private async Task<Browser> StartAsync(TimeSpan? refreshBeforeExpiration = null)
+    private async Task<Browser> StartAsync(TimeSpan? refreshBeforeExpiration = null, string? mldsa = null)
     {
-        _server = await TestOidcServer.StartAsync();
-        _web = await TestWebApp.StartAsync(_server, refreshBeforeExpiration);
+        _server = await TestOidcServer.StartAsync(mldsa);
+        _web = await TestWebApp.StartAsync(_server, refreshBeforeExpiration, mldsa == null ? null : () => DPoPKey.CreateMLDsa(mldsa));
         _browser = new Browser(_server, _web);
         return _browser;
     }
@@ -96,6 +96,24 @@ public sealed class UserAccessTokenTests : IAsyncDisposable
         }
 
         Assert.Equal(2, _server.Log.To("/api/whoami").Select(r => new JsonWebToken(r.DPoP).Id).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData("ML-DSA-44")]
+    [InlineData("ML-DSA-65")]
+    [InlineData("ML-DSA-87")]
+    public async Task Identity_tokens_and_proofs_signed_with_ML_DSA_work(string algorithm)
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");
+        var browser = await StartAsync(mldsa: algorithm);
+
+        // The handler checks the at_hash of the identity token here.
+        await browser.SignInAsync("oidc-dpop");
+        var calls = await JsonAsync(browser, "/call");
+
+        Assert.Equal("bob", Api(calls[0]).GetProperty("sub").GetString());
+        var proof = new JsonWebToken(Assert.Single(_server!.Log.To("/api/whoami")).DPoP);
+        Assert.Equal(algorithm, proof.Alg);
     }
 
     [Fact]

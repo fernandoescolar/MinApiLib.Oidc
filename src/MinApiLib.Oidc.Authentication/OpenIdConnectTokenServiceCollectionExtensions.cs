@@ -33,7 +33,11 @@ public static class OpenIdConnectTokenServiceCollectionExtensions
         }
 
         services.AddOptions<OpenIdConnectOptions>(scheme)
-            .PostConfigure<IOptionsMonitor<OpenIdConnectTokenOptions>>((options, settings) => OpenIdConnectTokenEvents.Attach(options, scheme, settings.Get(scheme)));
+            .PostConfigure<IOptionsMonitor<OpenIdConnectTokenOptions>>((options, settings) =>
+            {
+                options.AddMLDsaTokenHashes();
+                OpenIdConnectTokenEvents.Attach(options, scheme, settings.Get(scheme));
+            });
         return services;
     }
 

@@ -10,7 +10,7 @@ namespace IdP.Features.AddClientSecret;
 public static class PublicKey
 {
     private const int MinimumRsaBits = 2048;
-    private static readonly string[] PrivateMembers = ["d", "p", "q", "dp", "dq", "qi", "oth", "k"];
+    private static readonly string[] PrivateMembers = ["d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv"];
 
     public static bool IsType(string? type)
         => type is OidcServerConstants.SecretTypes.JsonWebKey or OidcServerConstants.SecretTypes.X509CertificateBase64;
@@ -27,10 +27,10 @@ public static class PublicKey
         {
             return type == OidcServerConstants.SecretTypes.JsonWebKey ? ReadJsonWebKey(value) : ReadCertificate(value);
         }
-        catch (Exception ex) when (ex is JsonException or FormatException or ArgumentException or CryptographicException or InvalidOperationException)
+        catch (Exception ex) when (ex is JsonException or FormatException or ArgumentException or CryptographicException or InvalidOperationException or PlatformNotSupportedException)
         {
             return (null, type == OidcServerConstants.SecretTypes.JsonWebKey
-                ? "The value is not a JSON Web Key with a public RSA or EC key."
+                ? "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key."
                 : "The value is not an X.509 certificate in PEM or Base64.");
         }
     }
@@ -79,6 +79,18 @@ public static class PublicKey
                 ECDsa.Create(new ECParameters { Curve = curve, Q = new ECPoint { X = Bytes("x"), Y = Bytes("y") } }).Dispose();
                 members = ["kty", "crv", "x", "y"];
                 break;
+            case "AKP":
+                var algorithm = Text("alg") switch
+                {
+                    SecurityAlgorithms.MlDsa44 => MLDsaAlgorithm.MLDsa44,
+                    SecurityAlgorithms.MlDsa65 => MLDsaAlgorithm.MLDsa65,
+                    SecurityAlgorithms.MlDsa87 => MLDsaAlgorithm.MLDsa87,
+                    _ => throw new FormatException("Unknown algorithm.")
+                };
+                // Fails when the key does not have the length of the algorithm.
+                MLDsa.ImportMLDsaPublicKey(algorithm, Bytes("pub")).Dispose();
+                members = ["kty", "pub"];
+                break;
             default:
                 throw new FormatException("Unknown key type.");
         }
@@ -112,9 +124,10 @@ public static class PublicKey
             : X509CertificateLoader.LoadCertificate(Convert.FromBase64String(value));
         using var rsa = certificate.GetRSAPublicKey();
         using var ecdsa = certificate.GetECDsaPublicKey();
-        if (rsa == null && ecdsa == null)
+        using var mldsa = MLDsa.IsSupported ? certificate.GetMLDsaPublicKey() : null;
+        if (rsa == null && ecdsa == null && mldsa == null)
         {
-            return (null, "The certificate has no RSA or EC key.");
+            return (null, "The certificate has no RSA, EC or ML-DSA key.");
         }
 
         return rsa is { KeySize: < MinimumRsaBits }

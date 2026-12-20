@@ -9,6 +9,9 @@ internal static class TrustedIssuerTestData
 
     public static string NewIssuer() => $"https://{TestData.NewName("issuer")}.example";
 
+    public static string KeySet(MlDsaSecurityKey key)
+        => JsonSerializer.Serialize(new { keys = new[] { new { kty = "AKP", alg = key.MLDsa.Algorithm.Name, kid = key.KeyId, pub = Base64UrlEncoder.Encode(key.MLDsa.ExportMLDsaPublicKey()) } } });
+
     public static string KeySet(bool withPrivateKey = false)
     {
         var key = Key.ECDsa.ExportParameters(withPrivateKey);

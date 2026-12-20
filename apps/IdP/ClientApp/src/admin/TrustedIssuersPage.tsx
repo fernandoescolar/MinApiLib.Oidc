@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card, Checkbox, Code, ConfirmDialog, Field, ListField, Modal, PageHeader, Select, Table, TextArea } from '../components/ui';
 import { useAdmin, useBusy, useLoad } from './hooks';
-import { BusyAlerts, Dash, EnabledBadge, Errors, Loader } from './shared';
+import { AlgorithmsField, BusyAlerts, Dash, EnabledBadge, Errors, Loader } from './shared';
 import type { IdentityProviderModel, TrustedIssuerModel } from './types';
 
 const subjectTypes: Record<TrustedIssuerModel['subjectType'], string> = {
@@ -117,7 +117,7 @@ function IssuerModal({ issuer, isNew, onClose, onSaved }: { issuer: TrustedIssue
         )}
         <ListField id="issuer-clients" label="Allowed clients" value={form.allowedClients} onChange={allowedClients => patch({ allowedClients })} hint="Client ids, one per line. Empty: any client with the JWT bearer grant type." />
         <ListField id="issuer-scopes" label="Allowed scopes" value={form.allowedScopes} onChange={allowedScopes => patch({ allowedScopes })} hint="One per line. Empty: those of the client." />
-        <ListField id="issuer-algs" label="Allowed signing algorithms" value={form.allowedSigningAlgorithms} onChange={allowedSigningAlgorithms => patch({ allowedSigningAlgorithms })} hint="One per line. Empty: every asymmetric algorithm of the server." />
+        <AlgorithmsField id="issuer-algs" of="supportedAlgorithms" label="Allowed signing algorithms" value={form.allowedSigningAlgorithms} onChange={allowedSigningAlgorithms => patch({ allowedSigningAlgorithms })} hint="None: any of them." />
       </form>
     </Modal>
   );

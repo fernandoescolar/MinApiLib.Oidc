@@ -46,6 +46,10 @@ so every change is listed under *Unreleased*.
 - **Public keys of clients in `apps/IdP`.** The administration console and its API register the JSON Web Key or the
   certificate that a client signs with, for `private_key_jwt` and signed request objects. Before, only `IdP:Seed` could.
 
+- **Post-quantum signatures in `apps/IdP`.** With `IdP:SigningAlgorithms`, the IdP also signs with ML-DSA, for the clients
+  and APIs that choose it in the administration console, which now lists the algorithms instead of asking to write them.
+  Clients register ML-DSA keys and certificates, and trusted issuers ML-DSA key sets. RS256 is still the default. See
+  [Post-quantum signatures](apps/IdP/README.md#post-quantum-signatures).
 - **Security review of `apps/IdP`.** The role of administrator is checked in the database on every request. SCIM tokens
   cannot manage administrators. A new password or disabling a user revokes its refresh and reference tokens. The codes of
   an authenticator work once and their failures count for the lockout. External sign-ins ask for the second factor and
@@ -62,6 +66,11 @@ so every change is listed under *Unreleased*.
 
 ### Protocol
 
+- **Post-quantum signatures (ML-DSA, RFC 9964).** ML-DSA-44, ML-DSA-65 and ML-DSA-87 for the tokens, with automatic keys,
+  keys of the host or certificates, and for client assertions, request objects, trusted issuers and DPoP proofs. They need
+  a platform with ML-DSA, such as OpenSSL 3.5, on .NET 10 or .NET 11; elsewhere they are not announced.
+  `MinApiLib.Oidc.DPoP` has `DPoPKey.CreateMLDsa()`, and `MinApiLib.Oidc.Authentication` accepts the identity tokens. See
+  [Post-quantum signatures](docs/topics/crypto.md#post-quantum-signatures).
 - **No tokens in the log.** At the `Trace` level, the log had the whole tokens and authorization codes. Now it has only
   their last four characters, and nothing of the ones the local APIs receive.
 - **`sid` in the identity tokens.** The identity and access tokens of a user always carry the `sid` of the session, as

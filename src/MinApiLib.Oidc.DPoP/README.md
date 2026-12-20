@@ -17,6 +17,10 @@ var jwk = key.ToJwk();                          // the private key as a JWK, to 
 using var again = DPoPKey.FromJwk(jwk);
 ```
 
+`DPoPKey.CreateMLDsa()` creates a post-quantum key (`ML-DSA-65`), where `MLDsa.IsSupported`: .NET 10 or later with
+OpenSSL 3.5, for example. Its proofs have about 8 KB, so check the header limits of what is in front of the server. The
+validator accepts the three ML-DSA algorithms on those platforms.
+
 `key.Thumbprint` is the RFC 7638 thumbprint that bound tokens carry in `cnf.jkt` and that `dpop_jkt` sends.
 `DPoPKey.ComputeThumbprint` computes it for any public JWK.
 

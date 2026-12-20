@@ -36,7 +36,7 @@ In an endpoint, `HttpContext.GetAccessTokenScheme()` says whether the token came
 | With `RequireNonce`, a proof without a nonce the API issued | `401`, `use_dpop_nonce` and a new nonce in `DPoP-Nonce` |
 
 The challenge announces both schemes, `Bearer` (as `options.Challenge` of the JWT bearer scheme says) and
-`DPoP algs="ES256 PS256"`, with the error on the scheme the request used. With `Mode = DPoPTokenMode.Required` it only
+`DPoP algs="ES256 PS256 ..."`, with the error on the scheme the request used. With `Mode = DPoPTokenMode.Required` it only
 announces `DPoP`.
 
 ## Options
@@ -44,7 +44,7 @@ announces `DPoP`.
 | Option | Default | |
 |---|---|---|
 | `Mode` | `Allowed` | `Required` accepts DPoP-bound tokens only |
-| `SupportedAlgorithms` | ES256, PS256 | Accepted proof algorithms |
+| `SupportedAlgorithms` | ES256, PS256, and ML-DSA-44, ML-DSA-65 and ML-DSA-87 where the platform has them | Accepted proof algorithms |
 | `ProofLifetime`, `ClockSkew` | 1 minute each | How old a proof can be |
 | `RequireNonce` | `false` | Proofs must carry a nonce of the API (RFC 9449 section 9) |
 | `NonceLifetime` | 5 minutes | How long a nonce is accepted |

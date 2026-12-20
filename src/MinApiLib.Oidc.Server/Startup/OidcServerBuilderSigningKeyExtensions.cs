@@ -35,6 +35,13 @@ public static class OidcServerBuilderSigningKeyExtensions
             throw new InvalidOperationException("Invalid curve for signing algorithm");
         }
 
+        // An ML-DSA key is for one algorithm.
+        var mldsaAlgorithm = CryptoHelper.GetMLDsaAlgorithmName(credential.Key);
+        if ((mldsaAlgorithm != null || CryptoHelper.IsPostQuantum(credential.Algorithm)) && mldsaAlgorithm != credential.Algorithm)
+        {
+            throw new InvalidOperationException($"The key is for {mldsaAlgorithm ?? "other algorithms"}, not for {credential.Algorithm}");
+        }
+
         if (credential.Key is IdentityModel.Tokens.JsonWebKey jsonWebKey)
         {
             if (jsonWebKey.Kty == JsonWebAlgorithmsKeyTypes.EllipticCurve && !CryptoHelper.IsValidCrvValueForAlgorithm(jsonWebKey.Crv))
@@ -141,6 +148,19 @@ public static class OidcServerBuilderSigningKeyExtensions
     }
 
     /// <summary>
+    /// Sets an ML-DSA signing credential, for post-quantum signatures. The key says which of the ML-DSA algorithms it is for.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="key">The ML-DSA key.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddSigningCredential(this IOidcServerBuilder builder, MlDsaSecurityKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        return builder.AddSigningCredential(new SigningCredentials(key, key.MLDsa.Algorithm.Name));
+    }
+
+    /// <summary>
     /// Sets the temporary signing credential.
     /// </summary>
     /// <param name="builder">The builder.</param>
@@ -236,6 +256,19 @@ public static class OidcServerBuilderSigningKeyExtensions
         };
 
         return builder.AddValidationKey(keyInfo);
+    }
+
+    /// <summary>
+    /// Adds an ML-DSA validation key.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="key">The ML-DSA key</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddValidationKey(this IOidcServerBuilder builder, MlDsaSecurityKey key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+
+        return builder.AddValidationKey(new SecurityKeyInfo { Key = key, SigningAlgorithm = key.MLDsa.Algorithm.Name });
     }
 
     /// <summary>

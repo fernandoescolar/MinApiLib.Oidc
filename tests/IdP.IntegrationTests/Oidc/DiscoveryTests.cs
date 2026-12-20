@@ -39,7 +39,7 @@ public sealed class DiscoveryTests(InstallationsFixture installations)
         Contains(document, "grant_types_supported", "authorization_code", "client_credentials", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code",
             "urn:ietf:params:oauth:grant-type:token-exchange", "urn:ietf:params:oauth:grant-type:jwt-bearer");
         Contains(document, "token_endpoint_auth_methods_supported", "client_secret_basic", "client_secret_post", "private_key_jwt", "client_secret_jwt");
-        Contains(document, "dpop_signing_alg_values_supported", "ES256");
+        Contains(document, "dpop_signing_alg_values_supported", "ES256", "ML-DSA-65");
         Assert.Equal(["S256"], document.GetProperty("code_challenge_methods_supported").EnumerateArray().Select(v => v.GetString()));
     }
 
@@ -50,8 +50,8 @@ public sealed class DiscoveryTests(InstallationsFixture installations)
 
         var keys = (await idp.GetAsync("/.well-known/openid-configuration/jwks")).Succeeded().Body.GetProperty("keys").EnumerateArray().ToList();
 
-        Assert.NotEmpty(keys);
-        Assert.All(keys, key => Assert.Empty(key.EnumerateObject().Select(p => p.Name).Intersect(["d", "p", "q", "dp", "dq", "qi", "k"])));
+        Assert.Equal(["ML-DSA-65", "RS256"], keys.Select(key => key.GetProperty("alg").GetString()).Order());
+        Assert.All(keys, key => Assert.Empty(key.EnumerateObject().Select(p => p.Name).Intersect(["d", "p", "q", "dp", "dq", "qi", "k", "priv"])));
     }
 
     private static void Contains(JsonElement document, string name, params string[] values)

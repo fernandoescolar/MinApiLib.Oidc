@@ -67,6 +67,13 @@ and `401` answers are handled as [MinApiLib.Oidc.Http](../MinApiLib.Oidc.Http/RE
 describes. The user's tokens are requested through the back-channel of their OpenID Connect scheme
 (`BackchannelHttpHandler`).
 
+## Post-quantum signatures
+
+`AddOpenIdConnectTokens` lets the scheme accept identity tokens signed with ML-DSA, which the OpenID Connect handler
+refuses on its own because it does not know the hash of their `at_hash`. For a scheme without it, call
+`options.AddMLDsaTokenHashes()` in `AddOpenIdConnect`. For post-quantum DPoP proofs too, set
+`options.CreateDPoPKey = () => DPoPKey.CreateMLDsa()`. Both need a platform with ML-DSA, such as OpenSSL 3.5.
+
 ## Limitations
 
 - The scheme's events must be set with `options.Events`; `EventsType` is not supported.

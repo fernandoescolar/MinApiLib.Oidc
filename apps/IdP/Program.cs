@@ -33,6 +33,11 @@ var oidc = builder.Services.AddOidcServer(options =>
     {
         options.IssuerUri = string.IsNullOrWhiteSpace(settings.Issuer) ? null : settings.Issuer;
         options.KeyManagement.Enabled = true;
+        if (settings.SigningAlgorithms is { Count: > 0 } algorithms)
+        {
+            options.KeyManagement.SigningAlgorithms = algorithms;
+        }
+
         options.JwtBearerGrant.Enabled = true;
         options.Authentication.EnforceAcrValues = true;
         options.Authentication.CookieSameSiteMode = settings.CookieSameSite;

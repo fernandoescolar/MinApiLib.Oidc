@@ -6,10 +6,13 @@ namespace IdP.Tests.Features.TrustedIssuers;
 public sealed class CreateOrUpdateTrustedIssuerTests(IdPFixture fixture)
 {
     [Theory]
-    [InlineData("userName")]
-    [InlineData("subjectId")]
-    public async Task Returns_201_and_a_client_gets_tokens_for_the_user_an_assertion_names(string subjectType)
+    [InlineData("userName", "ES256")]
+    [InlineData("subjectId", "ES256")]
+    [InlineData("subjectId", "ML-DSA-65")]
+    public async Task Returns_201_and_a_client_gets_tokens_for_the_user_an_assertion_names(string subjectType, string algorithm)
     {
+        Assert.SkipUnless(algorithm == "ES256" || MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");
+        var mldsa = algorithm == "ES256" ? null : CryptoHelper.CreateMLDsaSecurityKey(algorithm);
         using var admin = await Browser.AdminAsync(fixture);
         var issuer = TrustedIssuerTestData.NewIssuer();
         var userName = TestData.NewName("user");
@@ -21,7 +24,7 @@ public sealed class CreateOrUpdateTrustedIssuerTests(IdPFixture fixture)
         Assert.Equal(HttpStatusCode.Created, client.StatusCode);
         var secret = (await client.Json()).GetProperty("clientSecret").GetString()!;
 
-        var response = await admin.PutJson("/api/admin/trusted-issuers", new { issuer, jsonWebKeySet = TrustedIssuerTestData.KeySet(), subjectType });
+        var response = await admin.PutJson("/api/admin/trusted-issuers", new { issuer, jsonWebKeySet = mldsa == null ? TrustedIssuerTestData.KeySet() : TrustedIssuerTestData.KeySet(mldsa), subjectType, allowedSigningAlgorithms = new[] { algorithm } });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         using var partner = fixture.Factory.CreateClient();
@@ -37,7 +40,7 @@ public sealed class CreateOrUpdateTrustedIssuerTests(IdPFixture fixture)
                 Audience = (await partner.GetJson("/.well-known/openid-configuration")).GetProperty("issuer").GetString(),
                 Expires = DateTime.UtcNow.AddMinutes(1),
                 Claims = new Dictionary<string, object> { ["sub"] = subjectType == "userName" ? userName : userId, ["jti"] = Guid.NewGuid().ToString() },
-                SigningCredentials = new SigningCredentials(TrustedIssuerTestData.Key, SecurityAlgorithms.EcdsaSha256)
+                SigningCredentials = new SigningCredentials(mldsa == null ? TrustedIssuerTestData.Key : mldsa, algorithm)
             })
         });
         Assert.True(token.IsSuccessStatusCode, await token.Text());

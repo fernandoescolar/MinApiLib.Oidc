@@ -25,7 +25,9 @@ public sealed class InstallationsFixture : IAsyncLifetime
         _installations = Enum.GetValues<Database>().ToDictionary(d => d, d => new Lazy<Task<IdPInstallation>>(() => InstallAsync(d, d.ToString().ToLowerInvariant(), null, new()
         {
             ["IdP__Admin__Password"] = IdPInstallation.AdminPassword,
-            ["IdP__Admin__Email"] = "admin@example.test"
+            ["IdP__Admin__Email"] = "admin@example.test",
+            ["IdP__SigningAlgorithms__0"] = "RS256",
+            ["IdP__SigningAlgorithms__1"] = "ML-DSA-65"
         })));
     }
 

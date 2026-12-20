@@ -67,9 +67,9 @@ public sealed class DPoPProofValidator(DPoPProofValidationOptions options, IDPoP
             return DPoPProofValidationResult.Failed("DPoP proof has an invalid jwk header", ex);
         }
 
-        if (jwk.HasPrivateKey || jwkElement.TryGetProperty("d", out _) || jwk.Kty is not (JsonWebAlgorithmsKeyTypes.EllipticCurve or JsonWebAlgorithmsKeyTypes.RSA))
+        if (jwk.HasPrivateKey || jwkElement.TryGetProperty("d", out _) || jwk.Kty is not (JsonWebAlgorithmsKeyTypes.EllipticCurve or JsonWebAlgorithmsKeyTypes.RSA or JsonWebAlgorithmsKeyTypes.Akp))
         {
-            return DPoPProofValidationResult.Failed("DPoP proof jwk must be a public RSA or EC key");
+            return DPoPProofValidationResult.Failed("DPoP proof jwk must be a public RSA, EC or ML-DSA key");
         }
 
         // Signed by that key.

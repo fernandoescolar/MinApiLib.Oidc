@@ -120,6 +120,21 @@ public static class OidcServerConstants
         public const string JwtBearerValidation = "JwtBearerValidation";
     }
 
+    /// <summary>
+    /// ML-DSA (FIPS 204), the signatures that a quantum computer cannot forge. They need .NET 10 or later over a
+    /// cryptographic library that has them: OpenSSL 3.5, or a recent Windows.
+    /// </summary>
+    public static readonly IEnumerable<string> PostQuantumSigningAlgorithms = new List<string>
+    {
+        SecurityAlgorithms.MlDsa44,
+        SecurityAlgorithms.MlDsa65,
+        SecurityAlgorithms.MlDsa87
+    };
+
+    /// <summary>
+    /// The algorithms the server signs with and accepts. They have <see cref="PostQuantumSigningAlgorithms"/> only where the
+    /// platform supports them.
+    /// </summary>
     public static readonly IEnumerable<string> SupportedSigningAlgorithms = new List<string>
     {
         SecurityAlgorithms.RsaSha256,
@@ -133,7 +148,7 @@ public static class OidcServerConstants
         SecurityAlgorithms.EcdsaSha256,
         SecurityAlgorithms.EcdsaSha384,
         SecurityAlgorithms.EcdsaSha512
-    };
+    }.Concat(MLDsa.IsSupported ? PostQuantumSigningAlgorithms : []).ToList();
 
     /// <summary>The HMAC algorithms accepted in <c>client_secret_jwt</c> assertions, and nowhere else.</summary>
     public static readonly IEnumerable<string> SupportedSymmetricSigningAlgorithms = new List<string>

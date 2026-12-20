@@ -23,7 +23,7 @@ public sealed class TestWebApp : IAsyncDisposable
 
     public HttpMessageHandler CreateHandler() => _server.CreateHandler();
 
-    public static async Task<TestWebApp> StartAsync(TestOidcServer server, TimeSpan? refreshBeforeExpiration = null)
+    public static async Task<TestWebApp> StartAsync(TestOidcServer server, TimeSpan? refreshBeforeExpiration = null, Func<DPoPKey>? createDPoPKey = null)
     {
         var refreshBefore = refreshBeforeExpiration ?? TimeSpan.FromMinutes(1);
         var backchannel = server.CreateHandler();
@@ -47,6 +47,7 @@ public sealed class TestWebApp : IAsyncDisposable
                     services.AddOpenIdConnectTokens("oidc-dpop", options =>
                     {
                         options.UseDPoP = true;
+                        options.CreateDPoPKey = createDPoPKey ?? options.CreateDPoPKey;
                         options.RefreshBeforeExpiration = refreshBefore;
                     });
 

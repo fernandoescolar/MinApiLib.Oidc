@@ -69,12 +69,13 @@ builder.Services.AddOidcServer()
 
 The server supports X.509 certificates (as files or from the Windows certificate store), RSA keys and EC keys for
 signing and validating tokens. Each key is used with a compatible algorithm: RS256, RS384, RS512, PS256, PS384,
-PS512, ES256, ES384 or ES512.
+PS512, ES256, ES384 or ES512. ML-DSA keys sign with [ML-DSA](crypto.md#post-quantum-signatures), where the platform has it.
 
 * `AddSigningCredential`
   : Adds a signing key. Its overloads take a `SigningCredentials`, an `X509Certificate2`, the name of a certificate
     in the certificate store, a `SecurityKey` and an algorithm, or an `RsaSecurityKey` or `ECDsaSecurityKey` with an
-    algorithm from `OidcServerConstants.RsaSigningAlgorithm` or `OidcServerConstants.ECDsaSigningAlgorithm`.
+    algorithm from `OidcServerConstants.RsaSigningAlgorithm` or `OidcServerConstants.ECDsaSigningAlgorithm`, or an
+    `MlDsaSecurityKey`.
 * `AddDeveloperSigningCredential`
   : Creates an RSA key at startup, for development. By default it writes the key to `tempkey.jwk` in the current
     directory and reuses it on the next start. The server logs a warning when it is used outside the Development

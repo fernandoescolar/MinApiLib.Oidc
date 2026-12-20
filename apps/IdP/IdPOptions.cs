@@ -26,6 +26,12 @@ public sealed class IdPOptions
     /// </summary>
     public bool ForwardedHeaders { get; set; } = true;
 
+    /// <summary>
+    /// The algorithms the server signs the tokens with, each with its own key, created and rotated by it. The first one is the
+    /// default, and the others are for the clients and APIs that allow only them. RS256 when empty.
+    /// </summary>
+    public List<string>? SigningAlgorithms { get; set; }
+
     public StorageOptions Storage { get; set; } = new();
 
     /// <summary>The name of the database in MongoDB. The other databases have it in the connection string.</summary>

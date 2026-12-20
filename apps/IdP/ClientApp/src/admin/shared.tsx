@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Badge, Button, Checkbox, Code, ConfirmDialog, CopyButton, Field, Modal, Select, Spinner, Table, TextArea, formatDate } from '../components/ui';
-import { useBusy, type Busy, type Loaded } from './hooks';
-import type { Claim, ClientClaim, EventModel, NewSecretResult, SecretModel } from './types';
+import { useAdmin, useBusy, useLoad, type Busy, type Loaded } from './hooks';
+import type { Claim, ClientClaim, EventModel, KeysModel, NewSecretResult, SecretModel } from './types';
 
 export function Errors({ messages, onClose }: { messages: string[] | null; onClose?: () => void }) {
   if (!messages || messages.length === 0) return null;
@@ -175,6 +175,38 @@ export function CheckboxList({ id, options, selected, onChange, empty = 'Nothing
   );
 }
 
+/** ML-DSA, the signatures that a quantum computer cannot forge. */
+export function isPostQuantum(algorithm: string): boolean {
+  return algorithm.startsWith('ML-DSA-');
+}
+
+/** Picks signing algorithms: the ones the server signs tokens with, or every one it accepts in what others sign. */
+export function AlgorithmsField({ id, label, hint, of, value, onChange }: {
+  id: string;
+  label: string;
+  hint: string;
+  of: 'signingAlgorithms' | 'supportedAlgorithms';
+  value: string[];
+  onChange: (value: string[]) => void;
+}) {
+  const { api } = useAdmin();
+  const state = useLoad(() => api.get<KeysModel>('/api/admin/keys'), [api]);
+  return (
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium text-slate-700">{label}</legend>
+      <p className="text-xs text-slate-500">{hint}</p>
+      <Loader state={state}>
+        {keys => {
+          const options: Option[] = keys[of].map(a => ({ value: a, label: a, hint: isPostQuantum(a) ? 'Post-quantum' : undefined }));
+          // One that is no longer available stays, so it can be taken off.
+          const missing = value.filter(a => !keys[of].includes(a)).map(a => ({ value: a, label: a, hint: 'This server does not have it: what needs it fails.' }));
+          return <CheckboxList id={id} options={[...options, ...missing]} selected={value} onChange={onChange} />;
+        }}
+      </Loader>
+    </fieldset>
+  );
+}
+
 const secretTypes: Record<string, string> = {
   SharedSecret: 'Shared secret',
   SymmetricKey: 'Symmetric key',
@@ -250,7 +282,7 @@ export function SecretsPanel({ secrets, clientKeys = false, onAdd, onRemove, onC
           <Field id="secret-description" label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Where it is used" />
           <Field id="secret-expiration" label="Expiration" type="datetime-local" value={form.expiration} onChange={e => setForm({ ...form, expiration: e.target.value })} hint="Leave empty for a secret that never expires." />
           {publicKey ? (
-            <TextArea id="secret-value" label={form.type === 'JWK' ? 'JSON Web Key' : 'Certificate'} required spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint={form.type === 'JWK' ? 'An RSA or EC key, without its private part. It also verifies signed requests.' : 'In PEM or Base64, without the private key. It also verifies signed requests.'} />
+            <TextArea id="secret-value" label={form.type === 'JWK' ? 'JSON Web Key' : 'Certificate'} required spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint={form.type === 'JWK' ? 'An RSA, EC or ML-DSA (post-quantum) key, without its private part. It also verifies signed requests.' : 'In PEM or Base64, without the private key. It also verifies signed requests.'} />
           ) : <Field id="secret-value" label="Value" type="text" autoComplete="off" spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint="Leave empty to generate a random one." />}
         </Modal>
       )}

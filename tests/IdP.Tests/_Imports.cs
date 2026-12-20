@@ -51,3 +51,5 @@ global using IdP.Directories;
 global using IdP.Ldap;
 global using MinApiLib.Ldap.Server;
 global using DotNet.Testcontainers.Networks;
+global using MinApiLib.Oidc.Server.Core.ClientAuthentication;
+global using CryptoHelper = MinApiLib.Oidc.Server.Core.Keys.CryptoHelper;

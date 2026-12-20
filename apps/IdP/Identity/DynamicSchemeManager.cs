@@ -135,6 +135,7 @@ public sealed class DynamicSchemeManager(
             options.Scope.Add(scope);
         }
 
+        options.AddMLDsaTokenHashes();
         options.TokenValidationParameters.NameClaimType = JwtClaimTypes.Name;
         options.TokenValidationParameters.RoleClaimType = JwtClaimTypes.Role;
 

@@ -19,4 +19,7 @@ public class JsonWebKey
     public string? x { get; set; }
     public string? y { get; set; }
     public string? crv { get; set; }
+
+    /// <summary>The public key of an <c>AKP</c> key, which is how the ML-DSA keys are.</summary>
+    public string? pub { get; set; }
 }

@@ -76,7 +76,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/trusted-is
     {
         try
         {
-            return new Microsoft.IdentityModel.Tokens.JsonWebKeySet(json).Keys.Any(k => k.Kty is "RSA" or "EC" && !k.HasPrivateKey);
+            return new Microsoft.IdentityModel.Tokens.JsonWebKeySet(json).Keys.Any(k => k.Kty is "RSA" or "EC" or "AKP" && !k.HasPrivateKey);
         }
         catch (Exception ex) when (ex is ArgumentException or JsonException)
         {

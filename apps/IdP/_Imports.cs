@@ -82,3 +82,4 @@ global using MinApiLib.Scim;
 global using MinApiLib.Scim.Abstractions;
 global using MinApiLib.Scim.Protocol;
 global using Secret = MinApiLib.Oidc.Server.Core.ClientAuthentication.Secret;
+global using SecurityAlgorithms = Microsoft.IdentityModel.Tokens.SecurityAlgorithms;

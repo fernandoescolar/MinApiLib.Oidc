@@ -11,8 +11,8 @@ public sealed class DPoPJwtBearerOptions
     /// <summary>Which access tokens the scheme accepts. Defaults to <see cref="DPoPTokenMode.Allowed"/>.</summary>
     public DPoPTokenMode Mode { get; set; } = DPoPTokenMode.Allowed;
 
-    /// <summary>The algorithms accepted for proofs, announced in the challenge. Defaults to ES256 and PS256.</summary>
-    public ICollection<string> SupportedAlgorithms { get; set; } = [SecurityAlgorithms.EcdsaSha256, SecurityAlgorithms.RsaSsaPssSha256];
+    /// <summary>The algorithms accepted for proofs, announced in the challenge. Defaults to <see cref="DPoPProofValidationOptions.DefaultAlgorithms"/>.</summary>
+    public ICollection<string> SupportedAlgorithms { get; set; } = [.. DPoPProofValidationOptions.DefaultAlgorithms];
 
     /// <summary>How long after <c>iat</c> a proof is accepted. Defaults to one minute.</summary>
     public TimeSpan ProofLifetime { get; set; } = TimeSpan.FromMinutes(1);

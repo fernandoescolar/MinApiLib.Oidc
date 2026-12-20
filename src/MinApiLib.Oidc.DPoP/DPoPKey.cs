@@ -4,8 +4,8 @@
 namespace MinApiLib.Oidc.DPoP;
 
 /// <summary>
-/// A key the client proves possession of with DPoP (RFC 9449): an EC P-256 key (<c>ES256</c>) or an RSA key
-/// (<c>PS256</c>). Only its public part leaves the application, in the <c>jwk</c> header of each proof.
+/// A key the client proves possession of with DPoP (RFC 9449): an EC P-256 key (<c>ES256</c>), an RSA key
+/// (<c>PS256</c>) or, against quantum computers, an ML-DSA key (<c>ML-DSA-65</c>). Only its public part leaves the application, in the <c>jwk</c> header of each proof.
 /// </summary>
 public sealed class DPoPKey : IDisposable
 {
@@ -13,10 +13,10 @@ public sealed class DPoPKey : IDisposable
     // (the thumbprint) that a new instance of the same key shares.
     private static readonly CryptoProviderFactory UncachedProviders = new() { CacheSignatureProviders = false };
 
-    private readonly AsymmetricAlgorithm _key;
+    private readonly IDisposable _key;
     private readonly Dictionary<string, string> _privateJwk;
 
-    private DPoPKey(AsymmetricAlgorithm key, SecurityKey securityKey, string algorithm, Dictionary<string, string> publicJwk, Dictionary<string, string> privateJwk)
+    private DPoPKey(IDisposable key, SecurityKey securityKey, string algorithm, Dictionary<string, string> publicJwk, Dictionary<string, string> privateJwk)
     {
         _key = key;
         _privateJwk = privateJwk;
@@ -27,7 +27,7 @@ public sealed class DPoPKey : IDisposable
         Thumbprint = ComputeThumbprint(publicJwk);
     }
 
-    /// <summary>Gets the signing algorithm of the proofs: <c>ES256</c> or <c>PS256</c>.</summary>
+    /// <summary>Gets the signing algorithm of the proofs: <c>ES256</c>, <c>PS256</c> or one of ML-DSA.</summary>
     public string Algorithm { get; }
 
     /// <summary>Gets the key, to sign with.</summary>
@@ -50,10 +50,18 @@ public sealed class DPoPKey : IDisposable
     public static DPoPKey CreateRsa(int keySize = 2048) => FromRsa(RSA.Create(keySize));
 
     /// <summary>
-    /// Reads a key from a JSON Web Key with its private part, as written by <see cref="ToJwk"/>: an EC P-256 key or an
-    /// RSA key.
+    /// Creates an ML-DSA key (FIPS 204), for post-quantum proofs. They are much longer than the others: about 8 KB in the
+    /// header of each request with <c>ML-DSA-65</c>.
     /// </summary>
-    /// <exception cref="ArgumentException">The JSON is not an EC P-256 or RSA private key.</exception>
+    /// <param name="algorithm"><c>ML-DSA-44</c>, <c>ML-DSA-65</c> or <c>ML-DSA-87</c>.</param>
+    /// <exception cref="PlatformNotSupportedException">The platform has no ML-DSA: see <see cref="MLDsa.IsSupported"/>.</exception>
+    public static DPoPKey CreateMLDsa(string algorithm = SecurityAlgorithms.MlDsa65) => FromMLDsa(MLDsa.GenerateKey(MLDsaAlgorithmOf(algorithm)));
+
+    /// <summary>
+    /// Reads a key from a JSON Web Key with its private part, as written by <see cref="ToJwk"/>: an EC P-256 key, an
+    /// RSA key or an ML-DSA key.
+    /// </summary>
+    /// <exception cref="ArgumentException">The JSON is not an EC P-256, RSA or ML-DSA private key.</exception>
     public static DPoPKey FromJwk(string json)
     {
         ArgumentException.ThrowIfNullOrEmpty(json);
@@ -97,8 +105,18 @@ public sealed class DPoPKey : IDisposable
                     InverseQ = Bytes("qi")
                 });
                 return FromRsa(rsa);
+            case "AKP":
+                // The private key is a seed that gives the public one, which can be left out.
+                var key = FromMLDsa(MLDsa.ImportMLDsaPrivateSeed(MLDsaAlgorithmOf(Member("alg")), Bytes("priv")));
+                if (jwk.TryGetValue("pub", out var pub) && pub != key.PublicJwk["pub"])
+                {
+                    key.Dispose();
+                    throw new ArgumentException("The public part of the DPoP key is not the one of its private part.", nameof(json));
+                }
+
+                return key;
             default:
-                throw new ArgumentException("The DPoP key must be an EC P-256 or an RSA JSON Web Key.", nameof(json));
+                throw new ArgumentException("The DPoP key must be an EC P-256, an RSA or an ML-DSA JSON Web Key.", nameof(json));
         }
     }
 
@@ -148,6 +166,27 @@ public sealed class DPoPKey : IDisposable
         return new DPoPKey(key, new RsaSecurityKey(key), SecurityAlgorithms.RsaSsaPssSha256, publicJwk, privateJwk);
     }
 
+    private static DPoPKey FromMLDsa(MLDsa key)
+    {
+        var publicJwk = new Dictionary<string, string>
+        {
+            ["kty"] = "AKP",
+            ["alg"] = key.Algorithm.Name,
+            ["pub"] = Base64UrlEncoder.Encode(key.ExportMLDsaPublicKey())
+        };
+        var privateJwk = new Dictionary<string, string>(publicJwk) { ["priv"] = Base64UrlEncoder.Encode(key.ExportMLDsaPrivateSeed()) };
+
+        return new DPoPKey(key, new MlDsaSecurityKey(key), key.Algorithm.Name, publicJwk, privateJwk);
+    }
+
+    private static MLDsaAlgorithm MLDsaAlgorithmOf(string algorithm) => algorithm switch
+    {
+        SecurityAlgorithms.MlDsa44 => MLDsaAlgorithm.MLDsa44,
+        SecurityAlgorithms.MlDsa65 => MLDsaAlgorithm.MLDsa65,
+        SecurityAlgorithms.MlDsa87 => MLDsaAlgorithm.MLDsa87,
+        _ => throw new ArgumentException($"{algorithm} is not an ML-DSA algorithm.", nameof(algorithm))
+    };
+
     /// <summary>
     /// RFC 7638: the SHA-256 of the required members of the public key, in lexicographic order, without whitespace.
     /// </summary>
@@ -157,6 +196,7 @@ public sealed class DPoPKey : IDisposable
         {
             "EC" => new[] { "crv", "kty", "x", "y" },
             "RSA" => ["e", "kty", "n"],
+            "AKP" => ["alg", "kty", "pub"],
             var kty => throw new ArgumentException($"Unsupported key type '{kty}'.", nameof(publicJwk))
         };
 

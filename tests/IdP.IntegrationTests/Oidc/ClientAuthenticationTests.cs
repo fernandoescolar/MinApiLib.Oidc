@@ -8,7 +8,7 @@ public sealed class ClientAuthenticationTests(InstallationsFixture installations
 {
     private const string AssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
-    [Theory, EveryDatabase("client_secret_basic", "client_secret_post", "client_secret_jwt", "private_key_jwt", "private_key_jwt from the configuration")]
+    [Theory, EveryDatabase("client_secret_basic", "client_secret_post", "client_secret_jwt", "private_key_jwt", "private_key_jwt with ML-DSA", "private_key_jwt from the configuration")]
     public async Task A_client_authenticates_with_each_method(Database database, string method)
     {
         var idp = await installations.GetAsync(database);
@@ -33,6 +33,11 @@ public sealed class ClientAuthenticationTests(InstallationsFixture installations
                 var key = Jwk.NewKey();
                 await admin.PostAsync($"clients/{client.Id}/secrets", new { type = "JWK", value = Jwk.Public(key).ToJsonString() });
                 await AddAssertionAsync(form, client, key);
+                break;
+            case "private_key_jwt with ML-DSA":
+                var postQuantumKey = Jwk.NewPostQuantumKey();
+                await admin.PostAsync($"clients/{client.Id}/secrets", new { type = "JWK", value = Jwk.Public(postQuantumKey).ToJsonString() });
+                await AddAssertionAsync(form, client, postQuantumKey);
                 break;
             default:
                 await AddAssertionAsync(form, client, SeededClient.Key);

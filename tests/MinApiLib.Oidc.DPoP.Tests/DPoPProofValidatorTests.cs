@@ -34,11 +34,15 @@ public class DPoPProofValidatorTests
         Assert.Equal("server-nonce", result.Nonce);
     }
 
-    [Fact]
-    public async Task RSA_proofs_are_accepted_too()
+    [Theory]
+    [InlineData("RSA")]
+    [InlineData("ML-DSA-44")]
+    [InlineData("ML-DSA-65")]
+    [InlineData("ML-DSA-87")]
+    public async Task Proofs_of_other_keys_are_accepted_too(string kind)
     {
         var (validator, clock) = Create();
-        using var key = DPoPKey.CreateRsa();
+        using var key = DPoPKeyTests.Create(kind);
 
         var result = await validator.ValidateAsync(DPoPProof.Create(key, HttpMethod.Post, Url, issuedAt: clock.Now), "POST", Url, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -71,6 +75,24 @@ public class DPoPProofValidatorTests
 
         Assert.False(result.IsValid);
         Assert.Contains(error, result.Error);
+    }
+
+    [Fact]
+    public async Task ML_DSA_proof_with_the_private_key_is_rejected()
+    {
+        var (validator, clock) = Create();
+        using var key = DPoPKeyTests.Create("ML-DSA-65");
+        var proof = new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
+        {
+            TokenType = DPoPConstants.ProofTokenType,
+            Claims = new Dictionary<string, object> { ["jti"] = "1", ["htm"] = "GET", ["htu"] = Url.ToString(), ["iat"] = clock.Now.ToUnixTimeSeconds() },
+            AdditionalHeaderClaims = new Dictionary<string, object> { ["jwk"] = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(key.ToJwk())! },
+            SigningCredentials = new SigningCredentials(key.SecurityKey, key.Algorithm)
+        });
+
+        var result = await validator.ValidateAsync(proof, "GET", Url, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Contains("must be a public", result.Error);
     }
 
     [Fact]

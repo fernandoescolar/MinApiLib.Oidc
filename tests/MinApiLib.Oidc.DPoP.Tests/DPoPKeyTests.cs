@@ -24,9 +24,12 @@ public class DPoPKeyTests
     [Theory]
     [InlineData("EC")]
     [InlineData("RSA")]
+    [InlineData("ML-DSA-44")]
+    [InlineData("ML-DSA-65")]
+    [InlineData("ML-DSA-87")]
     public void Thumbprint_matches_the_one_of_Microsoft_IdentityModel(string kty)
     {
-        using var key = kty == "EC" ? DPoPKey.CreateECDsa() : DPoPKey.CreateRsa();
+        using var key = Create(kty);
 
         var jwk = JsonWebKeyConverter.ConvertFromSecurityKey(key.SecurityKey);
 
@@ -36,9 +39,12 @@ public class DPoPKeyTests
     [Theory]
     [InlineData("EC", "ES256")]
     [InlineData("RSA", "PS256")]
+    [InlineData("ML-DSA-44", "ML-DSA-44")]
+    [InlineData("ML-DSA-65", "ML-DSA-65")]
+    [InlineData("ML-DSA-87", "ML-DSA-87")]
     public async Task Key_survives_a_round_trip_through_its_JWK(string kty, string algorithm)
     {
-        using var key = kty == "EC" ? DPoPKey.CreateECDsa() : DPoPKey.CreateRsa();
+        using var key = Create(kty);
 
         using var restored = DPoPKey.FromJwk(key.ToJwk());
 
@@ -59,11 +65,22 @@ public class DPoPKeyTests
         Assert.Equal(["e", "kty", "n"], key.PublicJwk.Keys.Order());
     }
 
+    [Fact]
+    public void Public_JWK_of_ML_DSA_has_no_private_members()
+    {
+        using var key = Create("ML-DSA-65");
+
+        Assert.Equal(["alg", "kty", "pub"], key.PublicJwk.Keys.Order());
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("""{"kty":"oct","k":"AAAA"}""")]
     [InlineData("""{"kty":"EC","crv":"P-384","x":"AA","y":"AA","d":"AA"}""")]
     [InlineData("""{"kty":"EC","crv":"P-256","x":"AA","y":"AA"}""")]
+    [InlineData("""{"kty":"AKP","alg":"ML-DSA-65","pub":"AA","priv":"AA"}""")]
+    [InlineData("""{"kty":"AKP","alg":"ML-DSA-65","pub":"AA"}""")]
+    [InlineData("""{"kty":"AKP","alg":"ES256","pub":"AA","priv":"AA"}""")]
     public void Invalid_JWK_is_rejected(string json)
         => Assert.Throws<ArgumentException>(() => DPoPKey.FromJwk(json));
 
@@ -81,6 +98,35 @@ public class DPoPKeyTests
         var proof = DPoPProof.Create(again, HttpMethod.Get, new Uri("https://api/orders"));
 
         Assert.True((await ValidateAsync(proof, again.SecurityKey)).IsValid);
+    }
+
+    [Fact]
+    public void ML_DSA_key_gets_its_public_part_from_the_private_one()
+    {
+        using var key = Create("ML-DSA-65");
+        using var other = Create("ML-DSA-65");
+        var jwk = System.Text.Json.Nodes.JsonNode.Parse(key.ToJwk())!.AsObject();
+
+        jwk["pub"] = other.PublicJwk["pub"];
+        Assert.Throws<ArgumentException>(() => DPoPKey.FromJwk(jwk.ToJsonString()));
+        jwk.Remove("pub");
+        using var restored = DPoPKey.FromJwk(jwk.ToJsonString());
+        Assert.Equal(key.Thumbprint, restored.Thumbprint);
+    }
+
+    /// <summary>A key of that type or ML-DSA algorithm. Skips the test where there is no ML-DSA.</summary>
+    internal static DPoPKey Create(string kind)
+    {
+        switch (kind)
+        {
+            case "EC":
+                return DPoPKey.CreateECDsa();
+            case "RSA":
+                return DPoPKey.CreateRsa();
+            default:
+                Assert.SkipUnless(MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");
+                return DPoPKey.CreateMLDsa(kind);
+        }
     }
 
     internal static Task<TokenValidationResult> ValidateAsync(string proof, SecurityKey key)

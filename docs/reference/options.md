@@ -365,7 +365,8 @@ tokens it receives (at the userinfo, introspection and nonce endpoints, for exam
   : The tolerated difference between the client and server clocks. Defaults to 1 minute.
 * `SupportedSigningAlgorithms`
   : The signing algorithms accepted for proofs. Only asymmetric algorithms are allowed. Defaults to RS256, RS384,
-    RS512, PS256, PS384, PS512, ES256, ES384 and ES512.
+    RS512, PS256, PS384, PS512, ES256, ES384 and ES512, and the
+    [ML-DSA](../topics/crypto.md#post-quantum-signatures) ones where the platform has them.
 
 ## Key Management
 

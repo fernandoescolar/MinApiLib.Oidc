@@ -41,7 +41,7 @@ internal static class OpenIdConnectTokenEvents
         {
             await onRedirect(context);
             using var key = settings.CreateDPoPKey();
-            context.Properties.Items[OpenIdConnectTokenDefaults.DPoPKeyProperty] = key.ToJwk();
+            context.Properties.Items[OpenIdConnectTokenDefaults.DPoPKeyProperty] = Write(key);
             if (settings.BindAuthorizationCode)
             {
                 context.ProtocolMessage.SetParameter("dpop_jkt", key.Thumbprint);
@@ -57,6 +57,21 @@ internal static class OpenIdConnectTokenEvents
                 await RedeemWithProofAsync(context);
             }
         };
+    }
+
+    /// <summary>
+    /// The key for the state and the session. Without the public part of an ML-DSA key, which comes from the private one:
+    /// it has up to 3,456 characters, too many for the state that servers accept.
+    /// </summary>
+    private static string Write(DPoPKey key)
+    {
+        var json = JsonNode.Parse(key.ToJwk())!.AsObject();
+        if (json["kty"]?.GetValue<string>() == "AKP")
+        {
+            json.Remove("pub");
+        }
+
+        return json.ToJsonString();
     }
 
     /// <summary>Redeems the code like the handler would, with a DPoP proof of the key of the sign-in.</summary>

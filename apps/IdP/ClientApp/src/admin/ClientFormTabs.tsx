@@ -1,7 +1,7 @@
 import type { ChangeEvent, ReactNode } from 'react';
 import { Checkbox, Code, Field, ListField, Muted, Select, TextArea, Toggle } from '../components/ui';
 import { useAdmin, useLoad } from './hooks';
-import { CheckboxList, ClaimsEditor, KeyValueEditor, Loader } from './shared';
+import { AlgorithmsField, CheckboxList, ClaimsEditor, KeyValueEditor, Loader } from './shared';
 import { grantTypes, type ClientModel, type IdentityProviderModel, type ResourceModel } from './types';
 
 export type Patch = (patch: Partial<ClientModel>) => void;
@@ -183,7 +183,7 @@ export function TokensTab({ client, patch }: TabProps) {
           <Field id="authorizationNonceLifetime" label="Authorization nonce lifetime (seconds)" type="number" min={1} value={client.authorizationNonceLifetime} onChange={number('authorizationNonceLifetime')} />
         </div>
         <Toggle label="Always include user claims in the identity token" hint="Otherwise they come from the userinfo endpoint." checked={client.alwaysIncludeUserClaimsInIdToken} onChange={alwaysIncludeUserClaimsInIdToken => patch({ alwaysIncludeUserClaimsInIdToken })} />
-        <ListField id="allowedIdentityTokenSigningAlgorithms" label="Allowed identity token signing algorithms" value={client.allowedIdentityTokenSigningAlgorithms} onChange={allowedIdentityTokenSigningAlgorithms => patch({ allowedIdentityTokenSigningAlgorithms })} hint="Empty: the server default. One per line (RS256, ES256...)." />
+        <AlgorithmsField id="allowedIdentityTokenSigningAlgorithms" of="signingAlgorithms" label="Allowed identity token signing algorithms" value={client.allowedIdentityTokenSigningAlgorithms} onChange={allowedIdentityTokenSigningAlgorithms => patch({ allowedIdentityTokenSigningAlgorithms })} hint="None: the default of the server." />
       </Section>
       <Section title="Refresh tokens">
         <div className="grid gap-4 sm:grid-cols-2">

@@ -38,7 +38,14 @@ public class ProtocolSnapshotTests : IDisposable
     {
         var json = await _pipeline.BackChannelClient.GetStringAsync(OidcServerPipeline.DiscoveryEndpoint, TestContext.Current.CancellationToken);
 
-        Snapshot.Match(JsonNode.Parse(json));
+        // Without ML-DSA, which only some platforms have: PostQuantumSigningTests checks it.
+        var document = JsonNode.Parse(json);
+        foreach (var algorithms in document.AsObject().Select(p => p.Value).OfType<JsonArray>())
+        {
+            algorithms.RemoveAll(a => a is JsonValue value && value.GetValueKind() == JsonValueKind.String && value.ToString().StartsWith("ML-DSA-", StringComparison.Ordinal));
+        }
+
+        Snapshot.Match(document);
     }
 
     [Fact]

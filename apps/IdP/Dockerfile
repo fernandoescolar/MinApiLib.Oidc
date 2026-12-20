@@ -21,7 +21,9 @@ COPY global.json Directory.Build.props Directory.Packages.props dotnet.config .e
 COPY samples/ClientApp.targets samples/
 COPY src/MinApiLib.Ldap/MinApiLib.Ldap.csproj src/MinApiLib.Ldap/
 COPY src/MinApiLib.Ldap.Server/MinApiLib.Ldap.Server.csproj src/MinApiLib.Ldap.Server/
+COPY src/MinApiLib.Oidc.Authentication/MinApiLib.Oidc.Authentication.csproj src/MinApiLib.Oidc.Authentication/
 COPY src/MinApiLib.Oidc.DPoP/MinApiLib.Oidc.DPoP.csproj src/MinApiLib.Oidc.DPoP/
+COPY src/MinApiLib.Oidc.Http/MinApiLib.Oidc.Http.csproj src/MinApiLib.Oidc.Http/
 COPY src/MinApiLib.Oidc.Server/MinApiLib.Oidc.Server.csproj src/MinApiLib.Oidc.Server/
 COPY src/MinApiLib.Oidc.Server.EntityFramework/MinApiLib.Oidc.Server.EntityFramework.csproj src/MinApiLib.Oidc.Server.EntityFramework/
 COPY src/MinApiLib.Oidc.Server.MongoDB/MinApiLib.Oidc.Server.MongoDB.csproj src/MinApiLib.Oidc.Server.MongoDB/

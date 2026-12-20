@@ -164,10 +164,16 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
     private async Task<LoadedKey> CreateKeyAsync(string algorithm, DateTime now)
     {
         var id = CryptoRandom.CreateUniqueId(16, CryptoRandom.OutputFormat.Hex);
-        byte[] pkcs8;
+        byte[] privateKey;
         AsymmetricSecurityKey key;
 
-        if (algorithm.StartsWith("ES", StringComparison.Ordinal))
+        if (CryptoHelper.IsPostQuantum(algorithm))
+        {
+            var mldsa = MLDsa.GenerateKey(CryptoHelper.GetMLDsaAlgorithm(algorithm));
+            privateKey = mldsa.ExportMLDsaPrivateSeed();
+            key = new MlDsaSecurityKey(mldsa) { KeyId = id };
+        }
+        else if (algorithm.StartsWith("ES", StringComparison.Ordinal))
         {
             var ecdsa = ECDsa.Create(algorithm switch
             {
@@ -175,17 +181,17 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
                 SecurityAlgorithms.EcdsaSha512 => ECCurve.NamedCurves.nistP521,
                 _ => ECCurve.NamedCurves.nistP256
             });
-            pkcs8 = ecdsa.ExportPkcs8PrivateKey();
+            privateKey = ecdsa.ExportPkcs8PrivateKey();
             key = new ECDsaSecurityKey(ecdsa) { KeyId = id };
         }
         else
         {
             var rsa = RSA.Create(2048);
-            pkcs8 = rsa.ExportPkcs8PrivateKey();
+            privateKey = rsa.ExportPkcs8PrivateKey();
             key = new RsaSecurityKey(rsa) { KeyId = id };
         }
 
-        var data = Convert.ToBase64String(pkcs8);
+        var data = Convert.ToBase64String(privateKey);
         var stored = new SerializedKey
         {
             Id = id,
@@ -206,22 +212,29 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
         try
         {
             var data = stored.DataProtected ? _protector.Unprotect(stored.Data) : stored.Data;
-            var pkcs8 = Convert.FromBase64String(data);
+            var privateKey = Convert.FromBase64String(data);
+
+            if (CryptoHelper.IsPostQuantum(stored.Algorithm))
+            {
+                // The seed of FIPS 204; the other keys are in PKCS#8.
+                return new MlDsaSecurityKey(MLDsa.ImportMLDsaPrivateSeed(CryptoHelper.GetMLDsaAlgorithm(stored.Algorithm), privateKey)) { KeyId = stored.Id };
+            }
 
             if (stored.Algorithm.StartsWith("ES", StringComparison.Ordinal))
             {
                 var ecdsa = ECDsa.Create();
-                ecdsa.ImportPkcs8PrivateKey(pkcs8, out _);
+                ecdsa.ImportPkcs8PrivateKey(privateKey, out _);
                 return new ECDsaSecurityKey(ecdsa) { KeyId = stored.Id };
             }
 
             var rsa = RSA.Create();
-            rsa.ImportPkcs8PrivateKey(pkcs8, out _);
+            rsa.ImportPkcs8PrivateKey(privateKey, out _);
             return new RsaSecurityKey(rsa) { KeyId = stored.Id };
         }
-        catch (Exception ex) when (ex is CryptographicException or FormatException)
+        catch (Exception ex) when (ex is CryptographicException or FormatException or PlatformNotSupportedException)
         {
-            // Typically a key protected by another data protection key ring: the instances do not share one.
+            // Typically a key protected by another data protection key ring: the instances do not share one. Or an ML-DSA
+            // key of an instance on a platform that has it.
             _logger.SigningKeyLoadFailed(ex, stored.Id);
             return null;
         }

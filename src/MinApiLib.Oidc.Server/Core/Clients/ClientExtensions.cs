@@ -34,7 +34,7 @@ public static class ClientExtensions
         return Task.FromResult(keys);
     }
 
-    // X509SecurityKey only verifies RSA signatures.
+    // X509SecurityKey does not verify EC signatures.
     private static SecurityKey ToSecurityKey(X509Certificate2 certificate)
         => certificate.GetECDsaPublicKey() is { } ecdsa
             ? new ECDsaSecurityKey(ecdsa) { KeyId = certificate.Thumbprint }

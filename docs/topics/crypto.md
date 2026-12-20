@@ -10,7 +10,8 @@ The server relies on a couple of crypto mechanisms to do its job.
 
 The server needs an asymmetric key pair to sign and validate JWTs. The key material can be a certificate or raw keys.
 Both RSA and ECDSA keys are supported, with the signing algorithms RS256, RS384, RS512, PS256, PS384, PS512, ES256,
-ES384 and ES512.
+ES384 and ES512. Where the platform has it, ML-DSA keys are supported too: see
+[Post-quantum signatures](#post-quantum-signatures).
 
 You can use several signing keys at once, but only one per algorithm. The first one you register is the default
 signing key.
@@ -100,6 +101,42 @@ be shorter than `PropagationTime`. Inconsistent `KeyManagement` options stop the
 
 Static credentials added with `AddSigningCredential` are still published. Automatic keys sign for the algorithms they
 cover, and static credentials sign for any other algorithm.
+
+## Post-quantum signatures
+
+A large quantum computer could forge RSA and ECDSA signatures. ML-DSA (FIPS 204) is made to resist it, and the server
+supports it as [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964) defines it for JWTs: the algorithms ML-DSA-44,
+ML-DSA-65 and ML-DSA-87, with keys of the type `AKP`. It signs tokens with them, and accepts them in client assertions,
+request objects, the JWTs of trusted issuers and DPoP proofs.
+
+```csharp
+builder.Services.AddOidcServer(options =>
+{
+    options.KeyManagement.Enabled = true;
+    options.KeyManagement.SigningAlgorithms = ["RS256", "ML-DSA-65"];
+});
+```
+
+For a key of your own, use `AddSigningCredential` with an `MlDsaSecurityKey`, which
+`CryptoHelper.CreateMLDsaSecurityKey` creates, or with a certificate and its algorithm.
+
+Keep RS256 first while there are clients and APIs that do not know ML-DSA. The ones that do ask for it with
+`AllowedIdentityTokenSigningAlgorithms` and `AllowedAccessTokenSigningAlgorithms`.
+
+* **Platform.** It needs an operating system whose cryptographic library has ML-DSA, which `MLDsa.IsSupported` says: on
+  Linux, OpenSSL 3.5 or later. The image `mcr.microsoft.com/dotnet/aspnet:11.0` has it; of the ones of .NET 10,
+  `aspnet:10.0` does not and `aspnet:10.0-alpine` does. Without it, the discovery document does not announce the
+  algorithms, and a server configured with them does not start.
+* **Size.** The signatures are long: an access token has about 3,400 characters with ML-DSA-44, 4,600 with ML-DSA-65 and
+  6,300 with ML-DSA-87. A DPoP proof also carries the key, and has about 5,900, 8,300 and 11,100. Kestrel accepts 32 KB
+  of headers by default, but many reverse proxies accept less, such as the 8 KB for each header of nginx
+  (`large_client_header_buffers`).
+* **Clients.** The OpenID Connect handler of ASP.NET Core does not know the hash of `at_hash` and `c_hash` in these
+  tokens (SHAKE256, as in the
+  [OpenID Connect Token Hash Algorithm Implementer's Guide](https://openid.net/specs/openid-connect-token-hash-algorithms-1_0.html)),
+  and refuses them. `AddMLDsaTokenHashes()`, in `MinApiLib.Oidc.Authentication`, teaches it.
+* **What it does not cover.** Signatures only. What travels is protected by TLS, whose post-quantum key exchange (ML-KEM)
+  depends on the operating system and the reverse proxy. The server does not encrypt tokens.
 
 ## Data protection
 

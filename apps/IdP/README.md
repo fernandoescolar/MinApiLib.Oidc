@@ -56,6 +56,7 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__Database` | `idp` | The name of the database in MongoDB |
 | `IdP__Name` | `MinApiLib IdP` | Shown on the pages, in the e-mails and as the TOTP issuer |
 | `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL: the links of the e-mails start with it, so it is required with an SMTP server |
+| `IdP__SigningAlgorithms__0`... | `RS256` | The algorithms the tokens are signed with, each with its own key. The first one is the default. See [Post-quantum signatures](#post-quantum-signatures) |
 | `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host`. Set it to `false` without a reverse proxy: anybody could write them |
 | `IdP__CookieSameSite` | `Lax` | `SameSite` of the session cookies. `None` lets the front-channel logout iframes work from other sites, and needs HTTPS |
 | `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
@@ -234,7 +235,7 @@ administration console generates secrets and shows them once.
 ### Clients that sign with their own key
 
 With `private_key_jwt` and signed request objects, the client keeps its private key and the IdP only has the public one.
-Add it in the *Secrets* tab of the client, as a JSON Web Key (RSA of at least 2048 bits, or EC) or as a certificate in
+Add it in the *Secrets* tab of the client, as a JSON Web Key (RSA of at least 2048 bits, EC or ML-DSA) or as a certificate in
 PEM or Base64, or through the API:
 
 ```http
@@ -247,6 +248,30 @@ Content-Type: application/json
 The type of a certificate is `X509CertificateBase64`. The IdP does not check the dates of the certificate, only the
 expiration of the secret. To rotate a key, add the new one, change the client, and remove the old one. Remove the generated
 secret too if the client must not use it.
+
+### Post-quantum signatures
+
+The image can sign with ML-DSA (FIPS 204), which a quantum computer cannot forge. Give the server a second key:
+
+```
+IdP__SigningAlgorithms__0=RS256
+IdP__SigningAlgorithms__1=ML-DSA-65
+```
+
+RS256 is still the default, because many applications do not know ML-DSA yet. The ones that do choose it in the
+console: a client for its identity tokens, in *Tokens*, and an API resource for its access tokens. *Signing keys* shows
+the keys of each algorithm.
+
+Without any setting, clients can sign with ML-DSA, with an `AKP` JSON Web Key or a certificate, and so can trusted issuers
+and the DPoP proofs. With OpenSSL 3.5 or later, this makes a key and the certificate to register:
+
+```bash
+openssl req -x509 -newkey ML-DSA-65 -noenc -subj /CN=client -days 365 -keyout client.key -out client.pem
+```
+
+These tokens are three to six times longer. [Post-quantum signatures](../../docs/topics/crypto.md#post-quantum-signatures)
+has the sizes, the limits of the reverse proxies and what the applications need. Outside the image, the server needs
+OpenSSL 3.5 or later.
 
 ### The administration API from a script
 

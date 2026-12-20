@@ -492,9 +492,22 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                     };
                     webKeys.Add(ecdsaJsonWebKey);
                 }
+                else if (CryptoHelper.GetMLDsaPublicKey(x509Key.Certificate) is { } publicKey)
+                {
+                    webKeys.Add(new JsonWebKey
+                    {
+                        kty = JsonWebAlgorithmsKeyTypes.Akp,
+                        use = "sig",
+                        kid = x509Key.KeyId,
+                        x5t = thumbprint,
+                        pub = Base64Url.EncodeToString(publicKey),
+                        x5c = new[] { cert64 },
+                        alg = key.SigningAlgorithm
+                    });
+                }
                 else
                 {
-                    throw new InvalidOperationException($"key type: {x509Key.PublicKey.GetType().Name} not supported.");
+                    throw new InvalidOperationException($"key type: {x509Key.PublicKey?.GetType().Name} not supported.");
                 }
             }
             else if (key.Key is RsaSecurityKey rsaKey)
@@ -533,6 +546,17 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 };
                 webKeys.Add(ecdsaJsonWebKey);
             }
+            else if (key.Key is MlDsaSecurityKey mldsaKey)
+            {
+                webKeys.Add(new JsonWebKey
+                {
+                    kty = JsonWebAlgorithmsKeyTypes.Akp,
+                    use = "sig",
+                    kid = mldsaKey.KeyId,
+                    pub = Base64Url.EncodeToString(mldsaKey.MLDsa.ExportMLDsaPublicKey()),
+                    alg = key.SigningAlgorithm
+                });
+            }
             else if (key.Key is Microsoft.IdentityModel.Tokens.JsonWebKey jsonWebKey)
             {
                 var webKey = new JsonWebKey
@@ -547,7 +571,8 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                     alg = jsonWebKey.Alg,
                     crv = jsonWebKey.Crv,
                     x = jsonWebKey.X,
-                    y = jsonWebKey.Y
+                    y = jsonWebKey.Y,
+                    pub = jsonWebKey.Pub
                 };
 
                 webKeys.Add(webKey);

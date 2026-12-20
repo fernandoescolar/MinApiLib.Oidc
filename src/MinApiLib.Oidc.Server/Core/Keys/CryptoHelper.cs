@@ -37,6 +37,68 @@ public static class CryptoHelper
     }
 
     /// <summary>
+    /// Creates a new ML-DSA security key, for post-quantum signatures.
+    /// </summary>
+    /// <param name="algorithm">One of <see cref="OidcServerConstants.PostQuantumSigningAlgorithms"/>.</param>
+    /// <exception cref="PlatformNotSupportedException">The platform has no ML-DSA.</exception>
+    public static MlDsaSecurityKey CreateMLDsaSecurityKey(string algorithm = SecurityAlgorithms.MlDsa65)
+    {
+        return new MlDsaSecurityKey(MLDsa.GenerateKey(GetMLDsaAlgorithm(algorithm)))
+        {
+            KeyId = CryptoRandom.CreateUniqueId(16, CryptoRandom.OutputFormat.Hex)
+        };
+    }
+
+    internal static MLDsaAlgorithm GetMLDsaAlgorithm(string algorithm)
+    {
+        return algorithm switch
+        {
+            SecurityAlgorithms.MlDsa44 => MLDsaAlgorithm.MLDsa44,
+            SecurityAlgorithms.MlDsa65 => MLDsaAlgorithm.MLDsa65,
+            SecurityAlgorithms.MlDsa87 => MLDsaAlgorithm.MLDsa87,
+            _ => throw new ArgumentException($"{algorithm} is not an ML-DSA algorithm", nameof(algorithm)),
+        };
+    }
+
+    /// <summary>The ML-DSA public key of a certificate, or null when its key is of another kind.</summary>
+    internal static byte[]? GetMLDsaPublicKey(X509Certificate2 certificate)
+    {
+        if (!MLDsa.IsSupported)
+        {
+            return null;
+        }
+
+#pragma warning disable SYSLIB5006 // Experimental in .NET 10, stable in .NET 11.
+        using var key = certificate.GetMLDsaPublicKey();
+#pragma warning restore SYSLIB5006
+        return key?.ExportMLDsaPublicKey();
+    }
+
+    /// <summary>The ML-DSA algorithm a key is for, or null when it is of another kind.</summary>
+    internal static string? GetMLDsaAlgorithmName(SecurityKey key)
+    {
+        switch (key)
+        {
+            case MlDsaSecurityKey mldsa:
+                return mldsa.MLDsa.Algorithm.Name;
+            case Microsoft.IdentityModel.Tokens.JsonWebKey { Kty: JsonWebAlgorithmsKeyTypes.Akp } jwk:
+                return jwk.Alg;
+            case X509SecurityKey x509 when MLDsa.IsSupported:
+#pragma warning disable SYSLIB5006 // Experimental in .NET 10, stable in .NET 11.
+                using (var publicKey = x509.Certificate.GetMLDsaPublicKey())
+#pragma warning restore SYSLIB5006
+                {
+                    return publicKey?.Algorithm.Name;
+                }
+            default:
+                return null;
+        }
+    }
+
+    internal static bool IsPostQuantum(string? algorithm)
+        => OidcServerConstants.PostQuantumSigningAlgorithms.Contains(algorithm, StringComparer.Ordinal);
+
+    /// <summary>
     /// Creates an RSA security key.
     /// </summary>
     /// <param name="parameters">The parameters.</param>
@@ -61,7 +123,8 @@ public static class CryptoHelper
     public static string CreateHashClaimValue(string value, string tokenSigningAlgorithm)
     {
         var bytes = Encoding.ASCII.GetBytes(value);
-        var hash = GetHashSize(tokenSigningAlgorithm) switch
+        // ML-DSA names no hash: the OpenID Connect Token Hash Algorithm Implementer's Guide 1.0 gives it 64 octets of SHAKE256.
+        var hash = IsPostQuantum(tokenSigningAlgorithm) ? Shake256.HashData(bytes, 64) : GetHashSize(tokenSigningAlgorithm) switch
         {
             256 => SHA256.HashData(bytes),
             384 => SHA384.HashData(bytes),

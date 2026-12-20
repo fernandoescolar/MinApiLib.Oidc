@@ -8,6 +8,16 @@ public static class Jwk
 {
     public static ECDsaSecurityKey NewKey() => new(ECDsa.Create(ECCurve.NamedCurves.nistP256)) { KeyId = Guid.NewGuid().ToString("N") };
 
+    /// <summary>A key for post-quantum signatures. Skips the test where this computer has none: the image does not need it.</summary>
+    public static MlDsaSecurityKey NewPostQuantumKey()
+    {
+        Assert.SkipUnless(MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");
+        return new(MLDsa.GenerateKey(MLDsaAlgorithm.MLDsa65)) { KeyId = Guid.NewGuid().ToString("N") };
+    }
+
+    public static JsonObject Public(MlDsaSecurityKey key)
+        => new() { ["kty"] = "AKP", ["alg"] = key.MLDsa.Algorithm.Name, ["kid"] = key.KeyId, ["pub"] = Base64UrlEncoder.Encode(key.MLDsa.ExportMLDsaPublicKey()) };
+
     public static JsonObject Public(ECDsaSecurityKey key)
     {
         var point = key.ECDsa.ExportParameters(false).Q;
@@ -24,6 +34,9 @@ public static class Jwk
     /// <summary>The left half of the hash, as in <c>at_hash</c> and <c>c_hash</c>.</summary>
     public static string HalfHash(string value) => Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(value))[..16]);
 
+    /// <summary>The same for tokens signed with ML-DSA, whose hash is SHAKE256.</summary>
+    public static string PostQuantumHalfHash(string value) => Base64UrlEncoder.Encode(Shake256.HashData(Encoding.ASCII.GetBytes(value), 64)[..32]);
+
     /// <summary>A JWT signed by a client or an issuer: one minute of life and a <c>jti</c>.</summary>
     public static string Sign(SecurityKey key, string issuer, string audience, Dictionary<string, object> claims, string type = "JWT")
         => new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
@@ -33,11 +46,23 @@ public static class Jwk
             Expires = DateTime.UtcNow.AddMinutes(1),
             TokenType = type,
             Claims = new Dictionary<string, object>(claims) { ["jti"] = Guid.NewGuid().ToString("N") },
-            SigningCredentials = new SigningCredentials(key, key is SymmetricSecurityKey ? SecurityAlgorithms.HmacSha256 : SecurityAlgorithms.EcdsaSha256)
+            SigningCredentials = new SigningCredentials(key, key switch
+            {
+                SymmetricSecurityKey => SecurityAlgorithms.HmacSha256,
+                MlDsaSecurityKey mldsa => mldsa.MLDsa.Algorithm.Name,
+                _ => SecurityAlgorithms.EcdsaSha256
+            })
         });
 
     /// <summary>A DPoP proof (RFC 9449) for a request.</summary>
     public static string Proof(ECDsaSecurityKey key, string method, Uri url, string? accessToken = null)
+        => Proof(Public(key), new(new ECDsaSecurityKey(key.ECDsa), SecurityAlgorithms.EcdsaSha256), method, url, accessToken);
+
+    /// <summary>A DPoP proof of a post-quantum key.</summary>
+    public static string Proof(MlDsaSecurityKey key, string method, Uri url, string? accessToken = null)
+        => Proof(Public(key), new(new MlDsaSecurityKey(key.MLDsa), key.MLDsa.Algorithm.Name), method, url, accessToken);
+
+    private static string Proof(JsonObject jwk, SigningCredentials credentials, string method, Uri url, string? accessToken)
     {
         var claims = new Dictionary<string, object> { ["jti"] = Guid.NewGuid().ToString("N"), ["htm"] = method, ["htu"] = url.ToString() };
         if (accessToken != null)
@@ -45,7 +70,6 @@ public static class Jwk
             claims["ath"] = Base64UrlEncoder.Encode(SHA256.HashData(Encoding.ASCII.GetBytes(accessToken)));
         }
 
-        var jwk = Public(key);
         jwk.Remove("kid");
         return new JsonWebTokenHandler { SetDefaultTimesOnTokenCreation = false }.CreateToken(new SecurityTokenDescriptor
         {
@@ -54,7 +78,7 @@ public static class Jwk
             Claims = claims,
             AdditionalHeaderClaims = new Dictionary<string, object> { ["jwk"] = jwk.ToDictionary(p => p.Key, p => (object)p.Value!.ToString()) },
             // A key without an id: the proof carries the key itself.
-            SigningCredentials = new SigningCredentials(new ECDsaSecurityKey(key.ECDsa), SecurityAlgorithms.EcdsaSha256)
+            SigningCredentials = credentials
         });
     }
 }

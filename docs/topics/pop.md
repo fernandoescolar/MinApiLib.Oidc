@@ -37,6 +37,8 @@ DPoP-bound token sent as a bearer token is rejected.
 
 Discovery announces the accepted algorithms in `dpop_signing_alg_values_supported`.
 
+The key can be of [ML-DSA](crypto.md#post-quantum-signatures), for post-quantum proofs, where the platform has it.
+
 ## How DPoP works, step by step
 
 The [samples](../../samples/README.md) run this exchange: a web client signs in with DPoP and calls an API, and its

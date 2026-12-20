@@ -9,6 +9,7 @@ namespace MinApiLib.Oidc.JwtBearer.Tests;
 /// </summary>
 public sealed class JwtBearerDPoPTests : IAsyncDisposable
 {
+    private static readonly string Algorithms = string.Join(' ', DPoPProofValidationOptions.DefaultAlgorithms);
     private TestOidcServer? _server;
     private TestApi? _api;
     private ServiceProvider? _services;
@@ -121,7 +122,7 @@ public sealed class JwtBearerDPoPTests : IAsyncDisposable
         var challenges = Challenges(await Client("bearer").GetAsync("/orders", TestContext.Current.CancellationToken));
 
         var challenge = Assert.Single(challenges);
-        Assert.StartsWith("DPoP algs=\"ES256 PS256\", error=\"invalid_token\"", challenge);
+        Assert.StartsWith($"DPoP algs=\"{Algorithms}\", error=\"invalid_token\"", challenge);
         Assert.Contains("Bearer tokens are not accepted", challenge);
     }
 
@@ -192,7 +193,7 @@ public sealed class JwtBearerDPoPTests : IAsyncDisposable
 
         var challenges = Challenges(await Client("raw").GetAsync("/orders", TestContext.Current.CancellationToken));
 
-        Assert.Equal(["Bearer realm=\"orders\"", "DPoP algs=\"ES256 PS256\""], challenges);
+        Assert.Equal(["Bearer realm=\"orders\"", $"DPoP algs=\"{Algorithms}\""], challenges);
     }
 
     [Fact]

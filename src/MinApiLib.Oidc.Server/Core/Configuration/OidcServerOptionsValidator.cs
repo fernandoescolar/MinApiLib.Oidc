@@ -65,7 +65,7 @@ internal sealed class OidcServerOptionsValidator : IValidateOptions<OidcServerOp
 
         if (dpop.SupportedSigningAlgorithms.Count == 0 || dpop.SupportedSigningAlgorithms.Any(a => !OidcServerConstants.SupportedSigningAlgorithms.Contains(a)))
         {
-            failures.Add("DPoP.SupportedSigningAlgorithms must be a non-empty list of asymmetric JWS algorithms (RS*, PS*, ES*).");
+            failures.Add("DPoP.SupportedSigningAlgorithms must be a non-empty list of asymmetric JWS algorithms (RS*, PS*, ES*, or ML-DSA-* where the platform supports it).");
         }
     }
 
@@ -78,7 +78,7 @@ internal sealed class OidcServerOptionsValidator : IValidateOptions<OidcServerOp
 
         if (keys.SigningAlgorithms.Count == 0 || keys.SigningAlgorithms.Any(a => !OidcServerConstants.SupportedSigningAlgorithms.Contains(a)))
         {
-            failures.Add("KeyManagement.SigningAlgorithms must be a non-empty list of RS*, PS* or ES* algorithms.");
+            failures.Add("KeyManagement.SigningAlgorithms must be a non-empty list of RS*, PS* or ES* algorithms, or ML-DSA-* where the platform supports it.");
         }
 
         if (keys.PropagationTime <= TimeSpan.Zero || keys.RotationInterval <= keys.PropagationTime)

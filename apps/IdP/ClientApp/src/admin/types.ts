@@ -353,6 +353,10 @@ export const grantTypeLabels: Record<string, string> = {
 
 export interface KeysModel {
   jwksUri: string;
+  /** The algorithms the server signs with. The first one is the default. */
+  signingAlgorithms: string[];
+  /** The algorithms the server accepts in what clients and issuers sign. */
+  supportedAlgorithms: string[];
   keys: { id: string; created: string; algorithm: string; dataProtected: boolean; version: number }[];
 }
 

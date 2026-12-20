@@ -79,22 +79,34 @@ public sealed class AddClientSecretTests(IdPFixture fixture)
     }
 
     [Theory]
-    [InlineData("JWK", false)]
-    [InlineData("JWK", true)]
-    [InlineData("X509CertificateBase64", false)]
-    [InlineData("X509CertificateBase64", true)]
-    public async Task A_public_key_authenticates_with_private_key_jwt_until_it_is_removed(string type, bool rsa)
+    [InlineData("JWK", "ES256")]
+    [InlineData("JWK", "RS256")]
+    [InlineData("JWK", "ML-DSA-44")]
+    [InlineData("JWK", "ML-DSA-65")]
+    [InlineData("JWK", "ML-DSA-87")]
+    [InlineData("X509CertificateBase64", "ES256")]
+    [InlineData("X509CertificateBase64", "RS256")]
+    [InlineData("X509CertificateBase64", "ML-DSA-65")]
+    public async Task A_public_key_authenticates_with_private_key_jwt_until_it_is_removed(string type, string algorithm)
     {
+        var postQuantum = algorithm.StartsWith("ML-DSA-", StringComparison.Ordinal);
+        Assert.SkipUnless(!postQuantum || MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");
         using var admin = await Browser.AdminAsync(fixture);
         var clientId = TestData.NewName("machine");
         Assert.Equal(HttpStatusCode.Created, (await admin.PostJson("/api/admin/clients", new { clientId, allowedGrantTypes = new[] { "client_credentials" }, allowedScopes = new[] { "orders.read" } })).StatusCode);
         using var rsaKey = RSA.Create(2048);
         using var ecKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var request = rsa
-            ? new CertificateRequest("CN=client", rsaKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-            : new CertificateRequest("CN=client", ecKey, HashAlgorithmName.SHA256);
+        using var mldsaKey = postQuantum ? CryptoHelper.CreateMLDsaSecurityKey(algorithm).MLDsa : null;
+        var request = algorithm switch
+        {
+            "RS256" => new CertificateRequest("CN=client", rsaKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
+            "ES256" => new CertificateRequest("CN=client", ecKey, HashAlgorithmName.SHA256),
+#pragma warning disable SYSLIB5006 // Experimental.
+            _ => new CertificateRequest("CN=client", mldsaKey!)
+#pragma warning restore SYSLIB5006
+        };
         using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-        var value = type == "JWK" ? PublicJwk(rsa ? rsaKey : ecKey) : certificate.ExportCertificatePem();
+        var value = type == "JWK" ? (mldsaKey != null ? PublicJwk(mldsaKey) : PublicJwk(algorithm == "RS256" ? rsaKey : ecKey)) : certificate.ExportCertificatePem();
 
         var response = await admin.PostJson($"/api/admin/clients/{clientId}/secrets", new { type, value });
 
@@ -102,7 +114,7 @@ public sealed class AddClientSecretTests(IdPFixture fixture)
         var body = await response.Json();
         Assert.Equal(JsonValueKind.Null, body.GetProperty("value").ValueKind);
         Assert.Equal(type, body.GetProperty("secret").GetProperty("type").GetString());
-        SecurityKey key = rsa ? new RsaSecurityKey(rsaKey) : new ECDsaSecurityKey(ecKey);
+        SecurityKey key = mldsaKey != null ? new MlDsaSecurityKey(mldsaKey) : algorithm == "RS256" ? new RsaSecurityKey(rsaKey) : new ECDsaSecurityKey(ecKey);
         Assert.Equal(HttpStatusCode.OK, await AuthenticateAsync());
 
         // The same key is not stored twice: removing it once has to be enough.
@@ -128,7 +140,7 @@ public sealed class AddClientSecretTests(IdPFixture fixture)
                     Audience = discovery.GetProperty("token_endpoint").GetString(),
                     Expires = DateTime.UtcNow.AddMinutes(1),
                     Claims = new Dictionary<string, object> { ["sub"] = clientId, ["jti"] = Guid.NewGuid().ToString() },
-                    SigningCredentials = new SigningCredentials(key, rsa ? SecurityAlgorithms.RsaSha256 : SecurityAlgorithms.EcdsaSha256)
+                    SigningCredentials = new SigningCredentials(key, algorithm)
                 })
             })).StatusCode;
         }
@@ -136,10 +148,13 @@ public sealed class AddClientSecretTests(IdPFixture fixture)
 
     [Theory]
     [InlineData("JWK", null, "Give the public key of the client.")]
-    [InlineData("JWK", "not json", "The value is not a JSON Web Key with a public RSA or EC key.")]
-    [InlineData("JWK", "[]", "The value is not a JSON Web Key with a public RSA or EC key.")]
-    [InlineData("JWK", "{\"kty\":\"RSA\",\"e\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA or EC key.")]
-    [InlineData("JWK", "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"AQAB\",\"y\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA or EC key.")]
+    [InlineData("JWK", "not json", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "[]", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "{\"kty\":\"RSA\",\"e\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"AQAB\",\"y\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "{\"kty\":\"AKP\",\"alg\":\"ML-DSA-65\",\"pub\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "{\"kty\":\"AKP\",\"pub\":\"AQAB\"}", "The value is not a JSON Web Key with a public RSA, EC or ML-DSA key.")]
+    [InlineData("JWK", "{\"kty\":\"AKP\",\"alg\":\"ML-DSA-65\",\"priv\":\"AQAB\"}", "The key has its private part.")]
     [InlineData("JWK", "{\"keys\":[]}", "Give one key, not a key set.")]
     [InlineData("JWK", "{\"kty\":\"oct\",\"k\":\"AQAB\"}", "The key has its private part.")]
     [InlineData("JWK", "{\"kty\":\"RSA\",\"use\":\"enc\"}", "The key is not for signing.")]
@@ -193,6 +208,9 @@ public sealed class AddClientSecretTests(IdPFixture fixture)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    private static string PublicJwk(MLDsa key)
+        => JsonSerializer.Serialize(new { kty = "AKP", alg = key.Algorithm.Name, pub = Base64UrlEncoder.Encode(key.ExportMLDsaPublicKey()) });
 
     private static string PublicJwk(AsymmetricAlgorithm key)
     {

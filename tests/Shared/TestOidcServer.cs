@@ -29,7 +29,8 @@ public sealed class TestOidcServer : IAsyncDisposable
     /// <summary>The requests that reached the server through <see cref="CreateHandler"/>.</summary>
     public RequestLog Log { get; } = new();
 
-    public static async Task<TestOidcServer> StartAsync()
+    /// <param name="idTokenAlgorithm">An ML-DSA algorithm for the identity tokens, instead of RS256.</param>
+    public static async Task<TestOidcServer> StartAsync(string? idTokenAlgorithm = null)
     {
         var host = await new HostBuilder()
             .ConfigureWebHost(web => web
@@ -37,12 +38,22 @@ public sealed class TestOidcServer : IAsyncDisposable
                 .ConfigureServices(services =>
                 {
                     services.AddRouting();
-                    services.AddOidcServer()
-                        .AddInMemoryClients(Clients)
+                    var clients = Clients;
+                    var oidc = services.AddOidcServer()
+                        .AddInMemoryClients(clients)
                         .AddInMemoryIdentityResources([new IdentityResources.OpenId(), new IdentityResources.Profile()])
                         .AddInMemoryApiScopes([new ApiScope(ApiScope)])
                         .AddInMemoryApiResources([])
                         .AddDeveloperSigningCredential(persistKey: false);
+                    if (idTokenAlgorithm != null)
+                    {
+                        oidc.AddSigningCredential(MinApiLib.Oidc.Server.Core.Keys.CryptoHelper.CreateMLDsaSecurityKey(idTokenAlgorithm));
+                        foreach (var client in clients)
+                        {
+                            client.AllowedIdentityTokenSigningAlgorithms.Add(idTokenAlgorithm);
+                        }
+                    }
+
                     services.AddLocalApiAuthentication();
                 })
                 .Configure(app =>

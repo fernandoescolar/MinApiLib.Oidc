@@ -17,7 +17,8 @@ public class KeyManagementOptions
     public bool Enabled { get; set; }
 
     /// <summary>
-    /// Gets or sets the algorithms automatic keys are created for. The first one is the default. Defaults to RS256.
+    /// Gets or sets the algorithms automatic keys are created for. The first one is the default, and the others sign what allows
+    /// only them, such as the identity tokens of a client. Defaults to RS256.
     /// </summary>
     public ICollection<string> SigningAlgorithms { get; set; } = new List<string> { SecurityAlgorithms.RsaSha256 };
 
