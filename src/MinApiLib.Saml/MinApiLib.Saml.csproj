@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>SAML 2.0 for identity providers on ASP.NET Core: reads the requests and the metadata of applications, writes signed and encrypted assertions, logout messages and the metadata of the identity provider, over the redirect and POST bindings.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>SAML;SAML2;SAML 2.0;SSO;Identity Provider;Identity;ASP.NET Core;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- For System.Security.Cryptography.Xml, which comes with ASP.NET Core. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

@@ -25,6 +25,7 @@
     <Project Path="src/MinApiLib.Oidc.Server/MinApiLib.Oidc.Server.csproj" />
     <Project Path="src/MinApiLib.Oidc.Server.EntityFramework/MinApiLib.Oidc.Server.EntityFramework.csproj" />
     <Project Path="src/MinApiLib.Oidc.Server.MongoDB/MinApiLib.Oidc.Server.MongoDB.csproj" />
+    <Project Path="src/MinApiLib.Saml/MinApiLib.Saml.csproj" />
     <Project Path="src/MinApiLib.Scim/MinApiLib.Scim.csproj" />
     <Project Path="src/MinApiLib.Scim.EntityFramework/MinApiLib.Scim.EntityFramework.csproj" />
     <Project Path="src/MinApiLib.Scim.MongoDB/MinApiLib.Scim.MongoDB.csproj" />
@@ -67,6 +68,7 @@
     <Project Path="tests/MinApiLib.Oidc.Server.IntegrationTests/MinApiLib.Oidc.Server.IntegrationTests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.Server.EntityFramework.Tests/MinApiLib.Oidc.Server.EntityFramework.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.Server.MongoDB.Tests/MinApiLib.Oidc.Server.MongoDB.Tests.csproj" />
+    <Project Path="tests/MinApiLib.Saml.Tests/MinApiLib.Saml.Tests.csproj" />
     <Project Path="tests/MinApiLib.Scim.Tests/MinApiLib.Scim.Tests.csproj" />
     <Project Path="tests/MinApiLib.Scim.EntityFramework.Tests/MinApiLib.Scim.EntityFramework.Tests.csproj" />
     <Project Path="tests/MinApiLib.Scim.MongoDB.Tests/MinApiLib.Scim.MongoDB.Tests.csproj" />
