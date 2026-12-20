@@ -110,6 +110,10 @@ public class OperationalStoreTests(MongoFixture mongo)
         await store.StoreKeyAsync(key);
         Assert.Equivalent(key, Assert.Single(await store.LoadKeysAsync()), strict: true);
 
+        key.Retired = Now.AddHours(1);
+        await store.StoreKeyAsync(key);
+        Assert.Equivalent(key, Assert.Single(await store.LoadKeysAsync()), strict: true);
+
         await store.DeleteKeyAsync("k1");
         Assert.Empty(await store.LoadKeysAsync());
     }

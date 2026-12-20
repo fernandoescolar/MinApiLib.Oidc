@@ -32,6 +32,8 @@ public sealed class IdPOptions
     /// </summary>
     public List<string>? SigningAlgorithms { get; set; }
 
+    public SigningKeyOptions SigningKeys { get; set; } = new();
+
     public StorageOptions Storage { get; set; } = new();
 
     /// <summary>The name of the database in MongoDB. The other databases have it in the connection string.</summary>
@@ -66,6 +68,22 @@ public sealed class IdPOptions
     public LdapOptions Ldap { get; set; } = new();
 
     public SeedOptions Seed { get; set; } = new();
+
+    /// <summary>When the server changes the keys it signs the tokens with.</summary>
+    public sealed class SigningKeyOptions
+    {
+        /// <summary>How many days a key signs, counted from its creation.</summary>
+        public int RotationDays { get; set; } = 90;
+
+        /// <summary>How many days the next key is published before it signs, for the applications that read the key set rarely.</summary>
+        public int PropagationDays { get; set; } = 14;
+
+        /// <summary>
+        /// How many days a key stays published after it signed for the last time. Longer than the lifetime of the tokens, which
+        /// are not valid without it.
+        /// </summary>
+        public int RetentionDays { get; set; } = 14;
+    }
 
     public sealed class StorageOptions
     {

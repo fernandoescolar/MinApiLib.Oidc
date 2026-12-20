@@ -28,6 +28,33 @@ public sealed class GetKeysTests(IdPFixture fixture)
     }
 
     [Fact]
+    public async Task The_schedule_follows_the_settings()
+    {
+        await using var host = new KeysHost(fixture, ("IdP:SigningKeys:RotationDays", "30"), ("IdP:SigningKeys:PropagationDays", "5"), ("IdP:SigningKeys:RetentionDays", "3"));
+        using var admin = await host.AdminAsync();
+
+        var key = await KeysHost.KeyAsync(admin, await host.SignerAsync());
+
+        Assert.Equal("signing", key.GetProperty("state").GetString());
+        var created = key.GetProperty("created").GetDateTime();
+        Assert.Equal(DateTimeKind.Utc, created.Kind);
+        Assert.Equal(created.AddDays(30), key.GetProperty("signingUntil").GetDateTime());
+        Assert.Equal(created.AddDays(33), key.GetProperty("publishedUntil").GetDateTime());
+        host.Clock.Ahead = TimeSpan.FromDays(25);
+        Assert.Equal(2, (await host.PublishedAsync()).Count);
+    }
+
+    [Fact]
+    public async Task The_server_does_not_start_when_a_key_rotates_before_it_can_sign()
+    {
+        await using var factory = fixture.Factory.WithWebHostBuilder(builder => builder.UseSetting("IdP:Storage:Provider", "InMemory").UseSetting("IdP:SigningKeys:RotationDays", "10"));
+
+        var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
+
+        Assert.Contains("RotationInterval", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_server_signs_with_ML_DSA_for_the_API_that_asks_for_it()
     {
         Assert.SkipUnless(MLDsa.IsSupported, "The cryptographic library has no ML-DSA.");

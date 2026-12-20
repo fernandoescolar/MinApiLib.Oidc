@@ -38,6 +38,12 @@ var oidc = builder.Services.AddOidcServer(options =>
             options.KeyManagement.SigningAlgorithms = algorithms;
         }
 
+        options.KeyManagement.RotationInterval = TimeSpan.FromDays(settings.SigningKeys.RotationDays);
+        options.KeyManagement.PropagationTime = TimeSpan.FromDays(settings.SigningKeys.PropagationDays);
+        options.KeyManagement.RetentionDuration = TimeSpan.FromDays(settings.SigningKeys.RetentionDays);
+        // The other instances know of a revoked key within this time, and a rotated one signs after it.
+        options.KeyManagement.KeyCacheDuration = TimeSpan.FromMinutes(1);
+
         options.JwtBearerGrant.Enabled = true;
         options.Authentication.EnforceAcrValues = true;
         options.Authentication.CookieSameSiteMode = settings.CookieSameSite;

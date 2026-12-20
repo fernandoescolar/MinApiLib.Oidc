@@ -24,12 +24,17 @@ public class SerializedKey
     public DateTime Created { get; set; }
 
     /// <summary>
+    /// Gets or sets when the key stops signing (UTC), if somebody rotated it before its time.
+    /// </summary>
+    public DateTime? Retired { get; set; }
+
+    /// <summary>
     /// Gets or sets the signing algorithm.
     /// </summary>
     public string Algorithm { get; set; } = default!;
 
     /// <summary>
-    /// Gets or sets the PKCS#8 private key, base64 encoded, possibly protected with data protection.
+    /// Gets or sets the private key, base64 encoded: in PKCS#8, or the seed of an ML-DSA key, possibly protected with data protection.
     /// </summary>
     public string Data { get; set; } = default!;
 

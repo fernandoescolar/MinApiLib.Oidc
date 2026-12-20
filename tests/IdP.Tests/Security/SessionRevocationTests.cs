@@ -67,6 +67,22 @@ public sealed class SessionRevocationTests(IdPFixture fixture)
     }
 
     [Theory]
+    [InlineData("POST", "/api/admin/keys/rotate")]
+    [InlineData("DELETE", "/api/admin/keys/x")]
+    public async Task An_old_session_of_an_administrator_signs_in_again_to_change_the_signing_keys(string method, string path)
+    {
+        using var admin = await Browser.AdminAsync(fixture);
+        using var old = OldSession.From(fixture, await OldSession.UserAsync(admin), TimeSpan.FromHours(1));
+        await Browser.AddAntiforgeryHeaderAsync(old, "/admin");
+
+        Assert.Equal(HttpStatusCode.OK, (await old.Get("/api/admin/keys")).StatusCode);
+        var response = await SecurityTestData.SendAsync(old, method, path);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("recent_sign_in_required", (await response.Json()).GetProperty("code").GetString());
+    }
+
+    [Theory]
     [InlineData("POST", "/api/account/totp/setup")]
     [InlineData("POST", "/api/account/totp/enable")]
     [InlineData("DELETE", "/api/account/totp")]

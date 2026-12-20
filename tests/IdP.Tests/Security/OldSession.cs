@@ -18,7 +18,8 @@ internal static class OldSession
         [
             new("sub", user.Id), new("name", user.UserName), new("preferred_username", user.UserName), new("idp", "local"), new("amr", "pwd"),
             new("auth_time", signedIn.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), System.Security.Claims.ClaimValueTypes.Integer64),
-            new(OidcIdentityConstants.SecurityStampClaimType, user.SecurityStamp!)
+            new(OidcIdentityConstants.SecurityStampClaimType, user.SecurityStamp!),
+            .. users.GetRolesAsync(user).GetAwaiter().GetResult().Select(r => new System.Security.Claims.Claim("role", r))
         ], "OidcServer", "name", "role");
         var scheme = MinApiLib.Oidc.Server.OidcServerConstants.DefaultCookieAuthenticationScheme;
         var options = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptionsMonitor<Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationOptions>>().Get(scheme);

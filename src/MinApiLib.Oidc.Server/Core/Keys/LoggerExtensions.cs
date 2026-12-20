@@ -16,6 +16,12 @@ internal static partial class LoggerExtensions
     [LoggerMessage(0x6430, LogLevel.Information, "Created signing key {kid} for {algorithm}")]
     public static partial void CreatedSigningKey(this ILogger logger, string kid, string algorithm);
 
+    [LoggerMessage(0x644D, LogLevel.Warning, "Rotated the signing keys for {algorithm}: {kid} signs from {from:u}")]
+    public static partial void RotatedSigningKeys(this ILogger logger, string algorithm, string kid, DateTime from);
+
+    [LoggerMessage(0x644E, LogLevel.Warning, "Revoked signing key {kid}")]
+    public static partial void RevokedSigningKey(this ILogger logger, string kid);
+
     [LoggerMessage(0x6431, LogLevel.Error, "Could not load signing key {kid}. Check that all instances share data protection keys.")]
     public static partial void SigningKeyLoadFailed(this ILogger logger, Exception exception, string kid);
 }

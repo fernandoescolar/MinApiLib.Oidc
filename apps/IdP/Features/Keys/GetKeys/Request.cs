@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetKeys;
 
-public readonly record struct Request([FromServices] ISigningKeyStore Store, [FromServices] IIssuerNameService Issuer, [FromServices] IOptions<MinApiLib.Oidc.Server.Core.Configuration.OidcServerOptions> Options);
+public readonly record struct Request([FromServices] ISigningKeyManager Manager, [FromServices] ISigningKeyStore Store, [FromServices] IIssuerNameService Issuer, [FromServices] IOptions<MinApiLib.Oidc.Server.Core.Configuration.OidcServerOptions> Options);

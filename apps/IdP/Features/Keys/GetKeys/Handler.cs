@@ -3,7 +3,7 @@
 
 namespace IdP.Features.GetKeys;
 
-/// <summary>The signing keys of automatic key management: ids, algorithms and ages. The public parts are at the JWKS endpoint.</summary>
+/// <summary>The signing keys of automatic key management: ids, algorithms and schedule. The public parts are at the JWKS endpoint.</summary>
 public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/keys")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
@@ -17,12 +17,13 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/keys")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        var managed = (await request.Manager.GetManagedKeysAsync()).ToDictionary(k => k.Id, StringComparer.Ordinal);
         var keys = await request.Store.LoadKeysAsync();
         var issuer = await request.Issuer.GetCurrentAsync();
         return Results.Ok(new Response(
             issuer.TrimEnd('/') + "/.well-known/openid-configuration/jwks",
             [.. request.Options.Value.KeyManagement.SigningAlgorithms],
             [.. OidcServerConstants.SupportedSigningAlgorithms],
-            keys.OrderByDescending(k => k.Created).Select(k => (ResponseKey)k).ToList()));
+            keys.OrderByDescending(k => k.Created).Select(k => ResponseKey.From(k, managed.GetValueOrDefault(k.Id))).ToList()));
     }
 }

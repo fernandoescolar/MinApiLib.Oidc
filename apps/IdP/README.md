@@ -57,6 +57,9 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__Name` | `MinApiLib IdP` | Shown on the pages, in the e-mails and as the TOTP issuer |
 | `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL: the links of the e-mails start with it, so it is required with an SMTP server |
 | `IdP__SigningAlgorithms__0`... | `RS256` | The algorithms the tokens are signed with, each with its own key. The first one is the default. See [Post-quantum signatures](#post-quantum-signatures) |
+| `IdP__SigningKeys__RotationDays` | `90` | How many days a signing key signs. See [Signing keys](#signing-keys) |
+| `IdP__SigningKeys__PropagationDays` | `14` | How many days the next key is published before it signs |
+| `IdP__SigningKeys__RetentionDays` | `14` | How many days a key stays published after it stops signing. Longer than the lifetime of the tokens |
 | `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host`. Set it to `false` without a reverse proxy: anybody could write them |
 | `IdP__CookieSameSite` | `Lax` | `SameSite` of the session cookies. `None` lets the front-channel logout iframes work from other sites, and needs HTTPS |
 | `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
@@ -248,6 +251,35 @@ Content-Type: application/json
 The type of a certificate is `X509CertificateBase64`. The IdP does not check the dates of the certificate, only the
 expiration of the secret. To rotate a key, add the new one, change the client, and remove the old one. Remove the generated
 secret too if the client must not use it.
+
+### Signing keys
+
+The server creates the keys it signs the tokens with, and changes them on its own: the next one is published 14 days before
+it signs, the current one signs for 90 days, and then it stays published for another 14 to validate its tokens. The
+settings `IdP__SigningKeys__*` change these times. Applications and APIs read the keys at the JWKS endpoint and need no
+change.
+
+*Signing keys* in the administration console shows the state and dates of each key, and changes them before their time:
+
+- **Rotate** makes another key sign in a minute. The old one stays published, so nobody notices.
+- **Revoke** is for a key that somebody else may have. It is deleted and the tokens it signed stop being valid. The other
+  instances of the server follow within a minute. Applications and APIs accept the key until they read the JWKS again,
+  so restart the ones that keep it in memory.
+
+Both need an administrator who signed in a short time ago, and are in the audit events. From the administration API:
+
+```http
+POST /api/admin/keys/rotate HTTP/1.1
+Content-Type: application/json
+
+{ "algorithm": "RS256" }
+```
+
+```http
+DELETE /api/admin/keys/{kid} HTTP/1.1
+```
+
+The certificate of `IdP__DataProtection__Certificate`, which encrypts these keys in the database, does not change on its own.
 
 ### Post-quantum signatures
 

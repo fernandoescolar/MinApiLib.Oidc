@@ -357,7 +357,18 @@ export interface KeysModel {
   signingAlgorithms: string[];
   /** The algorithms the server accepts in what clients and issuers sign. */
   supportedAlgorithms: string[];
-  keys: { id: string; created: string; algorithm: string; dataProtected: boolean; version: number }[];
+  keys: {
+    id: string;
+    created: string;
+    algorithm: string;
+    dataProtected: boolean;
+    version: number;
+    /** Null when the server cannot read the key. */
+    state: 'next' | 'signing' | 'retired' | null;
+    signingFrom: string | null;
+    signingUntil: string | null;
+    publishedUntil: string | null;
+  }[];
 }
 
 export interface EventFilters {

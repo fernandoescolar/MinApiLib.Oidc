@@ -93,7 +93,8 @@ Keys are kept in an `ISigningKeyStore`, which every instance of the server must 
   called (`EfStoreOptions.UseForSigningKeys`, on by default).
 * `InMemorySigningKeyStore` loses the keys on restart; use it only for tests.
 * Your own: implement `LoadKeysAsync`, `StoreKeyAsync` and `DeleteKeyAsync` and register it as the
-  `ISigningKeyStore`.
+  `ISigningKeyStore`. `StoreKeyAsync` replaces the key with the same identifier, and every property of `SerializedKey` must
+  be kept, `Retired` included.
 
 With `DataProtectKeys`, all instances must also share the data protection key ring; a key protected with another key
 ring cannot be loaded, and the server logs an error. Each instance reloads the keys every `KeyCacheDuration`, which must
@@ -101,6 +102,23 @@ be shorter than `PropagationTime`. Inconsistent `KeyManagement` options stop the
 
 Static credentials added with `AddSigningCredential` are still published. Automatic keys sign for the algorithms they
 cover, and static credentials sign for any other algorithm.
+
+### Rotating and revoking a key
+
+`ISigningKeyManager` changes a key before its time:
+
+* `RotateAsync("RS256")` changes the key that signs for an algorithm. The next key takes over, or a new one when there is
+  none yet. It signs after `KeyCacheDuration`, when every instance publishes it, and the old key stays published for
+  `RetentionDuration`, so the tokens it signed are still valid.
+* `RevokeAsync(kid)` deletes a key that somebody else may have. The tokens it signed stop being valid and another key
+  signs at once. The other instances follow within `KeyCacheDuration`.
+
+Neither waits for `PropagationTime`: an application or API that keeps the key set in memory refuses the new tokens until
+it reads the set again. The JWT bearer and OpenID Connect handlers of ASP.NET Core do that when they find a key they do not
+know. After a revocation, they also accept the revoked key until then: restart them when the key was stolen.
+
+`GetManagedKeysAsync()` lists the keys with what each one is for (`Next`, `Signing` or `Retired`) and its dates. Your own
+endpoint for these operations must be for administrators only.
 
 ## Post-quantum signatures
 

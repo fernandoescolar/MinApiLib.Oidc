@@ -76,13 +76,134 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
         return keys.Select(k => new SecurityKeyInfo { Key = k.Key, SigningAlgorithm = k.Stored.Algorithm }).ToList();
     }
 
+    public async Task<IReadOnlyList<ManagedSigningKey>> GetManagedKeysAsync()
+    {
+        if (!IsEnabled)
+        {
+            return [];
+        }
+
+        var keys = await GetKeysAsync();
+        var now = _clock.GetUtcNow().UtcDateTime;
+        var managed = new List<ManagedSigningKey>();
+        foreach (var group in keys.GroupBy(k => k.Stored.Algorithm))
+        {
+            // The keys of an algorithm that is no longer configured do not sign.
+            var active = _options.SigningAlgorithms.Contains(group.Key) ? SelectActiveKey(group, now) : null;
+            // Several, when instances that started at once created one each: the first one that is ready takes over.
+            var next = active == null ? [] : group.Where(k => k.Stored.Retired == null && k.Stored.Created > active.Stored.Created).ToList();
+            DateTime? handover = next.Count == 0 ? null : Earliest(next.Min(k => k.Stored.Created) + _options.PropagationTime, SigningEnd(active!.Stored));
+
+            foreach (var key in group)
+            {
+                var end = SigningEnd(key.Stored);
+                managed.Add(new ManagedSigningKey(
+                    key.Stored.Id,
+                    group.Key,
+                    key == active ? SigningKeyState.Signing : next.Contains(key) ? SigningKeyState.Next : SigningKeyState.Retired,
+                    next.Contains(key) ? handover : null,
+                    key == active && handover != null ? handover.Value : end,
+                    end + _options.RetentionDuration));
+            }
+        }
+
+        return managed;
+    }
+
+    public async Task RotateAsync(string algorithm)
+    {
+        if (!IsEnabled || !_options.SigningAlgorithms.Contains(algorithm))
+        {
+            throw new ArgumentException($"The server does not create keys for {algorithm}.", nameof(algorithm));
+        }
+
+        await _lock.WaitAsync();
+        try
+        {
+            var now = _clock.GetUtcNow();
+            var keys = await LoadAndMaintainAsync(now.UtcDateTime);
+            var current = keys.Where(k => k.Stored.Algorithm == algorithm && k.Stored.Retired == null).OrderByDescending(k => k.Stored.Created).ToList();
+            var active = SelectActiveKey(keys.Where(k => k.Stored.Algorithm == algorithm), now.UtcDateTime);
+
+            // The next key takes over when there is one: it is already published.
+            var successor = current.FirstOrDefault();
+            if (successor == null || successor == active)
+            {
+                successor = await CreateKeyAsync(algorithm, now.UtcDateTime);
+                keys.Add(successor);
+            }
+
+            // The other instances read the keys again before that: they publish the new one before it signs.
+            var handover = (now + _options.KeyCacheDuration).UtcDateTime;
+            foreach (var key in current.Where(k => k != successor))
+            {
+                key.Stored.Retired = handover;
+                await _store.StoreKeyAsync(key.Stored);
+            }
+
+            _logger.RotatedSigningKeys(algorithm, successor.Stored.Id, handover);
+            SetCache(keys, now);
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    public async Task<bool> RevokeAsync(string id)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        if (!IsEnabled)
+        {
+            return false;
+        }
+
+        await _lock.WaitAsync();
+        try
+        {
+            // In the store, and not in the keys loaded: one that this instance cannot read is revoked too.
+            if (!(await _store.LoadKeysAsync()).Any(k => k.Id == id))
+            {
+                return false;
+            }
+
+            await _store.DeleteKeyAsync(id);
+            _logger.RevokedSigningKey(id);
+
+            var now = _clock.GetUtcNow();
+            SetCache(null, now);
+            SetCache(await LoadAndMaintainAsync(now.UtcDateTime), now);
+            return true;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private void SetCache(List<LoadedKey>? keys, DateTimeOffset now)
+    {
+        _cache = keys;
+        _cacheExpiration = now + _options.KeyCacheDuration;
+    }
+
     private LoadedKey? SelectActiveKey(IEnumerable<LoadedKey> keys, DateTime now)
     {
-        var current = keys.Where(k => Age(k, now) < _options.RotationInterval).OrderByDescending(k => k.Stored.Created).ToList();
+        var current = keys.Where(k => now < SigningEnd(k.Stored)).OrderByDescending(k => k.Stored.Created).ToList();
 
         // Prefer the newest key that has been published long enough; at first start there is only an unpropagated one.
         return current.FirstOrDefault(k => Age(k, now) >= _options.PropagationTime) ?? current.LastOrDefault();
     }
+
+    private DateTime SigningEnd(SerializedKey key)
+    {
+        var end = key.Created + _options.RotationInterval;
+        return key.Retired is { } retired ? Earliest(retired, end) : end;
+    }
+
+    private bool IsExpired(SerializedKey key, DateTime now) => now >= SigningEnd(key) + _options.RetentionDuration;
+
+    private static DateTime Earliest(DateTime a, DateTime b) => a < b ? a : b;
 
     private static TimeSpan Age(LoadedKey key, DateTime now) => now - key.Stored.Created;
 
@@ -105,8 +226,7 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
             }
 
             var keys = await LoadAndMaintainAsync(now.UtcDateTime);
-            _cache = keys;
-            _cacheExpiration = now + _options.KeyCacheDuration;
+            SetCache(keys, now);
             return keys;
         }
         finally
@@ -117,12 +237,12 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
 
     // A cached set needs maintenance when a key has expired or an algorithm needs its next key.
     private bool NeedsMaintenance(List<LoadedKey> keys, DateTime now)
-        => keys.Any(k => Age(k, now) >= _options.RotationInterval + _options.RetentionDuration) ||
+        => keys.Any(k => IsExpired(k.Stored, now)) ||
            _options.SigningAlgorithms.Any(algorithm => NeedsNewKey(keys.Where(k => k.Stored.Algorithm == algorithm), now));
 
     private bool NeedsNewKey(IEnumerable<LoadedKey> keys, DateTime now)
     {
-        var newest = keys.OrderByDescending(k => k.Stored.Created).FirstOrDefault();
+        var newest = keys.Where(k => k.Stored.Retired == null).OrderByDescending(k => k.Stored.Created).FirstOrDefault();
         return newest == null || Age(newest, now) >= _options.RotationInterval - _options.PropagationTime;
     }
 
@@ -131,8 +251,7 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
         var keys = new List<LoadedKey>();
         foreach (var stored in await _store.LoadKeysAsync())
         {
-            var age = now - stored.Created;
-            if (age >= _options.RotationInterval + _options.RetentionDuration)
+            if (IsExpired(stored, now))
             {
                 if (_options.DeleteRetiredKeys)
                 {

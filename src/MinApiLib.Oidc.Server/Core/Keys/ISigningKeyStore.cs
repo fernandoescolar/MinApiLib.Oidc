@@ -14,7 +14,7 @@ public interface ISigningKeyStore
     Task<IEnumerable<SerializedKey>> LoadKeysAsync();
 
     /// <summary>
-    /// Stores a new key.
+    /// Stores a key, in the place of the one with the same identifier.
     /// </summary>
     /// <param name="key">The key.</param>
     Task StoreKeyAsync(SerializedKey key);

@@ -17,6 +17,9 @@ public sealed class SigningKeyEntity
     /// <summary>When the key was created (UTC).</summary>
     public DateTime Created { get; set; }
 
+    /// <summary>When the key stops signing (UTC), if it was rotated before its time.</summary>
+    public DateTime? Retired { get; set; }
+
     /// <summary>The signing algorithm.</summary>
     public string Algorithm { get; set; } = default!;
 
@@ -31,6 +34,7 @@ public sealed class SigningKeyEntity
         Id = key.Id,
         Version = key.Version,
         Created = key.Created,
+        Retired = key.Retired,
         Algorithm = key.Algorithm,
         Data = key.Data,
         DataProtected = key.DataProtected
@@ -41,6 +45,7 @@ public sealed class SigningKeyEntity
         Id = Id,
         Version = Version,
         Created = Created,
+        Retired = Retired,
         Algorithm = Algorithm,
         Data = Data,
         DataProtected = DataProtected

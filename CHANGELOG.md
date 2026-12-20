@@ -46,6 +46,9 @@ so every change is listed under *Unreleased*.
 - **Public keys of clients in `apps/IdP`.** The administration console and its API register the JSON Web Key or the
   certificate that a client signs with, for `private_key_jwt` and signed request objects. Before, only `IdP:Seed` could.
 
+- **Rotation and revocation of signing keys in `apps/IdP`.** *Signing keys* shows the state and dates of each key, and
+  an administrator can rotate one or revoke it, in the console and in the administration API. `IdP:SigningKeys` sets how
+  long the keys sign and stay published. See [Signing keys](apps/IdP/README.md#signing-keys).
 - **Post-quantum signatures in `apps/IdP`.** With `IdP:SigningAlgorithms`, the IdP also signs with ML-DSA, for the clients
   and APIs that choose it in the administration console, which now lists the algorithms instead of asking to write them.
   Clients register ML-DSA keys and certificates, and trusted issuers ML-DSA key sets. RS256 is still the default. See
@@ -66,6 +69,10 @@ so every change is listed under *Unreleased*.
 
 ### Protocol
 
+- **Rotating and revoking automatic signing keys.** `ISigningKeyManager` has `RotateAsync`, `RevokeAsync` and
+  `GetManagedKeysAsync`, and `SerializedKey` has `Retired`, which your own `ISigningKeyStore` must keep. The Entity
+  Framework tables have a new column, `SigningKeys.Retired`, which needs a migration. See
+  [Rotating and revoking a key](docs/topics/crypto.md#rotating-and-revoking-a-key).
 - **Post-quantum signatures (ML-DSA, RFC 9964).** ML-DSA-44, ML-DSA-65 and ML-DSA-87 for the tokens, with automatic keys,
   keys of the host or certificates, and for client assertions, request objects, trusted issuers and DPoP proofs. They need
   a platform with ML-DSA, such as OpenSSL 3.5, on .NET 10 or .NET 11; elsewhere they are not announced.

@@ -11,13 +11,13 @@ public class InMemorySigningKeyStore : ISigningKeyStore
     private readonly ConcurrentDictionary<string, SerializedKey> _keys = new();
 
     /// <inheritdoc/>
-    public Task<IEnumerable<SerializedKey>> LoadKeysAsync() => Task.FromResult<IEnumerable<SerializedKey>>(_keys.Values.ToArray());
+    public Task<IEnumerable<SerializedKey>> LoadKeysAsync() => Task.FromResult<IEnumerable<SerializedKey>>(_keys.Values.Select(Copy).ToArray());
 
     /// <inheritdoc/>
     public Task StoreKeyAsync(SerializedKey key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        _keys[key.Id] = key;
+        _keys[key.Id] = Copy(key);
         return Task.CompletedTask;
     }
 
@@ -27,4 +27,16 @@ public class InMemorySigningKeyStore : ISigningKeyStore
         _keys.TryRemove(id, out _);
         return Task.CompletedTask;
     }
+
+    // As any other store: a change to a key is not in the store until somebody stores it.
+    private static SerializedKey Copy(SerializedKey key) => new()
+    {
+        Version = key.Version,
+        Id = key.Id,
+        Created = key.Created,
+        Retired = key.Retired,
+        Algorithm = key.Algorithm,
+        Data = key.Data,
+        DataProtected = key.DataProtected
+    };
 }
