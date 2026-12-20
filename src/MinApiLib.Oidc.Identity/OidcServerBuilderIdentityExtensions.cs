@@ -31,7 +31,7 @@ public static class OidcServerBuilderIdentityExtensions
     /// <returns>The builder.</returns>
     /// <example>
     /// <code>
-    /// builder.Services.AddIdentityCore&lt;AppUser&gt;().AddMongoStores&lt;AppUser, MongoIdentityRole&gt;();
+    /// builder.Services.AddIdentityCore&lt;AppUser&gt;().AddMongoStores&lt;AppUser, OidcIdentityRole&gt;();
     /// builder.Services.AddOidcServer().AddAspNetIdentity&lt;AppUser, AppProfileService&gt;();
     /// </code>
     /// </example>

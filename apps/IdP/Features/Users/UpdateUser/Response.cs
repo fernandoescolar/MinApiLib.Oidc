@@ -5,7 +5,7 @@ namespace IdP.Features.UpdateUser;
 
 public sealed record Response(string Id, string UserName, string? Email, bool EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber, bool PhoneNumberConfirmed,
     bool Enabled, DateTimeOffset? LockoutEnd, int AccessFailedCount, bool TwoFactorEnabled, int RecoveryCodesLeft, bool HasPassword,
-    IReadOnlyList<string> Roles, IReadOnlyList<string> EffectiveRoles, IReadOnlyList<ResponseGroup> Groups, IReadOnlyList<MongoUserClaim> Claims, IReadOnlyDictionary<string, string> Attributes,
+    IReadOnlyList<string> Roles, IReadOnlyList<string> EffectiveRoles, IReadOnlyList<ResponseGroup> Groups, IReadOnlyList<OidcUserClaim> Claims, IReadOnlyDictionary<string, string> Attributes,
     IReadOnlyList<ResponsePasskey> Passkeys, IReadOnlyList<ResponseLogin> Logins, DateTime CreatedAt, DateTime UpdatedAt, DateTime? LastSignInAt)
 {
     /// <summary>The user with its groups: their names, and the roles they add to the user's own.</summary>

@@ -11,16 +11,16 @@ public static class MongoIdentityBuilderExtensions
     /// <summary>
     /// Stores the users and the roles in MongoDB.
     /// </summary>
-    /// <typeparam name="TUser">The user type: <see cref="MongoIdentityUser"/> or a type derived from it.</typeparam>
-    /// <typeparam name="TRole">The role type: <see cref="MongoIdentityRole"/> or a type derived from it.</typeparam>
+    /// <typeparam name="TUser">The user type: <see cref="OidcIdentityUser"/> or a type derived from it.</typeparam>
+    /// <typeparam name="TRole">The role type: <see cref="OidcIdentityRole"/> or a type derived from it.</typeparam>
     /// <param name="builder">The Identity builder.</param>
     /// <param name="configure">Configures the connection, the database and the collections.</param>
     /// <returns>The builder.</returns>
     /// <example>
     /// <code>
-    /// builder.Services.AddIdentityCore&lt;MongoIdentityUser&gt;()
-    ///     .AddRoles&lt;MongoIdentityRole&gt;()
-    ///     .AddMongoStores&lt;MongoIdentityUser, MongoIdentityRole&gt;(options =&gt;
+    /// builder.Services.AddIdentityCore&lt;OidcIdentityUser&gt;()
+    ///     .AddRoles&lt;OidcIdentityRole&gt;()
+    ///     .AddMongoStores&lt;OidcIdentityUser, OidcIdentityRole&gt;(options =&gt;
     ///     {
     ///         options.ConnectionString = builder.Configuration.GetConnectionString("Mongo");
     ///         options.DatabaseName = "login";
@@ -28,8 +28,8 @@ public static class MongoIdentityBuilderExtensions
     /// </code>
     /// </example>
     public static IdentityBuilder AddMongoStores<TUser, TRole>(this IdentityBuilder builder, Action<MongoIdentityOptions>? configure = null)
-        where TUser : MongoIdentityUser
-        where TRole : MongoIdentityRole
+        where TUser : OidcIdentityUser
+        where TRole : OidcIdentityRole
     {
         ArgumentNullException.ThrowIfNull(builder);
 

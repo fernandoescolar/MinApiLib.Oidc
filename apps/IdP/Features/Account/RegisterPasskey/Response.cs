@@ -5,5 +5,5 @@ namespace IdP.Features.RegisterPasskey;
 
 public sealed record Response(string Id, string? Name, DateTimeOffset CreatedAt, bool Synced, bool UserVerified)
 {
-    public static implicit operator Response(MongoUserPasskey p) => new(Base64Url.EncodeToString(p.CredentialId), p.Name, p.CreatedAt, p.IsBackedUp, p.IsUserVerified);
+    public static implicit operator Response(OidcUserPasskey p) => new(Base64Url.EncodeToString(p.CredentialId), p.Name, p.CreatedAt, p.IsBackedUp, p.IsUserVerified);
 }

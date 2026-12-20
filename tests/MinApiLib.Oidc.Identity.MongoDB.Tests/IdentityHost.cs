@@ -7,7 +7,7 @@ namespace MinApiLib.Oidc.Identity.MongoDB.Tests;
 /// ASP.NET Core Identity on the MongoDB stores, over a database of its own, with the managers of one scope.
 /// </summary>
 public sealed class IdentityHost<TUser> : IAsyncDisposable
-    where TUser : MongoIdentityUser
+    where TUser : OidcIdentityUser
 {
     private readonly ServiceProvider _provider;
     private readonly AsyncServiceScope _scope;
@@ -18,8 +18,8 @@ public sealed class IdentityHost<TUser> : IAsyncDisposable
         services.AddSingleton(mongo.Client);
         services.AddDataProtection().UseEphemeralDataProtectionProvider();
         services.AddIdentityCore<TUser>(options => options.Lockout.MaxFailedAccessAttempts = 2)
-            .AddRoles<MongoIdentityRole>()
-            .AddMongoStores<TUser, MongoIdentityRole>(options =>
+            .AddRoles<OidcIdentityRole>()
+            .AddMongoStores<TUser, OidcIdentityRole>(options =>
             {
                 options.DatabaseName = "test_" + Guid.NewGuid().ToString("N");
                 configure?.Invoke(options);
@@ -33,9 +33,9 @@ public sealed class IdentityHost<TUser> : IAsyncDisposable
 
     public UserManager<TUser> Users => Services.GetRequiredService<UserManager<TUser>>();
 
-    public RoleManager<MongoIdentityRole> Roles => Services.GetRequiredService<RoleManager<MongoIdentityRole>>();
+    public RoleManager<OidcIdentityRole> Roles => Services.GetRequiredService<RoleManager<OidcIdentityRole>>();
 
-    public MongoIdentityCollections<TUser, MongoIdentityRole> Collections => Services.GetRequiredService<MongoIdentityCollections<TUser, MongoIdentityRole>>();
+    public MongoIdentityCollections<TUser, OidcIdentityRole> Collections => Services.GetRequiredService<MongoIdentityCollections<TUser, OidcIdentityRole>>();
 
     /// <summary>
     /// Runs the hosted services, which create the indexes.

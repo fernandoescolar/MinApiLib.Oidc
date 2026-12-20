@@ -44,7 +44,7 @@ internal static class TestData
     /// <summary>Gives the user a passkey, as a WebAuthn ceremony would have; answers its id as the APIs show it.</summary>
     public static async Task<string> AddPasskeyAsync(IdPFixture fixture, string userId, string name = "Test passkey")
     {
-        var passkey = new MongoUserPasskey { CredentialId = Guid.NewGuid().ToByteArray(), PublicKey = [1, 2, 3], Name = name, CreatedAt = DateTimeOffset.UtcNow };
+        var passkey = new OidcUserPasskey { CredentialId = Guid.NewGuid().ToByteArray(), PublicKey = [1, 2, 3], Name = name, CreatedAt = DateTimeOffset.UtcNow };
         var db = fixture.Factory.Services.GetRequiredService<IdPMongoContext>();
         await db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.Push(u => u.Passkeys, passkey), cancellationToken: TestContext.Current.CancellationToken);
         return System.Buffers.Text.Base64Url.EncodeToString(passkey.CredentialId);
@@ -63,7 +63,7 @@ internal static class TestData
     /// <summary>Links an account of an external provider to the user, as a sign-in through it would have.</summary>
     public static Task AddLoginAsync(IdPFixture fixture, string userId, string provider)
     {
-        var login = new MongoUserLogin { LoginProvider = provider, ProviderKey = Guid.NewGuid().ToString("N"), ProviderDisplayName = provider };
+        var login = new OidcUserLogin { LoginProvider = provider, ProviderKey = Guid.NewGuid().ToString("N"), ProviderDisplayName = provider };
         var db = fixture.Factory.Services.GetRequiredService<IdPMongoContext>();
         return db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.Push(u => u.Logins, login), cancellationToken: TestContext.Current.CancellationToken);
     }

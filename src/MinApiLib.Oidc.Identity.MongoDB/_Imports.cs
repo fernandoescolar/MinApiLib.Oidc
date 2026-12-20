@@ -13,7 +13,8 @@ global using Microsoft.Extensions.Hosting;
 global using Microsoft.Extensions.Logging;
 
 global using MongoDB.Bson;
-global using MongoDB.Bson.Serialization.Attributes;
+global using MongoDB.Bson.Serialization;
 global using MongoDB.Driver;
 
+global using MinApiLib.Oidc.Identity;
 global using MinApiLib.Oidc.Identity.MongoDB;

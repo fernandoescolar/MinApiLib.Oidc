@@ -1,19 +1,17 @@
 // Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-namespace MinApiLib.Oidc.Identity.MongoDB;
+namespace MinApiLib.Oidc.Identity;
 
 /// <summary>
 /// A user, as stored in MongoDB: everything ASP.NET Core Identity keeps about it, in one document. Use it as it is or
 /// derive from it to add fields; the collection then holds the derived type.
 /// </summary>
-[BsonIgnoreExtraElements(Inherited = true)]
-public class MongoIdentityUser
+public class OidcIdentityUser
 {
     /// <summary>
     /// The user id: a new GUID without dashes by default.
     /// </summary>
-    [BsonId]
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
     /// <summary>
@@ -99,12 +97,12 @@ public class MongoIdentityUser
     /// <summary>
     /// The passkeys.
     /// </summary>
-    public List<MongoUserPasskey> Passkeys { get; set; } = [];
+    public List<OidcUserPasskey> Passkeys { get; set; } = [];
 
     /// <summary>
     /// The external logins.
     /// </summary>
-    public List<MongoUserLogin> Logins { get; set; } = [];
+    public List<OidcUserLogin> Logins { get; set; } = [];
 
     /// <summary>
     /// The names of the roles.
@@ -114,7 +112,7 @@ public class MongoIdentityUser
     /// <summary>
     /// The claims.
     /// </summary>
-    public List<MongoUserClaim> Claims { get; set; } = [];
+    public List<OidcUserClaim> Claims { get; set; } = [];
 
     /// <summary>
     /// When the user was created.

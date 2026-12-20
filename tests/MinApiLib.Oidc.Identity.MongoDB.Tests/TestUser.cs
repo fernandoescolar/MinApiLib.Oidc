@@ -6,7 +6,7 @@ namespace MinApiLib.Oidc.Identity.MongoDB.Tests;
 /// <summary>
 /// A user type of an application, with a field of its own.
 /// </summary>
-public sealed class TestUser : MongoIdentityUser
+public sealed class TestUser : OidcIdentityUser
 {
     public string? Department { get; set; }
 }

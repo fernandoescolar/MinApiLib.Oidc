@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Translates the filters and sorts of MinApiLib.Scim into LINQ expressions that Entity Framework Core turns into SQL.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>SCIM;Provisioning;Entity Framework Core;EF Core;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinApiLib.Scim\MinApiLib.Scim.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

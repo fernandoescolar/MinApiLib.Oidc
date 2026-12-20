@@ -13,4 +13,4 @@ public readonly record struct Request(
 
 /// <summary>Every member is optional: what is left out keeps its current value.</summary>
 public sealed record RequestBody(string? UserName, string? Email, bool? EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber, bool? Enabled,
-    List<string>? Roles, List<string>? Groups, List<MongoUserClaim>? Claims, Dictionary<string, string>? Attributes);
+    List<string>? Roles, List<string>? Groups, List<OidcUserClaim>? Claims, Dictionary<string, string>? Attributes);

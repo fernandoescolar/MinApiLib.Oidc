@@ -3,9 +3,12 @@
 
 global using System.Globalization;
 global using System.Security.Claims;
+global using System.Security.Cryptography;
+global using System.Text;
 
 global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Authentication.Cookies;
+global using Microsoft.AspNetCore.DataProtection;
 global using Microsoft.AspNetCore.Http;
 global using Microsoft.AspNetCore.Identity;
 global using Microsoft.Extensions.DependencyInjection;

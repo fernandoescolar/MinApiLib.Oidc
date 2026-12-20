@@ -24,7 +24,7 @@ public sealed class MongoIdentityDocumentTests(MongoFixture mongo)
     {
         // The shape of the users of apps/IdP before it used this package, with fields the base type does not know.
         const string purpose = "IdP.Users.AuthenticatorKey";
-        await using var host = new IdentityHost<MongoIdentityUser>(mongo, options => options.AuthenticatorKeyProtectionPurpose = purpose);
+        await using var host = new IdentityHost<OidcIdentityUser>(mongo, options => options.AuthenticatorKeyProtectionPurpose = purpose);
         var protector = host.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector(purpose);
         var recoveryCode = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes("ABCDE12345")));
         var document = new BsonDocument
@@ -72,7 +72,7 @@ public sealed class MongoIdentityDocumentTests(MongoFixture mongo)
     [Fact]
     public async Task The_hosted_service_creates_the_indexes()
     {
-        await using var host = new IdentityHost<MongoIdentityUser>(mongo);
+        await using var host = new IdentityHost<OidcIdentityUser>(mongo);
 
         await host.StartAsync();
 

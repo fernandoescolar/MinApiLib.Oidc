@@ -14,9 +14,9 @@ MinApiLib.Oidc.Server. It uses the official [MongoDB C# driver](https://www.mong
 With the models as they are:
 
 ```csharp
-builder.Services.AddIdentityCore<MongoIdentityUser>()
-    .AddRoles<MongoIdentityRole>()
-    .AddMongoStores<MongoIdentityUser, MongoIdentityRole>(options =>
+builder.Services.AddIdentityCore<OidcIdentityUser>()
+    .AddRoles<OidcIdentityRole>()
+    .AddMongoStores<OidcIdentityUser, OidcIdentityRole>(options =>
     {
         options.ConnectionString = builder.Configuration.GetConnectionString("Mongo");
         options.DatabaseName = "login";
@@ -27,15 +27,15 @@ builder.Services.AddIdentityCore<MongoIdentityUser>()
 With models of your own, derived from the base ones:
 
 ```csharp
-public sealed class AppUser : MongoIdentityUser
+public sealed class AppUser : OidcIdentityUser
 {
     public string? FirstName { get; set; }
     public string? Department { get; set; }
 }
 
 builder.Services.AddIdentityCore<AppUser>()
-    .AddRoles<MongoIdentityRole>()
-    .AddMongoStores<AppUser, MongoIdentityRole>(options => options.DatabaseName = "login");
+    .AddRoles<OidcIdentityRole>()
+    .AddMongoStores<AppUser, OidcIdentityRole>(options => options.DatabaseName = "login");
 ```
 
 The collection holds the derived type, with its fields next to Identity's, and no type discriminator. To change how

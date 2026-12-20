@@ -5,10 +5,10 @@ namespace IdP.Data;
 
 /// <summary>
 /// A user of the identity provider, as stored in MongoDB. ASP.NET Core Identity keeps its part in
-/// <see cref="MongoIdentityUser"/>, through the stores of MinApiLib.Oidc.Identity.MongoDB; this adds what only the
+/// <see cref="OidcIdentityUser"/>, through the stores of MinApiLib.Oidc.Identity.MongoDB; this adds what only the
 /// identity provider needs.
 /// </summary>
-public sealed class IdPUser : MongoIdentityUser
+public sealed class IdPUser : OidcIdentityUser
 {
     public string? FirstName { get; set; }
 
@@ -23,7 +23,7 @@ public sealed class IdPUser : MongoIdentityUser
     /// <summary>Whether the user can sign in. A disabled user keeps the data but gets no session or token.</summary>
     public bool Enabled { get; set; } = true;
 
-    /// <summary>The ids of the groups the user belongs to. <see cref="MongoIdentityUser.Roles"/> holds the roles assigned directly.</summary>
+    /// <summary>The ids of the groups the user belongs to. <see cref="OidcIdentityUser.Roles"/> holds the roles assigned directly.</summary>
     public List<string> Groups { get; set; } = [];
 
     public DateTime? LastSignInAt { get; set; }

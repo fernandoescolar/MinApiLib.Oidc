@@ -9,8 +9,8 @@ namespace MinApiLib.Oidc.Identity.MongoDB;
 /// <typeparam name="TUser">The user type.</typeparam>
 /// <typeparam name="TRole">The role type.</typeparam>
 public sealed class MongoIdentityCollections<TUser, TRole>
-    where TUser : MongoIdentityUser
-    where TRole : MongoIdentityRole
+    where TUser : OidcIdentityUser
+    where TRole : OidcIdentityRole
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="MongoIdentityCollections{TUser, TRole}"/> class.
@@ -19,6 +19,7 @@ public sealed class MongoIdentityCollections<TUser, TRole>
     {
         ArgumentNullException.ThrowIfNull(database);
         ArgumentNullException.ThrowIfNull(options);
+        MongoIdentityClassMaps.Register();
         Users = database.GetCollection<TUser>(options.UsersCollection);
         Roles = database.GetCollection<TRole>(options.RolesCollection);
     }

@@ -45,7 +45,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/passkey
         result.Passkey.Name = string.IsNullOrWhiteSpace(request.Body.Name) ? $"Passkey of {result.Passkey.CreatedAt:yyyy-MM-dd HH:mm}" : request.Body.Name.Trim();
         await request.Users.AddOrUpdatePasskeyAsync(user, result.Passkey);
         await request.Events.RaiseAsync(new AuditEvent("Passkey added", user.Id, user.UserName, user.Id, result.Passkey.Name));
-        Response response = MongoUserPasskey.From(result.Passkey);
+        Response response = OidcUserPasskey.From(result.Passkey);
         return Results.Ok(response);
     }
 }

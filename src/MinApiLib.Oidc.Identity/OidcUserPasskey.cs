@@ -1,13 +1,12 @@
 // Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-namespace MinApiLib.Oidc.Identity.MongoDB;
+namespace MinApiLib.Oidc.Identity;
 
 /// <summary>
 /// A passkey (WebAuthn credential) of a user, kept in the user document.
 /// </summary>
-[BsonIgnoreExtraElements(Inherited = true)]
-public class MongoUserPasskey
+public class OidcUserPasskey
 {
     /// <summary>
     /// The credential id.
@@ -67,7 +66,7 @@ public class MongoUserPasskey
     /// <summary>
     /// Creates the document from the <see cref="UserPasskeyInfo"/> of ASP.NET Core Identity.
     /// </summary>
-    public static MongoUserPasskey From(UserPasskeyInfo passkey)
+    public static OidcUserPasskey From(UserPasskeyInfo passkey)
     {
         ArgumentNullException.ThrowIfNull(passkey);
         return new()

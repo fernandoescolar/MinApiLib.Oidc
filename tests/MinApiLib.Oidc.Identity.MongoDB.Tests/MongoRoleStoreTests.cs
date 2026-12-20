@@ -5,7 +5,7 @@ namespace MinApiLib.Oidc.Identity.MongoDB.Tests;
 
 public sealed class MongoRoleStoreTests(MongoFixture mongo) : IAsyncDisposable
 {
-    private readonly IdentityHost<MongoIdentityUser> _host = new(mongo);
+    private readonly IdentityHost<OidcIdentityUser> _host = new(mongo);
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
@@ -13,10 +13,10 @@ public sealed class MongoRoleStoreTests(MongoFixture mongo) : IAsyncDisposable
     public async Task Roles_are_created_found_renamed_and_deleted()
     {
         await _host.StartAsync();
-        var role = new MongoIdentityRole { Name = "Admins" };
+        var role = new OidcIdentityRole { Name = "Admins" };
 
         Assert.True((await _host.Roles.CreateAsync(role)).Succeeded);
-        Assert.Contains((await _host.Roles.CreateAsync(new MongoIdentityRole { Name = "admins" })).Errors, e => e.Code == "DuplicateRoleName");
+        Assert.Contains((await _host.Roles.CreateAsync(new OidcIdentityRole { Name = "admins" })).Errors, e => e.Code == "DuplicateRoleName");
 
         Assert.Equal(role.Id, (await _host.Roles.FindByNameAsync("ADMINS"))?.Id);
         Assert.Equal(["Admins"], _host.Roles.Roles.Select(r => r.Name).ToList());

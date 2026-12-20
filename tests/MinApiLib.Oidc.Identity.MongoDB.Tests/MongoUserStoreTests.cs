@@ -5,7 +5,7 @@ namespace MinApiLib.Oidc.Identity.MongoDB.Tests;
 
 public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
 {
-    private readonly IdentityHost<MongoIdentityUser> _host = new(mongo);
+    private readonly IdentityHost<OidcIdentityUser> _host = new(mongo);
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
@@ -13,7 +13,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     public async Task Users_are_found_by_id_name_and_email_and_names_and_emails_are_unique()
     {
         await _host.StartAsync();
-        var alice = new MongoIdentityUser { UserName = "alice", Email = "alice@example.com" };
+        var alice = new OidcIdentityUser { UserName = "alice", Email = "alice@example.com" };
 
         Assert.True((await _host.Users.CreateAsync(alice, "Passw0rd!")).Succeeded);
 
@@ -22,20 +22,20 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
         Assert.Equal(alice.Id, (await _host.Users.FindByEmailAsync("Alice@Example.com"))?.Id);
         Assert.Equal(["alice"], _host.Users.Users.Where(u => u.NormalizedUserName == "ALICE").Select(u => u.UserName).ToList());
 
-        var sameName = await _host.Users.CreateAsync(new MongoIdentityUser { UserName = "Alice" });
-        var sameEmail = await _host.Users.CreateAsync(new MongoIdentityUser { UserName = "alice2", Email = "ALICE@example.com" });
+        var sameName = await _host.Users.CreateAsync(new OidcIdentityUser { UserName = "Alice" });
+        var sameEmail = await _host.Users.CreateAsync(new OidcIdentityUser { UserName = "alice2", Email = "ALICE@example.com" });
         Assert.Contains(sameName.Errors, e => e.Code == "DuplicateUserName");
         Assert.Contains(sameEmail.Errors, e => e.Code == "DuplicateUserName");
 
         // Users without an e-mail address do not collide on it.
-        Assert.True((await _host.Users.CreateAsync(new MongoIdentityUser { UserName = "bob" })).Succeeded);
-        Assert.True((await _host.Users.CreateAsync(new MongoIdentityUser { UserName = "carol" })).Succeeded);
+        Assert.True((await _host.Users.CreateAsync(new OidcIdentityUser { UserName = "bob" })).Succeeded);
+        Assert.True((await _host.Users.CreateAsync(new OidcIdentityUser { UserName = "carol" })).Succeeded);
     }
 
     [Fact]
     public async Task Updating_a_stale_copy_fails_with_a_concurrency_failure()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
         var first = await _host.Collections.Users.Find(u => u.Id == user.Id).SingleAsync(TestContext.Current.CancellationToken);
         var second = await _host.Collections.Users.Find(u => u.Id == user.Id).SingleAsync(TestContext.Current.CancellationToken);
@@ -50,7 +50,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task Passwords_are_checked_and_failed_attempts_lock_the_user_out()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user, "Passw0rd!");
 
         Assert.True(await _host.Users.CheckPasswordAsync(user, "Passw0rd!"));
@@ -67,7 +67,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task The_authenticator_key_is_protected_and_recovery_codes_are_hashed_and_used_once()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
 
         await _host.Users.ResetAuthenticatorKeyAsync(user);
@@ -89,7 +89,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task Passkeys_are_added_updated_found_by_credential_and_removed()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
         byte[] credential = [1, 2, 3, 4];
 
@@ -113,7 +113,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task External_logins_are_linked_found_and_removed()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
 
         await _host.Users.AddLoginAsync(user, new UserLoginInfo("google", "g-123", "Google"));
@@ -129,8 +129,8 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task Users_keep_role_names_and_are_found_by_role()
     {
-        await _host.Roles.CreateAsync(new MongoIdentityRole { Name = "Admins" });
-        var user = new MongoIdentityUser { UserName = "alice" };
+        await _host.Roles.CreateAsync(new OidcIdentityRole { Name = "Admins" });
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
 
         Assert.True((await _host.Users.AddToRoleAsync(user, "admins")).Succeeded);
@@ -147,7 +147,7 @@ public sealed class MongoUserStoreTests(MongoFixture mongo) : IAsyncDisposable
     [Fact]
     public async Task Claims_are_added_replaced_removed_and_searched()
     {
-        var user = new MongoIdentityUser { UserName = "alice" };
+        var user = new OidcIdentityUser { UserName = "alice" };
         await _host.Users.CreateAsync(user);
 
         await _host.Users.AddClaimsAsync(user, [new Claim("department", "sales"), new Claim("level", "2")]);

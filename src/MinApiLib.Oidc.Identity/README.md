@@ -10,7 +10,7 @@ and `net11.0`.
 
 ```csharp
 builder.Services.AddIdentityCore<AppUser>()
-    .AddMongoStores<AppUser, MongoIdentityRole>(options => options.DatabaseName = "login");
+    .AddMongoStores<AppUser, OidcIdentityRole>(options => options.DatabaseName = "login");
 
 builder.Services.AddOidcServer()
     .AddAspNetIdentity<AppUser>();

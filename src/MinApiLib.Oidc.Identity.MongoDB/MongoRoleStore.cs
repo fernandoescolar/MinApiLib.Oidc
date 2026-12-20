@@ -11,8 +11,8 @@ namespace MinApiLib.Oidc.Identity.MongoDB;
 /// <see cref="UpdateAsync"/> to do it.
 /// </remarks>
 /// <typeparam name="TRole">The role type.</typeparam>
-public class MongoRoleStore<TRole> : IQueryableRoleStore<TRole>
-    where TRole : MongoIdentityRole
+public class MongoRoleStore<TRole> : OidcRoleStoreBase<TRole>
+    where TRole : OidcIdentityRole
 {
     private readonly IMongoCollection<TRole> _roles;
 
@@ -28,10 +28,10 @@ public class MongoRoleStore<TRole> : IQueryableRoleStore<TRole>
     /// <summary>
     /// The roles, for LINQ queries through <see cref="RoleManager{TRole}.Roles"/>.
     /// </summary>
-    public virtual IQueryable<TRole> Roles => _roles.AsQueryable();
+    public override IQueryable<TRole> Roles => _roles.AsQueryable();
 
     /// <inheritdoc />
-    public virtual async Task<IdentityResult> CreateAsync(TRole role, CancellationToken cancellationToken)
+    public override async Task<IdentityResult> CreateAsync(TRole role, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(role);
         try
@@ -46,7 +46,7 @@ public class MongoRoleStore<TRole> : IQueryableRoleStore<TRole>
     }
 
     /// <inheritdoc />
-    public virtual async Task<IdentityResult> UpdateAsync(TRole role, CancellationToken cancellationToken)
+    public override async Task<IdentityResult> UpdateAsync(TRole role, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(role);
         var expectedStamp = role.ConcurrencyStamp;
@@ -70,7 +70,7 @@ public class MongoRoleStore<TRole> : IQueryableRoleStore<TRole>
     }
 
     /// <inheritdoc />
-    public virtual async Task<IdentityResult> DeleteAsync(TRole role, CancellationToken cancellationToken)
+    public override async Task<IdentityResult> DeleteAsync(TRole role, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(role);
         await _roles.DeleteOneAsync(r => r.Id == role.Id, cancellationToken).ConfigureAwait(false);
@@ -78,61 +78,10 @@ public class MongoRoleStore<TRole> : IQueryableRoleStore<TRole>
     }
 
     /// <inheritdoc />
-    public virtual Task<string> GetRoleIdAsync(TRole role, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(role);
-        return Task.FromResult(role.Id);
-    }
-
-    /// <inheritdoc />
-    public virtual Task<string?> GetRoleNameAsync(TRole role, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(role);
-        return Task.FromResult<string?>(role.Name);
-    }
-
-    /// <inheritdoc />
-    public virtual Task SetRoleNameAsync(TRole role, string? roleName, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(role);
-        role.Name = roleName ?? throw new ArgumentNullException(nameof(roleName));
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public virtual Task<string?> GetNormalizedRoleNameAsync(TRole role, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(role);
-        return Task.FromResult<string?>(role.NormalizedName);
-    }
-
-    /// <inheritdoc />
-    public virtual Task SetNormalizedRoleNameAsync(TRole role, string? normalizedName, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(role);
-        role.NormalizedName = normalizedName ?? throw new ArgumentNullException(nameof(normalizedName));
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc />
-    public virtual Task<TRole?> FindByIdAsync(string roleId, CancellationToken cancellationToken)
+    public override Task<TRole?> FindByIdAsync(string roleId, CancellationToken cancellationToken)
         => _roles.Find(r => r.Id == roleId).FirstOrDefaultAsync(cancellationToken)!;
 
     /// <inheritdoc />
-    public virtual Task<TRole?> FindByNameAsync(string normalizedRoleName, CancellationToken cancellationToken)
+    public override Task<TRole?> FindByNameAsync(string normalizedRoleName, CancellationToken cancellationToken)
         => _roles.Find(r => r.NormalizedName == normalizedRoleName).FirstOrDefaultAsync(cancellationToken)!;
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-    /// <summary>
-    /// Releases resources. The store holds none of its own.
-    /// </summary>
-    protected virtual void Dispose(bool disposing)
-    {
-    }
 }

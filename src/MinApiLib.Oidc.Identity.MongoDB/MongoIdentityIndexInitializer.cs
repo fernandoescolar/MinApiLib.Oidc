@@ -9,8 +9,8 @@ namespace MinApiLib.Oidc.Identity.MongoDB;
 internal sealed partial class MongoIdentityIndexInitializer<TUser, TRole>(
     MongoIdentityCollections<TUser, TRole> collections,
     ILogger<MongoIdentityIndexInitializer<TUser, TRole>> logger) : IHostedService
-    where TUser : MongoIdentityUser
-    where TRole : MongoIdentityRole
+    where TUser : OidcIdentityUser
+    where TRole : OidcIdentityRole
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {

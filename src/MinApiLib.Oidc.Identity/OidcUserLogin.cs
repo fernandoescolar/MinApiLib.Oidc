@@ -1,13 +1,12 @@
 // Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-namespace MinApiLib.Oidc.Identity.MongoDB;
+namespace MinApiLib.Oidc.Identity;
 
 /// <summary>
 /// An external login of a user (Google, Entra ID, another OpenID Connect provider), kept in the user document.
 /// </summary>
-[BsonIgnoreExtraElements(Inherited = true)]
-public class MongoUserLogin
+public class OidcUserLogin
 {
     /// <summary>
     /// The authentication scheme of the provider.

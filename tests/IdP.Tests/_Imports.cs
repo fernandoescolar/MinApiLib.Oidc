@@ -20,7 +20,7 @@ global using MinApiLib.Oidc.Redis;
 global using MinApiLib.Oidc.Server.Core.DPoP;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Server.Core.Stores;
-global using MinApiLib.Oidc.Identity.MongoDB;
+global using MinApiLib.Oidc.Identity;
 
 global using MongoDB.Driver;
 

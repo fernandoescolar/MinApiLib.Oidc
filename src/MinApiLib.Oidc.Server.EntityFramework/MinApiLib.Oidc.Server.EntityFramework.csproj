@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Entity Framework Core stores for MinApiLib.Oidc.Server on any relational provider: clients, resources, CORS origins, trusted issuers, persisted grants, device codes and signing keys, with a service that deletes expired grants.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>OAuth2;OAuth 2.0;OpenID Connect;OIDC;Entity Framework Core;EF Core;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinApiLib.Oidc.Server\MinApiLib.Oidc.Server.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>MinApiLib.Oidc.Server.EntityFramework.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

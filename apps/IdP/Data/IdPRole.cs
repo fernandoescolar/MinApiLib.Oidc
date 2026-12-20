@@ -4,7 +4,7 @@
 namespace IdP.Data;
 
 /// <summary>A role of the identity provider: the Identity role, with a description and whether it is built in.</summary>
-public sealed class IdPRole : MongoIdentityRole
+public sealed class IdPRole : OidcIdentityRole
 {
     public string? Description { get; set; }
 

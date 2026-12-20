@@ -1,13 +1,12 @@
 // Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-namespace MinApiLib.Oidc.Identity.MongoDB;
+namespace MinApiLib.Oidc.Identity;
 
 /// <summary>
 /// A claim of a user, kept in the user document.
 /// </summary>
-[BsonIgnoreExtraElements(Inherited = true)]
-public class MongoUserClaim
+public class OidcUserClaim
 {
     /// <summary>
     /// The claim type.

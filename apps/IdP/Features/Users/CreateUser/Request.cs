@@ -13,7 +13,7 @@ public readonly record struct Request(
 
 /// <summary>Without a password the user signs in another way, or sets one from the invitation e-mail.</summary>
 public sealed record RequestBody(string? UserName, string? Email, bool? EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber, bool? Enabled,
-    List<string>? Roles, List<string>? Groups, List<MongoUserClaim>? Claims, Dictionary<string, string>? Attributes, string? Password, bool? SendInvitation);
+    List<string>? Roles, List<string>? Groups, List<OidcUserClaim>? Claims, Dictionary<string, string>? Attributes, string? Password, bool? SendInvitation);
 
 public sealed class RequestValidator : AbstractValidator<Request>
 {

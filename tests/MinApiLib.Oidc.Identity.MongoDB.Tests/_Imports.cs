@@ -10,6 +10,7 @@ global using Microsoft.AspNetCore.Identity;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Hosting;
 
+global using MinApiLib.Oidc.Identity;
 global using MinApiLib.Oidc.Identity.MongoDB;
 
 global using MongoDB.Bson;
