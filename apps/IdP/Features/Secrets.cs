@@ -12,11 +12,20 @@ public static class Secrets
     /// <summary>A new random secret, in clear for the caller and hashed for the store.</summary>
     public static (string Clear, Secret Stored) Generate(string? description, DateTime? expiration)
     {
-        var clear = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var clear = Random(32);
         return (clear, Hashed(clear, description, expiration));
     }
 
+    /// <summary>A random value of so many bytes, in base64url.</summary>
+    public static string Random(int bytes) => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(bytes));
+
     /// <summary>The secret to store for a value the caller chose.</summary>
     public static Secret Hashed(string clear, string? description, DateTime? expiration)
-        => new(clear.Sha256(), description ?? $"Created {DateTime.UtcNow:yyyy-MM-dd}", expiration);
+        => new(clear.Sha256(), description ?? DefaultDescription, expiration);
+
+    /// <summary>A symmetric key for <c>client_secret_jwt</c>, already encrypted.</summary>
+    public static Secret Symmetric(string encrypted, string? description, DateTime? expiration)
+        => new(encrypted, description ?? DefaultDescription, expiration) { Type = OidcServerConstants.SecretTypes.SymmetricKey };
+
+    private static string DefaultDescription => $"Created {DateTime.UtcNow:yyyy-MM-dd}";
 }

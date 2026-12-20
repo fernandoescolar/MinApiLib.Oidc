@@ -95,6 +95,7 @@ function ClientForm({ initial, secrets, isNew, reload }: { initial: ClientModel;
             {tab === 'secrets' && (
               <SecretsPanel
                 secrets={secrets}
+                symmetricKeys
                 onAdd={body => api.post<NewSecretResult>(`${url}/secrets`, body)}
                 onRemove={id => api.delete(`${url}/secrets/${id}`)}
                 onChanged={reload}

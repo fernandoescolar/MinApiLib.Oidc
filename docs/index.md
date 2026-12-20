@@ -50,6 +50,7 @@ from its documentation (Apache License 2.0; see [NOTICE](../NOTICE)).
   - [Grant Types](topics/grant_types.md)
   - [Client Authentication](topics/client_authentication.md)
   - [Token Exchange](topics/token_exchange.md)
+  - [JWT Bearer Grant](topics/jwt_bearer_grant.md)
   - [User provisioning with SCIM](topics/scim.md)
   - [Extension Grants](topics/extension_grants.md)
   - [Resource Owner Password Validation](topics/resource_owner.md)

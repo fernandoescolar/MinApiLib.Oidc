@@ -27,6 +27,7 @@ var oidc = builder.Services.AddOidcServer(options =>
     {
         options.IssuerUri = string.IsNullOrWhiteSpace(settings.Issuer) ? null : settings.Issuer;
         options.KeyManagement.Enabled = true;
+        options.JwtBearerGrant.Enabled = true;
         options.Authentication.EnforceAcrValues = true;
         options.Authentication.CookieSameSiteMode = settings.CookieSameSite;
         options.Authentication.CheckSessionCookieSameSiteMode = settings.CookieSameSite;
@@ -51,7 +52,11 @@ var oidc = builder.Services.AddOidcServer(options =>
     })
     // The users of ASP.NET Core Identity in the tokens, and sessions that end when the user is disabled or the
     // security stamp changes.
-    .AddAspNetIdentity<IdPUser, IdPProfileService>();
+    .AddAspNetIdentity<IdPUser, IdPProfileService>()
+    // private_key_jwt, with the keys of the client, and client_secret_jwt, with a symmetric key stored encrypted.
+    .AddJwtBearerClientAuthentication()
+    .AddClientSecretJwtAuthentication<SymmetricKeySecretValidator>();
+builder.Services.AddSingleton<SymmetricKeys>();
 
 // Redis, when configured: the distributed cache (device flow throttling, user code attempts) is shared by every
 // instance, and each DPoP proof and client assertion is accepted once across all of them.

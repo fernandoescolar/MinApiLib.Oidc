@@ -3,16 +3,18 @@
 
 namespace IdP.Features.AddClientSecret;
 
-/// <summary>Adds a secret: a random one, shown once in the answer, or the value given, which is stored hashed.</summary>
+/// <summary>Adds a secret: a random one, shown once in the answer, or the value given. It is stored hashed, or encrypted when it is a symmetric key.</summary>
 public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients/{clientId}/secrets")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireAdmin()
             .Produces<Response>()
+            .ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound)
             .WithName("AddClientSecret")
-            .WithTags("Clients");
+            .WithTags("Clients")
+            .WithValidation();
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {
@@ -25,9 +27,12 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients/{
         }
 
         var body = request.Body;
-        var (clear, stored) = string.IsNullOrEmpty(body.Value)
-            ? Secrets.Generate(body.Description, body.Expiration)
-            : (body.Value, Secrets.Hashed(body.Value, body.Description, body.Expiration));
+        var symmetric = body.Type == OidcServerConstants.SecretTypes.SymmetricKey;
+        // 64 random bytes are enough for every HMAC algorithm, HS512 included.
+        var clear = string.IsNullOrEmpty(body.Value) ? Secrets.Random(symmetric ? 64 : 32) : body.Value;
+        var stored = symmetric
+            ? Secrets.Symmetric(request.Keys.Protect(clear), body.Description, body.Expiration)
+            : Secrets.Hashed(clear, body.Description, body.Expiration);
 
         client.ClientSecrets.Add(stored);
         await request.Db.UpsertAsync(client, cancellationToken);

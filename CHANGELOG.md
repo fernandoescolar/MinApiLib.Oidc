@@ -30,6 +30,17 @@ so every change is listed under *Unreleased*.
   `MinApiLib.Oidc.Identity.MongoDB` and `MinApiLib.Oidc.Identity`. The documents in MongoDB keep their shape, and the
   TOTP secrets and recovery codes stored before still work.
 
+- **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
+  clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
+  Protection. Clients can also use `private_key_jwt`.
+
+### Protocol
+
+- **JWT bearer grant (RFC 7523).** `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of `TrustedIssuer`s, off by
+  default: `AddInMemoryTrustedIssuers()` or `AddTrustedIssuerStore<T>()`. See
+  [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md).
+- **`client_secret_jwt`.** `AddClientSecretJwtAuthentication()`, with secrets of the new type `SymmetricKey`.
+
 ### New packages
 
 - **`MinApiLib.Scim`.** SCIM 2.0 (RFC 7643, RFC 7644) server endpoints for ASP.NET Core over your own user and group

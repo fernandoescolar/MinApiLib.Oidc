@@ -67,6 +67,7 @@ global using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 global using MinApiLib.Oidc.Server.Core.Clients;
 global using MinApiLib.Oidc.Server.Core.Keys;
 global using MinApiLib.Oidc.Server.Core.DeviceFlow;
+global using MinApiLib.Oidc.Server.Core.DPoP;
 global using MinApiLib.Oidc.Server.Core.Interaction;
 global using MinApiLib.Oidc.Server.Core.Sessions;
 global using MinApiLib.Scim;

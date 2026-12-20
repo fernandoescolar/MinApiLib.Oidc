@@ -12,6 +12,7 @@ import { RolesPage } from './RolesPage';
 import { GroupsPage } from './GroupsPage';
 import { GroupMembersPage } from './GroupMembersPage';
 import { IdentityProvidersPage, IdentityProviderEditPage } from './IdentityProvidersPage';
+import { TrustedIssuersPage } from './TrustedIssuersPage';
 import { SessionsPage } from './SessionsPage';
 import { KeysPage } from './KeysPage';
 import { ScimPage } from './ScimPage';
@@ -25,6 +26,7 @@ const navItems: { path: string; label: string }[] = [
   { path: '/roles', label: 'Roles' },
   { path: '/groups', label: 'Groups' },
   { path: '/identity-providers', label: 'Identity providers' },
+  { path: '/trusted-issuers', label: 'Trusted issuers' },
   { path: '/scim', label: 'SCIM provisioning' },
   { path: '/sessions', label: 'Sessions & tokens' },
   { path: '/keys', label: 'Signing keys' },
@@ -76,6 +78,7 @@ function Shell({ model }: { model: ConsoleModel }) {
         <Route path="/identity-providers" element={<IdentityProvidersPage />} />
         <Route path="/identity-providers/new" element={<IdentityProviderEditPage />} />
         <Route path="/identity-providers/:alias" element={<IdentityProviderEditPage />} />
+        <Route path="/trusted-issuers" element={<TrustedIssuersPage />} />
         <Route path="/scim" element={<ScimPage />} />
         <Route path="/sessions" element={<SessionsPage />} />
         <Route path="/keys" element={<KeysPage />} />

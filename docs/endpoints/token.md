@@ -74,6 +74,10 @@ Public clients (`RequireClientSecret = false`) send only `client_id`.
   `urn:ietf:params:oauth:grant-type:token-exchange`). Access tokens, JWTs and identity tokens of this server are
   accepted. See [token exchange](../topics/token_exchange.md).
 
+`assertion`
+: a JWT of a trusted issuer (required for `urn:ietf:params:oauth:grant-type:jwt-bearer`). See
+  [JWT bearer grant](../topics/jwt_bearer_grant.md).
+
 `actor_token`, `actor_token_type`
 : the token of the party that acts for the subject; the issued token then has an `act` claim. Optional, and they
   come together.

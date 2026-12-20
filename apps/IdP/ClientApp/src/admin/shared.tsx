@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Badge, Button, Checkbox, Code, ConfirmDialog, CopyButton, Field, Modal, Spinner, Table, formatDate } from '../components/ui';
+import { Alert, Badge, Button, Checkbox, Code, ConfirmDialog, CopyButton, Field, Modal, Select, Spinner, Table, formatDate } from '../components/ui';
 import { useBusy, type Busy, type Loaded } from './hooks';
 import type { Claim, ClientClaim, EventModel, NewSecretResult, SecretModel } from './types';
 
@@ -176,16 +176,19 @@ export function CheckboxList({ id, options, selected, onChange, empty = 'Nothing
 }
 
 /** Secrets of a client or an API resource: fingerprints, an add dialog that shows the value once, and removal. */
-export function SecretsPanel({ secrets, onAdd, onRemove, onChanged }: {
+export function SecretsPanel({ secrets, symmetricKeys = false, onAdd, onRemove, onChanged }: {
   secrets: SecretModel[];
-  onAdd: (body: { description?: string; expiration?: string; value?: string }) => Promise<NewSecretResult>;
+  /** Offers symmetric keys for client_secret_jwt, next to shared secrets. */
+  symmetricKeys?: boolean;
+  onAdd: (body: { description?: string; expiration?: string; value?: string; type?: string }) => Promise<NewSecretResult>;
   onRemove: (id: string) => Promise<void>;
   onChanged: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<SecretModel | null>(null);
   const [created, setCreated] = useState<NewSecretResult | null>(null);
-  const [form, setForm] = useState({ description: '', expiration: '', value: '' });
+  const empty = { description: '', expiration: '', value: '', type: 'SharedSecret' };
+  const [form, setForm] = useState(empty);
   const state = useBusy();
 
   const add = async () => {
@@ -193,10 +196,11 @@ export function SecretsPanel({ secrets, onAdd, onRemove, onChanged }: {
       description: form.description.trim() || undefined,
       expiration: form.expiration ? new Date(form.expiration).toISOString() : undefined,
       value: form.value || undefined,
+      type: symmetricKeys ? form.type : undefined,
     }));
     if (result) {
       setAdding(false);
-      setForm({ description: '', expiration: '', value: '' });
+      setForm(empty);
       setCreated(result);
       onChanged();
     }
@@ -227,6 +231,12 @@ export function SecretsPanel({ secrets, onAdd, onRemove, onChanged }: {
       {adding && (
         <Modal title="Add secret" onClose={() => setAdding(false)} footer={<><Button variant="secondary" onClick={() => setAdding(false)}>Cancel</Button><Button onClick={add} loading={state.busy}>Add</Button></>}>
           <Errors messages={state.error} />
+          {symmetricKeys && (
+            <Select id="secret-type" label="Type" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
+              <option value="SharedSecret">Shared secret (client_secret_basic, client_secret_post)</option>
+              <option value="SymmetricKey">Symmetric key (client_secret_jwt)</option>
+            </Select>
+          )}
           <Field id="secret-description" label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Where it is used" />
           <Field id="secret-expiration" label="Expiration" type="datetime-local" value={form.expiration} onChange={e => setForm({ ...form, expiration: e.target.value })} hint="Leave empty for a secret that never expires." />
           <Field id="secret-value" label="Value" type="text" autoComplete="off" spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint="Leave empty to generate a random one." />
@@ -252,7 +262,7 @@ export function SecretRevealModal({ title, value, onClose, children }: { title: 
   return (
     <Modal title={title} onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
       {children}
-      <Alert kind="warning">Copy this secret now. It is stored hashed and cannot be shown again.</Alert>
+      <Alert kind="warning">Copy this secret now. It cannot be shown again.</Alert>
       <div className="flex items-center gap-2">
         <code className="block min-w-0 flex-1 break-all rounded-lg bg-slate-100 p-3 font-mono text-sm">{value}</code>
         <CopyButton value={value} />

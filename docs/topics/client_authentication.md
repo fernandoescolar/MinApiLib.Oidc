@@ -137,6 +137,31 @@ The assertion must have `iss` and `sub` equal to the client ID, the token endpoi
 `aud`, an `exp` and a `jti`. Each `jti` is accepted once. Discovery announces `private_key_jwt` in
 `token_endpoint_auth_methods_supported`.
 
+## Authentication using a symmetric key
+
+With `client_secret_jwt` the client signs the same assertion with an HMAC (`HS256`, `HS384` or `HS512`) of a key it
+shares with the server, so the key itself never travels. One call adds it, with or without `private_key_jwt`:
+
+```csharp
+builder.Services.AddOidcServer()
+    .AddClientSecretJwtAuthentication();
+```
+
+The server computes the same HMAC, so it needs the key and cannot store it hashed. It is a secret type of its own, which
+`client_secret_basic` and `client_secret_post` do not accept:
+
+```csharp
+new Secret
+{
+    Type = OidcServerConstants.SecretTypes.SymmetricKey,
+    Value = "a random value with at least 32 bytes for HS256, 48 for HS384 and 64 for HS512"
+}
+```
+
+To keep the keys encrypted in your store, derive from `ClientSecretJwtSecretValidator`, override `GetKeyAsync` and
+register it with `AddClientSecretJwtAuthentication<T>()`. Prefer `private_key_jwt` when the client supports it: the server
+then holds no secret at all.
+
 ## Authentication using mutual TLS
 
 With `AddMutualTlsSecretValidators()`, clients can authenticate with a TLS client certificate, identified by its

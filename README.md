@@ -61,6 +61,8 @@ maps to IdentityServer's.
 | DPoP (RFC 9449) | Used when the client sends a `DPoP` header; `Client.RequireDPoP`. See [docs/topics/pop.md](docs/topics/pop.md) |
 | Resource indicators (RFC 8707) | `resource` parameter; `ApiResource.RequireResourceIndicator`. See [docs/topics/resources.md](docs/topics/resources.md) |
 | Token exchange (RFC 8693) | `urn:ietf:params:oauth:grant-type:token-exchange` grant with `act` and `may_act`; `GrantTypes.TokenExchange`, `OidcServerOptions.TokenExchange`. See [docs/topics/token_exchange.md](docs/topics/token_exchange.md) |
+| JWT bearer grant (RFC 7523) | `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of trusted issuers; `AddInMemoryTrustedIssuers()`, `GrantTypes.JwtBearer`, off by default. See [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md) |
+| `client_secret_jwt` client authentication | `AddClientSecretJwtAuthentication()` with secrets of type `SymmetricKey`. See [docs/topics/client_authentication.md](docs/topics/client_authentication.md) |
 | Automatic signing key rotation | `OidcServerOptions.KeyManagement.Enabled`, off by default. See [docs/topics/crypto.md](docs/topics/crypto.md) |
 | Issuer in authorization responses (RFC 9207) | `EmitIssuerIdentificationResponseParameter`, on by default |
 | Custom `prompt` values (for example `create` or `register`) | `AddPromptRedirect(prompt, url)` or `AddPromptHandler<T>(prompt)`; `UserInteraction.PromptValuesSupported`. See [docs/topics/prompt.md](docs/topics/prompt.md) |

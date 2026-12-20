@@ -153,6 +153,13 @@ users in ASP.NET Core Identity and signs them in with a password or a passkey.
   : Add an `ISecretParser` or an `ISecretValidator` for [client and API credentials](client_authentication.md).
 * `AddJwtBearerClientAuthentication`
   : Adds client authentication with private key JWT assertions (`private_key_jwt`).
+* `AddClientSecretJwtAuthentication`
+  : Adds client authentication with assertions signed with a [symmetric key](client_authentication.md#authentication-using-a-symmetric-key)
+    (`client_secret_jwt`).
+* `AddInMemoryTrustedIssuers`, `AddTrustedIssuerStore<T>`
+  : Trust issuers whose JWTs are grants, and enable the [JWT bearer grant](jwt_bearer_grant.md).
+* `AddJwtBearerSubjectResolver<T>`
+  : Adds an `IJwtBearerSubjectResolver`, which finds the user such a JWT names.
 * `AddMutualTlsSecretValidators`
   : Adds the X.509 secret parser and validators for [mutual TLS](mtls.md).
 * `AddAuthorizeInteractionResponseGenerator<T>`

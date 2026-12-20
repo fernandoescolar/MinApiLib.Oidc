@@ -18,6 +18,7 @@ global using Microsoft.Extensions.DependencyInjection.Extensions;
 
 global using MinApiLib.Oidc.Redis;
 global using MinApiLib.Oidc.Server.Core.DPoP;
+global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Server.Core.Stores;
 global using MinApiLib.Oidc.Identity.MongoDB;
 
@@ -32,4 +33,6 @@ global using IdP.Data;
 global using Microsoft.AspNetCore.Http.Metadata;
 global using Microsoft.AspNetCore.Identity;
 global using Microsoft.AspNetCore.Routing;
+global using Microsoft.IdentityModel.JsonWebTokens;
+global using Microsoft.IdentityModel.Tokens;
 global using MinApiLib.Testing.Architecture;

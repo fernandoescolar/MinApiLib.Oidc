@@ -291,6 +291,21 @@ endpoints, with ASP.NET Core's CORS implementation. See [CORS](../topics/cors.md
   : Requires an `actor_token` in every request, so that only delegation is possible and no impersonation. Defaults
     to `false`.
 
+## JWT Bearer Grant
+
+`JwtBearerGrantOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`). See
+[JWT Bearer Grant](../topics/jwt_bearer_grant.md).
+
+* `Enabled`
+  : Enables the `urn:ietf:params:oauth:grant-type:jwt-bearer` grant (RFC 7523) and lists it in the discovery document.
+    Defaults to `false`.
+* `MaximumAssertionLifetime`
+  : How far in the future an assertion can expire. Defaults to one hour.
+* `RequireJwtId`
+  : Refuses assertions without `jti`; each `jti` is accepted once. Defaults to `true`.
+* `ClockSkew`
+  : The clock difference tolerated with the issuer. Defaults to one minute.
+
 ## Logging
 
 `LoggingOptions` (namespace `MinApiLib.Oidc.Server.Core.Logging`). Parameters whose values are masked when a request

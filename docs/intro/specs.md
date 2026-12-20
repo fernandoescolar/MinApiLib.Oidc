@@ -28,7 +28,8 @@ OAuth 2.0 bearer tokens and DPoP.
 * Proof Key for Code Exchange ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)). Discovery announces `S256`
   only; `plain` needs `Client.AllowPlainTextPkce`.
 * JSON Web Token (JWT) Profile for OAuth 2.0 Client Authentication ([RFC 7523](https://www.rfc-editor.org/rfc/rfc7523)),
-  `private_key_jwt` with `AddJwtBearerClientAuthentication()`
+  `private_key_jwt` with `AddJwtBearerClientAuthentication()`, `client_secret_jwt` with
+  `AddClientSecretJwtAuthentication()`
 * OAuth 2.0 for Native Apps ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252)): loopback redirect URIs with
   `AddAppAuthRedirectUriValidator()`
 * OAuth 2.0 Device Authorization Grant ([RFC 8628](https://www.rfc-editor.org/rfc/rfc8628))
@@ -49,6 +50,9 @@ IdentityServer4 4.1.2 did not implement these. See [CHANGELOG.md](../../CHANGELO
   [Proof-of-Possession Access Tokens](../topics/pop.md).
 * OAuth 2.0 Token Exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)): the
   `urn:ietf:params:oauth:grant-type:token-exchange` grant, with `act` and `may_act`
+* JSON Web Token (JWT) Profile for OAuth 2.0 Authorization Grants ([RFC 7523](https://www.rfc-editor.org/rfc/rfc7523)):
+  the `urn:ietf:params:oauth:grant-type:jwt-bearer` grant, off by default. See
+  [JWT Bearer Grant](../topics/jwt_bearer_grant.md)
 * Resource Indicators for OAuth 2.0 ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)): the `resource` parameter
   at the authorize and token endpoints narrows the access token's audience; `ApiResource.RequireResourceIndicator`.
 * OAuth 2.0 Authorization Server Issuer Identification ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)): `iss`

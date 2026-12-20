@@ -138,6 +138,13 @@ A client that holds a token, typically an API that was called with a user's acce
 call. With an `actor_token`, the new token records who acts for the user in an `act` claim. Use
 `GrantTypes.TokenExchange`; see [Token Exchange](token_exchange.md).
 
+## JWT bearer
+
+This grant type is detailed in [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523).
+
+A client presents a JWT of an issuer that the server trusts as `assertion` and gets an access token for the user it
+names. Use `GrantTypes.JwtBearer`; see [JWT Bearer Grant](jwt_bearer_grant.md).
+
 ## Deprecated flows
 
 OAuth 2.1 and RFC 9700 (OAuth 2.0 Security Best Current Practice) deprecate the implicit flow, access tokens issued

@@ -26,6 +26,7 @@ public sealed class OidcServerMongoContext
         IdentityResources = database.GetCollection<IdentityResource>(collectionPrefix + "identityResources");
         ApiResources = database.GetCollection<ApiResource>(collectionPrefix + "apiResources");
         ApiScopes = database.GetCollection<ApiScope>(collectionPrefix + "apiScopes");
+        TrustedIssuers = database.GetCollection<TrustedIssuer>(collectionPrefix + "trustedIssuers");
         PersistedGrants = database.GetCollection<PersistedGrantDocument>(collectionPrefix + "persistedGrants");
         DeviceCodes = database.GetCollection<DeviceFlowDocument>(collectionPrefix + "deviceCodes");
         SigningKeys = database.GetCollection<SigningKeyDocument>(collectionPrefix + "signingKeys");
@@ -50,6 +51,9 @@ public sealed class OidcServerMongoContext
 
     /// <summary>The API scopes, by name.</summary>
     public IMongoCollection<ApiScope> ApiScopes { get; }
+
+    /// <summary>The issuers whose JWTs are accepted as grants, by issuer identifier.</summary>
+    public IMongoCollection<TrustedIssuer> TrustedIssuers { get; }
 
     /// <summary>The persisted grants, by key.</summary>
     public IMongoCollection<PersistedGrantDocument> PersistedGrants { get; }
@@ -83,6 +87,12 @@ public sealed class OidcServerMongoContext
     /// </summary>
     public Task UpsertAsync(ApiScope scope, CancellationToken cancellationToken = default)
         => ApiScopes.ReplaceOneAsync(s => s.Name == scope.Name, scope, new ReplaceOptions { IsUpsert = true }, cancellationToken);
+
+    /// <summary>
+    /// Inserts or replaces a trusted issuer.
+    /// </summary>
+    public Task UpsertAsync(TrustedIssuer issuer, CancellationToken cancellationToken = default)
+        => TrustedIssuers.ReplaceOneAsync(i => i.Issuer == issuer.Issuer, issuer, new ReplaceOptions { IsUpsert = true }, cancellationToken);
 
     /// <summary>
     /// Creates the indexes the stores rely on, including the TTL indexes that delete expired grants and device codes.
@@ -139,6 +149,11 @@ public sealed class OidcServerMongoContext
             {
                 map.AutoMap();
                 map.MapIdMember(c => c.ClientId);
+            });
+            TryRegister<TrustedIssuer>(map =>
+            {
+                map.AutoMap();
+                map.MapIdMember(i => i.Issuer);
             });
             TryRegister<Resource>(map =>
             {

@@ -49,6 +49,7 @@ public static class OidcServerBuilderMongoExtensions
             builder.AddClientStore<MongoClientStore>();
             builder.AddResourceStore<MongoResourceStore>();
             builder.AddCorsPolicyService<MongoCorsPolicyService>();
+            builder.Services.AddTransient<ITrustedIssuerStore, MongoTrustedIssuerStore>();
         }
 
         if (options.UseForOperationalData)

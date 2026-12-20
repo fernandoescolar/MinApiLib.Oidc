@@ -42,7 +42,7 @@ export interface Dashboard {
   recentEvents: EventModel[];
 }
 
-export type GrantType = 'authorization_code' | 'client_credentials' | 'hybrid' | 'implicit' | 'password' | 'urn:ietf:params:oauth:grant-type:device_code' | 'urn:ietf:params:oauth:grant-type:token-exchange';
+export type GrantType = 'authorization_code' | 'client_credentials' | 'hybrid' | 'implicit' | 'password' | 'urn:ietf:params:oauth:grant-type:device_code' | 'urn:ietf:params:oauth:grant-type:token-exchange' | 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
 export const grantTypes: { value: GrantType; label: string; hint: string }[] = [
   { value: 'authorization_code', label: 'Authorization code', hint: 'Interactive sign-in with PKCE. Web, mobile and desktop apps.' },
@@ -52,6 +52,7 @@ export const grantTypes: { value: GrantType; label: string; hint: string }[] = [
   { value: 'password', label: 'Resource owner password', hint: 'Deprecated by OAuth 2.1; needs "Allow resource owner password flow".' },
   { value: 'urn:ietf:params:oauth:grant-type:device_code', label: 'Device code', hint: 'Input-constrained devices (TVs, CLIs).' },
   { value: 'urn:ietf:params:oauth:grant-type:token-exchange', label: 'Token exchange', hint: 'Exchanges a token it holds for one with other scopes (RFC 8693). APIs calling APIs for a user.' },
+  { value: 'urn:ietf:params:oauth:grant-type:jwt-bearer', label: 'JWT bearer', hint: 'Presents a JWT of a trusted issuer that names a user (RFC 7523).' },
 ];
 
 export interface ClientClaim {
@@ -213,6 +214,20 @@ export interface ApiResourceModel extends ResourceModel {
   allowedAccessTokenSigningAlgorithms: string[];
   requireResourceIndicator: boolean;
   secrets: SecretModel[];
+}
+
+/** A token issuer whose JWTs are accepted as grants (RFC 7523). */
+export interface TrustedIssuerModel {
+  issuer: string;
+  displayName: string | null;
+  enabled: boolean;
+  jwksUri: string | null;
+  jsonWebKeySet: string | null;
+  allowedSigningAlgorithms: string[];
+  allowedClients: string[];
+  allowedScopes: string[];
+  subjectType: 'subjectId' | 'userName' | 'externalLogin';
+  externalLoginProvider: string | null;
 }
 
 export interface NewSecretResult {
