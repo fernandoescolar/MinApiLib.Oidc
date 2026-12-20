@@ -232,7 +232,8 @@ export interface TrustedIssuerModel {
 
 export interface NewSecretResult {
   secret: SecretModel;
-  value: string;
+  /** Null for a public key: there is nothing secret to show. */
+  value: string | null;
 }
 
 export interface UserSummary {

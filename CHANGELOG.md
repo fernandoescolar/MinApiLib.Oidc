@@ -42,7 +42,9 @@ so every change is listed under *Unreleased*.
   of a user with a bind, when `IdP:Ldap:AllowUsers` allows it and the user has no second factor.
 - **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
-  Protection. Clients can also use `private_key_jwt`.
+  Protection.
+- **Public keys of clients in `apps/IdP`.** The administration console and its API register the JSON Web Key or the
+  certificate that a client signs with, for `private_key_jwt` and signed request objects. Before, only `IdP:Seed` could.
 
 - **.NET 11 in `apps/IdP`.** The application, its Docker image and the samples run on .NET 11. The packages still target
   `net10.0` and `net11.0`.
@@ -52,6 +54,10 @@ so every change is listed under *Unreleased*.
 - **`sid` in the identity tokens.** The identity and access tokens of a user always carry the `sid` of the session, as
   front- and back-channel logout need. Before, they only did with `Endpoints.EnableCheckSessionEndpoint`, which is off
   by default. `session_state` still depends on it.
+- **Expired keys and request objects.** A request object signed with a key whose secret has expired is refused, as a
+  client assertion already was.
+- **EC certificates of clients.** A client can authenticate and sign request objects with the EC key of its certificate.
+  Before, the server only verified the signatures of RSA certificates.
 - **JWT bearer grant (RFC 7523).** `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of `TrustedIssuer`s, off by
   default: `AddInMemoryTrustedIssuers()` or `AddTrustedIssuerStore<T>()`. See
   [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md).

@@ -5,7 +5,7 @@ namespace IdP.IntegrationTests.Installations;
 
 /// <summary>
 /// The client every installation is deployed with, through <c>IdP:Seed</c>. It signs with its own key
-/// (<c>private_key_jwt</c> and request objects), whose public part only the configuration can register.
+/// (<c>private_key_jwt</c> and request objects), whose public part comes with the configuration.
 /// </summary>
 public static class SeededClient
 {

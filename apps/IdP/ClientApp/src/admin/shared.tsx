@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Badge, Button, Checkbox, Code, ConfirmDialog, CopyButton, Field, Modal, Select, Spinner, Table, formatDate } from '../components/ui';
+import { Alert, Badge, Button, Checkbox, Code, ConfirmDialog, CopyButton, Field, Modal, Select, Spinner, Table, TextArea, formatDate } from '../components/ui';
 import { useBusy, type Busy, type Loaded } from './hooks';
 import type { Claim, ClientClaim, EventModel, NewSecretResult, SecretModel } from './types';
 
@@ -175,33 +175,41 @@ export function CheckboxList({ id, options, selected, onChange, empty = 'Nothing
   );
 }
 
+const secretTypes: Record<string, string> = {
+  SharedSecret: 'Shared secret',
+  SymmetricKey: 'Symmetric key',
+  JWK: 'Public key (JWK)',
+  X509CertificateBase64: 'Certificate',
+};
+
 /** Secrets of a client or an API resource: fingerprints, an add dialog that shows the value once, and removal. */
-export function SecretsPanel({ secrets, symmetricKeys = false, onAdd, onRemove, onChanged }: {
+export function SecretsPanel({ secrets, clientKeys = false, onAdd, onRemove, onChanged }: {
   secrets: SecretModel[];
-  /** Offers symmetric keys for client_secret_jwt, next to shared secrets. */
-  symmetricKeys?: boolean;
+  /** Offers the keys a client signs with, symmetric or public, next to shared secrets. */
+  clientKeys?: boolean;
   onAdd: (body: { description?: string; expiration?: string; value?: string; type?: string }) => Promise<NewSecretResult>;
   onRemove: (id: string) => Promise<void>;
   onChanged: () => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<SecretModel | null>(null);
-  const [created, setCreated] = useState<NewSecretResult | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   const empty = { description: '', expiration: '', value: '', type: 'SharedSecret' };
   const [form, setForm] = useState(empty);
   const state = useBusy();
+  const publicKey = form.type === 'JWK' || form.type === 'X509CertificateBase64';
 
   const add = async () => {
     const result = await state.run(() => onAdd({
       description: form.description.trim() || undefined,
       expiration: form.expiration ? new Date(form.expiration).toISOString() : undefined,
       value: form.value || undefined,
-      type: symmetricKeys ? form.type : undefined,
+      type: clientKeys ? form.type : undefined,
     }));
     if (result) {
       setAdding(false);
       setForm(empty);
-      setCreated(result);
+      setCreated(result.value);
       onChanged();
     }
   };
@@ -223,7 +231,7 @@ export function SecretsPanel({ secrets, symmetricKeys = false, onAdd, onRemove, 
         columns={[
           { header: 'Fingerprint', cell: s => <Code>{s.id}</Code> },
           { header: 'Description', cell: s => s.description ?? <span className="text-slate-400">—</span> },
-          { header: 'Type', cell: s => s.type },
+          { header: 'Type', cell: s => secretTypes[s.type] ?? s.type },
           { header: 'Expires', cell: s => s.expiration ? formatDate(s.expiration) : 'Never' },
           { header: '', className: 'text-right', cell: s => <Button type="button" variant="danger" size="sm" onClick={() => setRemoving(s)}>Remove</Button> },
         ]}
@@ -231,18 +239,22 @@ export function SecretsPanel({ secrets, symmetricKeys = false, onAdd, onRemove, 
       {adding && (
         <Modal title="Add secret" onClose={() => setAdding(false)} footer={<><Button variant="secondary" onClick={() => setAdding(false)}>Cancel</Button><Button onClick={add} loading={state.busy}>Add</Button></>}>
           <Errors messages={state.error} />
-          {symmetricKeys && (
+          {clientKeys && (
             <Select id="secret-type" label="Type" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>
               <option value="SharedSecret">Shared secret (client_secret_basic, client_secret_post)</option>
               <option value="SymmetricKey">Symmetric key (client_secret_jwt)</option>
+              <option value="JWK">Public key, JSON Web Key (private_key_jwt)</option>
+              <option value="X509CertificateBase64">Public key, certificate (private_key_jwt)</option>
             </Select>
           )}
           <Field id="secret-description" label="Description" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Where it is used" />
           <Field id="secret-expiration" label="Expiration" type="datetime-local" value={form.expiration} onChange={e => setForm({ ...form, expiration: e.target.value })} hint="Leave empty for a secret that never expires." />
-          <Field id="secret-value" label="Value" type="text" autoComplete="off" spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint="Leave empty to generate a random one." />
+          {publicKey ? (
+            <TextArea id="secret-value" label={form.type === 'JWK' ? 'JSON Web Key' : 'Certificate'} required spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint={form.type === 'JWK' ? 'An RSA or EC key, without its private part. It also verifies signed requests.' : 'In PEM or Base64, without the private key. It also verifies signed requests.'} />
+          ) : <Field id="secret-value" label="Value" type="text" autoComplete="off" spellCheck={false} value={form.value} onChange={e => setForm({ ...form, value: e.target.value })} hint="Leave empty to generate a random one." />}
         </Modal>
       )}
-      {created && <SecretRevealModal title="Secret added" value={created.value} onClose={() => setCreated(null)} />}
+      {created && <SecretRevealModal title="Secret added" value={created} onClose={() => setCreated(null)} />}
       {removing && (
         <ConfirmDialog
           title="Remove secret"

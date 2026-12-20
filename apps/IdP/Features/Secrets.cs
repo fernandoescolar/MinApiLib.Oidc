@@ -27,5 +27,9 @@ public static class Secrets
     public static Secret Symmetric(string encrypted, string? description, DateTime? expiration)
         => new(encrypted, description ?? DefaultDescription, expiration) { Type = OidcServerConstants.SecretTypes.SymmetricKey };
 
+    /// <summary>A public key of a client, for <c>private_key_jwt</c> and request objects.</summary>
+    public static Secret PublicKey(string type, string value, string? description, DateTime? expiration)
+        => new(value, description ?? DefaultDescription, expiration) { Type = type };
+
     private static string DefaultDescription => $"Created {DateTime.UtcNow:yyyy-MM-dd}";
 }

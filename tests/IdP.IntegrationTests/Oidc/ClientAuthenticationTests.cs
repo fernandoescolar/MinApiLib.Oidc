@@ -8,12 +8,12 @@ public sealed class ClientAuthenticationTests(InstallationsFixture installations
 {
     private const string AssertionType = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer";
 
-    [Theory, EveryDatabase("client_secret_basic", "client_secret_post", "client_secret_jwt", "private_key_jwt")]
+    [Theory, EveryDatabase("client_secret_basic", "client_secret_post", "client_secret_jwt", "private_key_jwt", "private_key_jwt from the configuration")]
     public async Task A_client_authenticates_with_each_method(Database database, string method)
     {
         var idp = await installations.GetAsync(database);
         var admin = await idp.AdminAsync();
-        var client = method == "private_key_jwt" ? new OidcClient(idp, SeededClient.Id, null) : await admin.CreateClientAsync(["client_credentials"]);
+        var client = method == "private_key_jwt from the configuration" ? new OidcClient(idp, SeededClient.Id, null) : await admin.CreateClientAsync(["client_credentials"]);
         (string, string)[] headers = [];
         var form = new Dictionary<string, string> { ["grant_type"] = "client_credentials", ["scope"] = SeededClient.Scope };
         switch (method)
@@ -28,6 +28,11 @@ public sealed class ClientAuthenticationTests(InstallationsFixture installations
             case "client_secret_jwt":
                 var secret = (await admin.PostAsync($"clients/{client.Id}/secrets", new { type = "SymmetricKey" })).Value("value")!;
                 await AddAssertionAsync(form, client, new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)));
+                break;
+            case "private_key_jwt":
+                var key = Jwk.NewKey();
+                await admin.PostAsync($"clients/{client.Id}/secrets", new { type = "JWK", value = Jwk.Public(key).ToJsonString() });
+                await AddAssertionAsync(form, client, key);
                 break;
             default:
                 await AddAssertionAsync(form, client, SeededClient.Key);

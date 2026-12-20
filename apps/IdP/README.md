@@ -190,6 +190,23 @@ touched: once the server runs, the administration console is the source of truth
 Secret values are stored hashed, as the server expects (`echo -n secret | sha256sum | xxd -r -p | base64`). The
 administration console generates secrets and shows them once.
 
+### Clients that sign with their own key
+
+With `private_key_jwt` and signed request objects, the client keeps its private key and the IdP only has the public one.
+Add it in the *Secrets* tab of the client, as a JSON Web Key (RSA of at least 2048 bits, or EC) or as a certificate in
+PEM or Base64, or through the API:
+
+```http
+POST /api/admin/clients/web/secrets HTTP/1.1
+Content-Type: application/json
+
+{ "type": "JWK", "value": "{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"...\",\"y\":\"...\"}", "description": "2026 key" }
+```
+
+The type of a certificate is `X509CertificateBase64`. The IdP does not check the dates of the certificate, only the
+expiration of the secret. To rotate a key, add the new one, change the client, and remove the old one. Remove the generated
+secret too if the client must not use it.
+
 ### The administration API from a script
 
 Create a client with the `client_credentials` grant? No: the API needs a user with the `admin` role. Give a client the

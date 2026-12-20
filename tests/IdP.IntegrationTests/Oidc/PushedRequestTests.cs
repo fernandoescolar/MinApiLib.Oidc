@@ -30,13 +30,16 @@ public sealed class PushedRequestTests(InstallationsFixture installations)
     public async Task A_signed_request_is_the_one_that_counts(Database database)
     {
         var idp = await installations.GetAsync(database);
-        var client = new OidcClient(idp, SeededClient.Id, null);
+        var admin = await idp.AdminAsync();
+        var client = await admin.CreateClientAsync(["authorization_code"], new { requireRequestObject = true });
+        var key = Jwk.NewKey();
+        await admin.PostAsync($"clients/{client.Id}/secrets", new { type = "JWK", value = Jwk.Public(key).ToJsonString() });
         var request = client.Request("openid");
         var audience = (await idp.DiscoveryAsync()).Issuer;
         using var browser = idp.OpenBrowser();
-        await browser.SignInAsync(await (await idp.AdminAsync()).CreateUserAsync());
+        await browser.SignInAsync(await admin.CreateUserAsync());
 
-        var signed = Jwk.Sign(SeededClient.Key, client.Id, audience, request.Parameters.ToDictionary(p => p.Key, p => (object)p.Value), "oauth-authz-req+jwt");
+        var signed = Jwk.Sign(key, client.Id, audience, request.Parameters.ToDictionary(p => p.Key, p => (object)p.Value), "oauth-authz-req+jwt");
         var response = await browser.OpenAsync($"/connect/authorize?client_id={client.Id}&response_type=code&scope=openid&request={signed}");
 
         Assert.Equal(request.State, response.IsApplication()["state"]);
