@@ -269,9 +269,27 @@ and the DPoP proofs. With OpenSSL 3.5 or later, this makes a key and the certifi
 openssl req -x509 -newkey ML-DSA-65 -noenc -subj /CN=client -days 365 -keyout client.key -out client.pem
 ```
 
-These tokens are three to six times longer. [Post-quantum signatures](../../docs/topics/crypto.md#post-quantum-signatures)
-has the sizes, the limits of the reverse proxies and what the applications need. Outside the image, the server needs
-OpenSSL 3.5 or later.
+**OpenSSL.** The image has the version it needs. Running from source on Linux, the server needs OpenSSL 3.5 or later
+(`openssl version`). Without it, it does not start with an ML-DSA algorithm in `IdP__SigningAlgorithms`, and *Signing keys*
+says that the library has none. The applications and APIs that validate these tokens need support for ML-DSA too.
+
+**Size of the headers.** The signatures are long, and a request with DPoP carries the token and the proof:
+
+| Algorithm | Access token | DPoP proof |
+|---|---|---|
+| ML-DSA-44 | 3.4 KB | 5.9 KB |
+| ML-DSA-65 | 4.6 KB | 8.3 KB |
+| ML-DSA-87 | 6.3 KB | 11.1 KB |
+
+The server accepts 32 KB of headers in total. A reverse proxy in front of it, or of your APIs, can accept less. nginx
+refuses a header of more than 8 KB, so ML-DSA-65 with DPoP needs this in its `http` or `server` block:
+
+```nginx
+large_client_header_buffers 4 16k;
+```
+
+[Post-quantum signatures](../../docs/topics/crypto.md#post-quantum-signatures) has the rest, such as what the OpenID
+Connect handler of ASP.NET Core needs.
 
 ### The administration API from a script
 

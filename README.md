@@ -69,6 +69,7 @@ maps to IdentityServer's.
 | JWT bearer grant (RFC 7523) | `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of trusted issuers; `AddInMemoryTrustedIssuers()`, `GrantTypes.JwtBearer`, off by default. See [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md) |
 | `client_secret_jwt` client authentication | `AddClientSecretJwtAuthentication()` with secrets of type `SymmetricKey`. See [docs/topics/client_authentication.md](docs/topics/client_authentication.md) |
 | Automatic signing key rotation | `OidcServerOptions.KeyManagement.Enabled`, off by default. See [docs/topics/crypto.md](docs/topics/crypto.md) |
+| Post-quantum signatures (ML-DSA, RFC 9964) | `OidcServerOptions.KeyManagement.SigningAlgorithms` or a key of your own, off by default. Needs OpenSSL 3.5 on Linux and longer headers: see [Post-quantum signatures](#post-quantum-signatures) |
 | Issuer in authorization responses (RFC 9207) | `EmitIssuerIdentificationResponseParameter`, on by default |
 | Custom `prompt` values (for example `create` or `register`) | `AddPromptRedirect(prompt, url)` or `AddPromptHandler<T>(prompt)`; `UserInteraction.PromptValuesSupported`. See [docs/topics/prompt.md](docs/topics/prompt.md) |
 | `client_id` at the end session endpoint | Validates `post_logout_redirect_uri` without an `id_token_hint`; the sign-out prompt is still shown. See [docs/endpoints/endsession.md](docs/endpoints/endsession.md) |
@@ -78,6 +79,28 @@ The implicit flow, access tokens issued by the authorize endpoint and the resour
 deprecated by OAuth 2.1 and RFC 9700. They are available for existing clients, off by default, behind
 `Client.AllowImplicitFlow`, `Client.AllowAccessTokensViaBrowser` and `Client.AllowResourceOwnerPasswordFlow`. See
 [docs/topics/grant_types.md](docs/topics/grant_types.md).
+
+### Post-quantum signatures
+
+The packages sign and validate with ML-DSA (FIPS 204) on .NET 10 and .NET 11. Before you turn it on:
+
+- **OpenSSL 3.5 or later on Linux.** .NET uses the library of the system. The images `mcr.microsoft.com/dotnet/aspnet:11.0`
+  and `aspnet:10.0-alpine` have it, and `aspnet:10.0` does not. `MLDsa.IsSupported` says it. Without it, the algorithms
+  are not announced and a server configured to sign with them does not start.
+- **Longer headers.** These are the approximate sizes of what a request carries, the token in `Authorization` and the
+  proof in `DPoP`:
+
+  | Algorithm | Access token | DPoP proof |
+  |---|---|---|
+  | ML-DSA-44 | 3.4 KB | 5.9 KB |
+  | ML-DSA-65 | 4.6 KB | 8.3 KB |
+  | ML-DSA-87 | 6.3 KB | 11.1 KB |
+
+  Kestrel accepts 32 KB of headers in total by default. A reverse proxy can accept less: nginx refuses a header of more
+  than 8 KB until `large_client_header_buffers` is raised.
+
+It covers signatures, not encryption: the key exchange of TLS is up to the system and the reverse proxy. See
+[docs/topics/crypto.md](docs/topics/crypto.md#post-quantum-signatures).
 
 ## Applications
 
