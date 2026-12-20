@@ -9,11 +9,11 @@ variables.
 
 ```bash
 docker run -p 8080:8080 -v idp-data:/data \
-  -e IdP__Admin__Password=ChangeMe-123 \
   ghcr.io/fernandoescolar/minapilib-oidc-idp
 ```
 
-Open http://localhost:8080, sign in as `admin` with that password, and the administration console is at `/admin`.
+Open http://localhost:8080 and create the administrator with the setup code, which is in the log of the container. The
+administration console is at `/admin`. See [The first administrator](#the-first-administrator).
 It needs nothing else: without a connection string, everything is in a SQLite file in the `/data` volume.
 [docker-compose.yml](docker-compose.yml) starts it together with MongoDB, and
 [docker-compose.postgres.yml](docker-compose.postgres.yml) with PostgreSQL:
@@ -28,7 +28,7 @@ docker compose -f apps/IdP/docker-compose.yml up
 |---|---|
 | Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
 | Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
-| Accounts | Self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
+| Accounts | The first administrator with a setup code; self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
 | Account console (`/account`) | Profile and free attributes, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
 | Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
@@ -57,7 +57,9 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL behind a reverse proxy |
 | `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host` |
 | `IdP__CookieSameSite` | `Lax` | `SameSite` of the session cookies. `None` lets the front-channel logout iframes work from other sites, and needs HTTPS |
-| `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, generated, none | The first administrator, created when nobody has the `admin` role. A generated password is written to the log once |
+| `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
+| `IdP__Setup__Code` | generated | The code `/setup` asks for to create the first administrator, of at least 8 characters |
+| `IdP__Setup__CodeLifetimeMinutes` | `60` | How long a generated setup code works |
 | `IdP__Registration__Enabled` | `true` | Users can create their own account |
 | `IdP__Registration__RequireEmailVerification` | `false` | A new account must verify its e-mail before signing in |
 | `IdP__Password__RequiredLength`, `RequireDigit`, `RequireUppercase`, `RequireLowercase`, `RequireNonAlphanumeric` | `8`, `false`... | The password rules |
@@ -70,6 +72,23 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 The protocol options of the server (`OidcServerOptions`) are set in [Program.cs](Program.cs): automatic key
 management on, `EnforceAcrValues` on, every event raised, and the pages at `/login`, `/logout`, `/consent`, `/error`
 and `/device`.
+
+### The first administrator
+
+While nobody has the `admin` role, every page leads to `/setup`, which creates the first administrator. It asks for a
+**setup code** that only who runs the server knows:
+
+```
+warn: IdP.Identity.AdminSetup[0]
+      There is no administrator yet. Create it at /setup with the setup code 7KQM-X2PD-94RT, valid until 2027-01-15 09:00:00Z
+```
+
+The code works once and is stored hashed. With several instances, each one writes its own, and they all end when the
+administrator is created. When it expires, opening `/setup` writes another. After 10 wrong codes from an address, or 100
+in total, an instance refuses more for 15 minutes.
+
+For an installation without people, set `IdP__Admin__Password` and the administrator is created at startup, or
+`IdP__Setup__Code` to choose the code yourself.
 
 ### Storage
 

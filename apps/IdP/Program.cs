@@ -126,6 +126,9 @@ builder.Services.AddValidatorsFromAssembly();
 // Messages name the field, not its path in the request: 'Name', not 'Body Name'.
 ValidatorOptions.Global.DisplayNameResolver = (_, member, _) => member?.Name;
 builder.Services.AddSingleton<SpaPages>();
+builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AdminSetup>();
+builder.Services.AddSingleton<SetupAttempts>();
 builder.Services.AddSingleton<PasskeyState>();
 builder.Services.AddSingleton<MfaState>();
 builder.Services.AddScoped<FlowPageRenderer>();
@@ -154,6 +157,7 @@ if (settings.ForwardedHeaders)
 app.CatchOperationCanceled(); // a request the client aborted answers 499, not an error
 app.UseStaticFiles();
 app.UseRouting();
+app.UseMiddleware<SetupRedirectMiddleware>();
 app.UseOidcServer();
 app.UseAntiforgery();
 

@@ -365,6 +365,23 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                     b.ToTable("ScimTokens", (string)null);
                 });
 
+            modelBuilder.Entity("IdP.Data.SetupCodeDocument", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SetupCodes", (string)null);
+                });
+
             modelBuilder.Entity("MinApiLib.Oidc.Server.EntityFramework.ApiResourceEntity", b =>
                 {
                     b.Property<string>("Name")

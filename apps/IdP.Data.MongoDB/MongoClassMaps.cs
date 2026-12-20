@@ -15,6 +15,7 @@ internal static class MongoClassMaps
             MongoIdentityClassMaps.Register();
             Map<IdPGroup>();
             Map<ScimTokenDocument>();
+            Map<SetupCodeDocument>();
             Map<DataProtectionKeyDocument>();
             Map<IdentityProviderDocument>(map => map.MapIdMember(p => p.Alias));
             Map<EventDocument>(map =>

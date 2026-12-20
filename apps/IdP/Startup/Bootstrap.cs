@@ -4,11 +4,12 @@
 namespace IdP.Startup;
 
 /// <summary>
-/// Fills the database at startup: the built-in roles, the first administrator, the standard identity
+/// Fills the database at startup: the built-in roles, the first administrator (or the code to create it), the standard identity
 /// resources, the scope of the administration API and the configuration of <c>IdP:Seed</c>. Nothing that exists is changed.
 /// </summary>
 public sealed class Bootstrap(
     IIdPDatabase db,
+    AdminSetup setup,
     IServiceScopeFactory scopes,
     IOptions<IdPOptions> options,
     ILogger<Bootstrap> logger) : IHostedService
@@ -90,22 +91,21 @@ public sealed class Bootstrap(
 
     private async Task EnsureAdminAsync(IdPOptions.AdminOptions admin, CancellationToken cancellationToken)
     {
-        if (await db.Users.AnyAsync(u => u.Roles.Contains(ApiAuth.AdminRole), cancellationToken))
+        if (!await setup.IsPendingAsync(cancellationToken))
         {
             return;
         }
 
+        if (string.IsNullOrEmpty(admin.Password) || !await CreateAdminAsync(admin, admin.Password))
+        {
+            await setup.AnnounceAsync(cancellationToken);
+        }
+    }
+
+    private async Task<bool> CreateAdminAsync(IdPOptions.AdminOptions admin, string password)
+    {
         using var scope = scopes.CreateScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<IdPUser>>();
-
-        var password = admin.Password;
-        var generated = false;
-        if (string.IsNullOrEmpty(password))
-        {
-            password = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18));
-            generated = true;
-        }
-
         var user = new IdPUser
         {
             UserName = admin.UserName,
@@ -116,19 +116,13 @@ public sealed class Bootstrap(
         };
 
         var result = await users.CreateAsync(user, password);
-        if (!result.Succeeded)
-        {
-            logger.LogError("The administrator {UserName} could not be created: {Errors}", admin.UserName, string.Join("; ", result.Errors.Select(e => e.Description)));
-            return;
-        }
-
-        if (generated)
-        {
-            logger.LogWarning("Administrator {UserName} created with the generated password {Password}. Change it, or set IdP:Admin:Password.", admin.UserName, password);
-        }
-        else
+        if (result.Succeeded)
         {
             logger.LogInformation("Administrator {UserName} created", admin.UserName);
+            return true;
         }
+
+        logger.LogError("The administrator {UserName} could not be created: {Errors}", admin.UserName, string.Join("; ", result.Errors.Select(e => e.Description)));
+        return false;
     }
 }

@@ -41,6 +41,8 @@ public sealed class IdPOptions
 
     public AdminOptions Admin { get; set; } = new();
 
+    public SetupOptions Setup { get; set; } = new();
+
     public EmailOptions Email { get; set; } = new();
 
     public EventsRetentionOptions Events { get; set; } = new();
@@ -70,14 +72,26 @@ public sealed class IdPOptions
     public sealed class AdminOptions
     {
         /// <summary>
-        /// The first administrator, created when no user has the <c>admin</c> role yet. Without a password, one is
-        /// generated and written to the log once.
+        /// The first administrator, created at startup when no user has the <c>admin</c> role yet and there is a
+        /// <see cref="Password"/>. Without one, somebody creates it on the <c>/setup</c> page with a setup code.
         /// </summary>
         public string UserName { get; set; } = "admin";
 
         public string? Password { get; set; }
 
         public string? Email { get; set; }
+    }
+
+    public sealed class SetupOptions
+    {
+        /// <summary>
+        /// The code that the <c>/setup</c> page asks for to create the first administrator, of at least 8 characters.
+        /// Without it, each instance generates one and writes it to its log.
+        /// </summary>
+        public string? Code { get; set; }
+
+        /// <summary>How long a generated code works. The page generates another when it has expired.</summary>
+        public int CodeLifetimeMinutes { get; set; } = 60;
     }
 
     public sealed class EmailOptions

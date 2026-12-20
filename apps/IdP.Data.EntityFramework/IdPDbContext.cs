@@ -24,6 +24,8 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<ScimTokenDocument> ScimTokens => Set<ScimTokenDocument>();
 
+    public DbSet<SetupCodeDocument> SetupCodes => Set<SetupCodeDocument>();
+
     public DbSet<DataProtectionKeyDocument> DataProtectionKeys => Set<DataProtectionKeyDocument>();
 
     /// <summary>The attribute with that name, in a query. The name must be a constant.</summary>
@@ -71,6 +73,7 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
             token.ToTable("ScimTokens");
             token.HasIndex(t => t.Hash).IsUnique();
         });
+        modelBuilder.Entity<SetupCodeDocument>().ToTable("SetupCodes");
         modelBuilder.Entity<DataProtectionKeyDocument>().ToTable("DataProtectionKeys");
         modelBuilder.Entity<EventDocument>(audit =>
         {

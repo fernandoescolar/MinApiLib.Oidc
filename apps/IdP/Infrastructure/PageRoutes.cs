@@ -16,6 +16,8 @@ public static class PageRoutes
     public const string Consent = "/consent";
     public const string Device = "/device";
     public const string Error = "/error";
+    public const string Setup = "/setup";
+    public const string Admin = "/admin";
     public const string Account = "/account";
     public const string AccountLinked = "/account/linked";
 

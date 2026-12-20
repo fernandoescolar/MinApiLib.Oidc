@@ -359,6 +359,23 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                     b.ToTable("ScimTokens", (string)null);
                 });
 
+            modelBuilder.Entity("IdP.Data.SetupCodeDocument", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SetupCodes", (string)null);
+                });
+
             modelBuilder.Entity("MinApiLib.Oidc.Server.EntityFramework.ApiResourceEntity", b =>
                 {
                     b.Property<string>("Name")

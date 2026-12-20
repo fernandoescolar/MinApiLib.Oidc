@@ -32,6 +32,8 @@ so every change is listed under *Unreleased*.
 - **A choice of database in `apps/IdP`.** `IdP:Storage:Provider` is `MongoDB`, `PostgreSql`, `Sqlite` or `InMemory`.
   Without it, the IdP uses the database that has a connection string, and a SQLite file when none has, so it runs with
   no other server. Before, it needed MongoDB. The tables are created by migrations at startup.
+- **A setup code for the first administrator of `apps/IdP`.** Without `IdP:Admin:Password`, the IdP no longer writes a
+  generated password to the log. It writes a setup code, which works once and expires, for the new `/setup` page.
 - **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
   Protection. Clients can also use `private_key_jwt`.

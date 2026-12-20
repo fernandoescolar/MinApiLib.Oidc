@@ -3,6 +3,7 @@ import { LoginPage } from '../flow/LoginPage';
 import { MfaPage } from '../flow/MfaPage';
 import { ConsentPage } from '../flow/ConsentPage';
 import { DevicePage, ErrorPage, ForgotPasswordPage, LogoutPage, MessagePage, RegisterPage, ResetPasswordPage } from '../flow/SimplePages';
+import { SetupPage } from '../flow/SetupPage';
 import { AccountApp } from '../account/AccountApp';
 import { AdminApp } from '../admin/AdminApp';
 
@@ -18,6 +19,7 @@ export const pages: Pages = {
   'forgot-password': ForgotPasswordPage,
   'reset-password': ResetPasswordPage,
   device: DevicePage,
+  setup: SetupPage,
   account: AccountApp,
   admin: AdminApp,
 };

@@ -15,6 +15,8 @@ internal sealed class EfIdPDatabase(IDbContextFactory<IdPDbContext> contexts) : 
 
     public IRepository<ScimTokenDocument> ScimTokens { get; } = new EfRepository<ScimTokenDocument>(contexts);
 
+    public IRepository<SetupCodeDocument> SetupCodes { get; } = new EfRepository<SetupCodeDocument>(contexts);
+
     public IEventRepository Events { get; } = new EfEventRepository(contexts);
 
     public IClientRepository Clients { get; } = new EfClientRepository(contexts);

@@ -20,6 +20,7 @@ public sealed class IdPMongoContext
         IdentityProviders = database.GetCollection<IdentityProviderDocument>("identityProviders");
         Events = database.GetCollection<EventDocument>("events");
         ScimTokens = database.GetCollection<ScimTokenDocument>("scimTokens");
+        SetupCodes = database.GetCollection<SetupCodeDocument>("setupCodes");
         DataProtectionKeys = database.GetCollection<DataProtectionKeyDocument>("dataProtectionKeys");
     }
 
@@ -36,6 +37,8 @@ public sealed class IdPMongoContext
     public IMongoCollection<EventDocument> Events { get; }
 
     public IMongoCollection<ScimTokenDocument> ScimTokens { get; }
+
+    public IMongoCollection<SetupCodeDocument> SetupCodes { get; }
 
     public IMongoCollection<DataProtectionKeyDocument> DataProtectionKeys { get; }
 
