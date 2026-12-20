@@ -6,7 +6,7 @@ namespace IdP.Features.CreateScimToken;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromBody] RequestBody Body,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 /// <summary>Without an expiration the token is valid until it is revoked.</summary>

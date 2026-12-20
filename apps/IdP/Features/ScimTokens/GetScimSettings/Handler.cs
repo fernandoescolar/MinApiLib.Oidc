@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/scim")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var tokens = await request.Db.ScimTokens.Find(FilterDefinition<ScimTokenDocument>.Empty).SortByDescending(t => t.CreatedAt).ToListAsync(cancellationToken);
+        var tokens = await request.Db.ScimTokens.ListAsync(all => all.OrderByDescending(t => t.CreatedAt), cancellationToken);
         var baseUrl = await request.Options.Value.GetBaseUrlAsync(request.HttpContext);
         return Results.Ok(new Response(baseUrl, tokens.Select(t => (ResponseToken)t).ToList()));
     }

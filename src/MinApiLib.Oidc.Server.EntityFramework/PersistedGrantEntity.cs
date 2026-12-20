@@ -38,7 +38,8 @@ public sealed class PersistedGrantEntity
     /// <summary>The serialized grant.</summary>
     public string Data { get; set; } = default!;
 
-    internal static PersistedGrantEntity From(PersistedGrant grant) => new()
+    /// <summary>The row of the grant.</summary>
+    public static PersistedGrantEntity From(PersistedGrant grant) => new()
     {
         Id = grant.Key,
         Type = grant.Type,
@@ -52,7 +53,8 @@ public sealed class PersistedGrantEntity
         Data = grant.Data
     };
 
-    internal PersistedGrant ToModel() => new()
+    /// <summary>The grant of the row.</summary>
+    public PersistedGrant ToModel() => new()
     {
         Key = Id,
         Type = Type,

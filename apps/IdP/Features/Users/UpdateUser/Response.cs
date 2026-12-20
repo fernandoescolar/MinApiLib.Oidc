@@ -9,7 +9,7 @@ public sealed record Response(string Id, string UserName, string? Email, bool Em
     IReadOnlyList<ResponsePasskey> Passkeys, IReadOnlyList<ResponseLogin> Logins, DateTime CreatedAt, DateTime UpdatedAt, DateTime? LastSignInAt)
 {
     /// <summary>The user with its groups: their names, and the roles they add to the user's own.</summary>
-    public static async Task<Response> FromAsync(IdPUser user, IdPMongoContext db, CancellationToken cancellationToken)
+    public static async Task<Response> FromAsync(IdPUser user, IIdPDatabase db, CancellationToken cancellationToken)
     {
         var groups = await db.GroupsOfAsync(user, cancellationToken);
         return new Response(user.Id, user.UserName, user.Email, user.EmailConfirmed, user.FirstName, user.LastName, user.PhoneNumber, user.PhoneNumberConfirmed,

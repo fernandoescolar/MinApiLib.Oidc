@@ -8,7 +8,7 @@ public readonly record struct Request(
     [FromRoute] string Id,
     [FromBody] RequestBody Body,
     [FromServices] UserManager<IdPUser> Users,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 /// <summary>Every member is optional: what is left out keeps its current value.</summary>

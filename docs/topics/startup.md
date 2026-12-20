@@ -126,6 +126,19 @@ builder.Services.AddOidcServer(options => options.KeyManagement.Enabled = true)
 
 See [its README](../../src/MinApiLib.Oidc.Server.MongoDB/README.md) and the [MongoDB quickstart](../quickstarts/5_mongodb.md).
 
+### A relational database
+
+The `MinApiLib.Oidc.Server.EntityFramework` package keeps the same data in any database Entity Framework Core supports:
+
+```csharp
+builder.Services.AddDbContextFactory<OidcServerDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddOidcServer(options => options.KeyManagement.Enabled = true)
+    .AddEntityFrameworkStores<OidcServerDbContext>();
+```
+
+See [its README](../../src/MinApiLib.Oidc.Server.EntityFramework/README.md) for the migrations and for tables in your
+own context.
+
 ### Your own stores
 
 * `AddClientStore<T>`, `AddResourceStore<T>`, `AddCorsPolicyService<T>`

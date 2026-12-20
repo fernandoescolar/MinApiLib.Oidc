@@ -3,25 +3,22 @@
 
 namespace IdP.Scim;
 
-/// <summary>The store of <c>/scim/v2/Users</c>: the users of ASP.NET Core Identity over MongoDB.</summary>
-public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IdPMongoContext db, IPersistedGrantStore grants, IEventService events) : IScimUserProvider
+/// <summary>The store of <c>/scim/v2/Users</c>: the users of ASP.NET Core Identity.</summary>
+public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase db, IScimDirectory directory, IPersistedGrantStore grants, IEventService events) : IScimUserProvider
 {
     public async Task<ScimPage> SearchAsync(ScimContext context, ScimQuery query, CancellationToken cancellationToken)
     {
-        var filter = await ScimUserMapping.Filter.TranslateAsync(query, cancellationToken);
-        var sort = ScimUserMapping.Filter.Sort(query, "NormalizedUserName");
-        var total = await db.Users.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var page = query.Count == 0 ? [] : await db.Users.Find(filter).Sort(sort).Skip(query.Skip).Limit(query.Count).ToListAsync(cancellationToken);
+        var (page, total) = await directory.SearchUsersAsync(query, cancellationToken);
 
         var groupIds = page.SelectMany(u => u.Groups).Distinct().ToList();
-        var groups = groupIds.Count == 0 ? [] : await db.Groups.Find(g => groupIds.Contains(g.Id)).ToListAsync(cancellationToken);
+        var groups = groupIds.Count == 0 ? [] : await db.Groups.ListAsync(all => all.Where(g => groupIds.Contains(g.Id)), cancellationToken);
         var resources = page.Select(u => ScimUserMapping.ToResource(u, groups.Where(g => u.Groups.Contains(g.Id)).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase), context)).ToList();
         return new ScimPage(resources, total);
     }
 
     public async Task<JsonObject?> GetAsync(ScimContext context, string id, ScimAttributeSelection attributes, CancellationToken cancellationToken)
     {
-        var user = await db.Users.Find(u => u.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var user = await db.Users.FindAsync(u => u.Id == id, cancellationToken);
         return user == null ? null : await ResourceAsync(user, context, cancellationToken);
     }
 
@@ -91,7 +88,7 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IdPMongoCont
 
     private async Task<JsonObject> ResourceAsync(IdPUser user, ScimContext context, CancellationToken cancellationToken)
     {
-        var groups = user.Groups.Count == 0 ? [] : await db.Groups.Find(g => user.Groups.Contains(g.Id)).SortBy(g => g.Name).ToListAsync(cancellationToken);
+        var groups = await db.GroupsOfAsync(user, cancellationToken);
         return ScimUserMapping.ToResource(user, groups, context);
     }
 

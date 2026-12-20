@@ -5,4 +5,4 @@ namespace IdP.Features.GetUser;
 
 public readonly record struct Request(
     [FromRoute] string Id,
-    [FromServices] IdPMongoContext Db);
+    [FromServices] IIdPDatabase Db);

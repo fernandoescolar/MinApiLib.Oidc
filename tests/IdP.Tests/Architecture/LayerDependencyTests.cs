@@ -13,16 +13,19 @@ public class LayerDependencyTests
 {
     private const string Category = "Architecture";
     private const string Features = "IdP.Features";
+    private const string Startup = "IdP.Startup";
+
+    private static readonly string[] Databases = ["IdP.Data.MongoDB", "IdP.Data.EntityFramework", "MongoDB", "Microsoft.EntityFrameworkCore", "Microsoft.Data.Sqlite", "Npgsql"];
 
     private static readonly Type[] Types = typeof(IdPOptions).Assembly.GetTypes();
 
     public static TheoryData<string, string[]> Layers => new()
     {
-        { "IdP.Data", ["IdP.Identity", "IdP.Auditing", "IdP.Scim", "IdP.Infrastructure", Features] },
-        { "IdP.Identity", [Features] },
-        { "IdP.Auditing", [Features] },
-        { "IdP.Scim", [Features] },
-        { "IdP.Infrastructure", [Features] },
+        { "IdP.Identity", [Features, Startup] },
+        { "IdP.Auditing", [Features, Startup] },
+        { "IdP.Scim", [Features, Startup] },
+        { "IdP.Infrastructure", [Features, Startup] },
+        { Features, [Startup] },
     };
 
     [Theory]
@@ -40,6 +43,31 @@ public class LayerDependencyTests
             .ToList();
 
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    [Trait("Category", Category)]
+    public void Only_the_startup_knows_which_databases_there_are()
+    {
+        var violations = Types
+            .Where(type => !TypeReferences.IsIn(type, Startup))
+            .SelectMany(type => TypeReferences.Of(type)
+                .Where(used => Databases.Any(ns => TypeReferences.IsIn(used, ns)))
+                .Select(used => $"{type.FullName} uses {used.FullName}"))
+            .Distinct()
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+    }
+
+    [Fact]
+    [Trait("Category", Category)]
+    public void The_data_models_and_interfaces_do_not_depend_on_a_database()
+    {
+        var references = typeof(IIdPDatabase).Assembly.GetReferencedAssemblies().Select(a => a.Name!);
+
+        Assert.DoesNotContain(references, name => Databases.Any(database => name.StartsWith(database, StringComparison.Ordinal)) || name.Contains("IdP", StringComparison.Ordinal));
     }
 
     [Fact]

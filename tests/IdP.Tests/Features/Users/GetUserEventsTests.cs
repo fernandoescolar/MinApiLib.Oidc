@@ -25,7 +25,7 @@ public sealed class GetUserEventsTests(IdPFixture fixture)
     {
         using var admin = await Browser.AdminAsync(fixture);
 
-        var response = await admin.Get("/api/admin/users/missing/events");
+        var response = await admin.Get($"/api/admin/users/{Guid.NewGuid():N}/events");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Empty((await response.Json()).EnumerateArray());

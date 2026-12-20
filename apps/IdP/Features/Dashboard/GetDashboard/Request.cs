@@ -4,7 +4,6 @@
 namespace IdP.Features.GetDashboard;
 
 public readonly record struct Request(
-    [FromServices] IdPMongoContext Db,
-    [FromServices] OidcServerMongoContext Oidc,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IIssuerNameService Issuer,
     [FromServices] IOptions<IdPOptions> Options);

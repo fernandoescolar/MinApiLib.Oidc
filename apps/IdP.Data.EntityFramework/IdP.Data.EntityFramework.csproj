@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>IdP.Data.EntityFramework</RootNamespace>
+    <!-- ToUpper() and Contains() here are SQL: EF Core does not translate the overloads with a culture or a comparison. -->
+    <NoWarn>$(NoWarn);CA1304;CA1311;CA1862</NoWarn>
+    <!-- For "dotnet ef", which runs this library. -->
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IdP.Data\IdP.Data.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Identity.EntityFramework\MinApiLib.Oidc.Identity.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Server.EntityFramework\MinApiLib.Oidc.Server.EntityFramework.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Scim.EntityFramework\MinApiLib.Scim.EntityFramework.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

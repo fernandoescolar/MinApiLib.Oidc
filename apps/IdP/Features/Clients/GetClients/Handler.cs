@@ -17,18 +17,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/clients")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var filter = string.IsNullOrWhiteSpace(request.Q)
-            ? FilterDefinition<Client>.Empty
-            : Builders<Client>.Filter.Or(
-                Builders<Client>.Filter.Regex(c => c.ClientId, new BsonRegularExpression(Regex.Escape(request.Q), "i")),
-                Builders<Client>.Filter.Regex(c => c.ClientName, new BsonRegularExpression(Regex.Escape(request.Q), "i")));
-
-        var total = await request.Db.Clients.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var clients = await request.Db.Clients.Find(filter).SortBy(c => c.ClientId).Page(request.Page, request.PageSize).ToListAsync(cancellationToken);
-        var items = clients
+        var page = await request.Db.Clients.SearchAsync(request.Q, Paging.Skip(request.Page, request.PageSize), Paging.Size(request.PageSize), cancellationToken);
+        var items = page.Items
             .Select(c => new ResponseItem(c.ClientId, c.ClientName, c.Description, c.Enabled, c.AllowedGrantTypes.ToList(),
                 c.RequireConsent, c.RequireDPoP, c.ClientSecrets.Count, c.LogoUri))
             .ToList();
-        return Results.Ok(new Page<ResponseItem>(items, total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
+        return Results.Ok(new Page<ResponseItem>(items, page.Total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
     }
 }

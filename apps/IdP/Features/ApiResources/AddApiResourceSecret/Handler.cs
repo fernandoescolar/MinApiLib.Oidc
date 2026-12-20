@@ -19,7 +19,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/api-resou
         cancellationToken.ThrowIfCancellationRequested();
 
         var name = request.Name;
-        var resource = await request.Db.ApiResources.Find(r => r.Name == name).FirstOrDefaultAsync(cancellationToken);
+        var resource = await request.Db.ApiResources.FindAsync(name, cancellationToken);
         if (resource == null)
         {
             return Results.NotFound();
@@ -31,7 +31,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/api-resou
             : (body.Value, Secrets.Hashed(body.Value, body.Description, body.Expiration));
 
         resource.ApiSecrets.Add(stored);
-        await request.Db.UpsertAsync(resource, cancellationToken);
+        await request.Db.ApiResources.SaveAsync(resource, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "API resource secret added", $"{name}: {Secrets.Fingerprint(stored)}");
         return Results.Ok(new Response(stored, clear));
     }

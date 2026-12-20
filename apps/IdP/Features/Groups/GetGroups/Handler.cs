@@ -17,11 +17,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/groups")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var groups = await request.Db.Groups.Find(FilterDefinition<IdPGroup>.Empty).SortBy(g => g.Name).ToListAsync(cancellationToken);
+        var groups = await request.Db.Groups.ListAsync(g => g.OrderBy(group => group.Name), cancellationToken);
         var items = new List<ResponseItem>();
         foreach (var group in groups)
         {
-            var members = await request.Db.Users.CountDocumentsAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, group.Id), cancellationToken: cancellationToken);
+            var members = await request.Db.Users.CountAsync(u => u.Groups.Contains(group.Id), cancellationToken);
             items.Add(new ResponseItem(group.Id, group.Name, group.Description, group.Roles, group.Attributes, members, group.CreatedAt));
         }
 

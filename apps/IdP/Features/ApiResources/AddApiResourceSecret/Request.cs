@@ -7,7 +7,7 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Name,
     [FromBody] RequestBody Body,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 /// <summary>Everything is optional: without a value, a random secret is generated.</summary>

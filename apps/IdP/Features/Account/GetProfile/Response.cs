@@ -10,7 +10,7 @@ public sealed record Response(
     IReadOnlyDictionary<string, string> Attributes)
 {
     /// <summary>The user as it sees itself: the roles include the ones of its groups, and the groups are their names.</summary>
-    public static async Task<Response> FromAsync(IdPUser user, IdPMongoContext db, UserManager<IdPUser> users, CancellationToken cancellationToken)
+    public static async Task<Response> FromAsync(IdPUser user, IIdPDatabase db, UserManager<IdPUser> users, CancellationToken cancellationToken)
     {
         var groups = await db.GroupsOfAsync(user, cancellationToken);
         return new Response(

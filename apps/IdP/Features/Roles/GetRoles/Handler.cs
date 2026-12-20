@@ -17,11 +17,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/roles")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var roles = await request.Db.Roles.Find(FilterDefinition<IdPRole>.Empty).SortBy(r => r.NormalizedName).ToListAsync(cancellationToken);
+        var roles = await request.Db.Roles.ListAsync(r => r.OrderBy(role => role.NormalizedName), cancellationToken);
         var items = new List<ResponseItem>();
         foreach (var role in roles)
         {
-            var users = await request.Db.Users.CountDocumentsAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Roles, role.Name), cancellationToken: cancellationToken);
+            var users = await request.Db.Users.CountAsync(u => u.Roles.Contains(role.Name), cancellationToken);
             items.Add(new ResponseItem(role.Id, role.Name, role.Description, role.BuiltIn, users));
         }
 

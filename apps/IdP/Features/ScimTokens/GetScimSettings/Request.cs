@@ -5,5 +5,5 @@ namespace IdP.Features.GetScimSettings;
 
 public readonly record struct Request(
     HttpContext HttpContext,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IOptions<ScimOptions> Options);

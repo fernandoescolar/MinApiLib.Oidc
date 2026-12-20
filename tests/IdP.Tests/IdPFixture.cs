@@ -6,7 +6,7 @@
 namespace IdP.Tests;
 
 /// <summary>
-/// The identity provider on a MongoDB container, hosted in process. The frontend is replaced by a stub manifest, so
+/// The identity provider on the database of the test project (MongoDB, PostgreSQL or a SQLite file), hosted in process. The frontend is replaced by a stub manifest, so
 /// the pages render without a Vite build; the tests read the page models, not the React output.
 /// </summary>
 public sealed class IdPFixture : IAsyncLifetime
@@ -14,7 +14,7 @@ public sealed class IdPFixture : IAsyncLifetime
     public const string AdminUserName = "admin";
     public const string AdminPassword = "Admin-123456";
 
-    private readonly MongoDbContainer _container = new MongoDbBuilder("mongo:8.0").Build();
+    private DockerContainer? _container;
     private readonly string _contentRoot = Path.Combine(Path.GetTempPath(), "idp-tests-" + Guid.NewGuid().ToString("N"));
     private WebApplicationFactory<Program>? _factory;
 
@@ -22,11 +22,18 @@ public sealed class IdPFixture : IAsyncLifetime
 
     public WebApplicationFactory<Program> Factory => _factory ?? throw new InvalidOperationException("Not initialized.");
 
-    public IMongoDatabase Mongo => new MongoClient(_container.GetConnectionString()).GetDatabase(Database);
+    /// <summary>The database of this test project: the same tests run on each of them.</summary>
+    public static StorageProvider Storage { get; } = Enum.Parse<StorageProvider>(
+        typeof(IdPFixture).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(a => a.Key == "IdPStorage").Value!);
+
+    /// <summary>The connection string of the database, for the test that looks inside it.</summary>
+    public string ConnectionString { get; private set; } = default!;
+
+    public IIdPDatabase Db => Factory.Services.GetRequiredService<IIdPDatabase>();
 
     public async ValueTask InitializeAsync()
     {
-        await _container.StartAsync();
+        var connectionName = await StartDatabaseAsync();
 
         Directory.CreateDirectory(Path.Combine(_contentRoot, "wwwroot", ".vite"));
         Directory.CreateDirectory(Path.Combine(_contentRoot, "wwwroot", "assets"));
@@ -35,7 +42,6 @@ public sealed class IdPFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(_contentRoot, "wwwroot", "assets", "main.js"), "// stub");
         await File.WriteAllTextAsync(Path.Combine(_contentRoot, "wwwroot", "assets", "main.css"), "/* stub */");
 
-        var connectionString = _container.GetConnectionString();
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseContentRoot(_contentRoot);
@@ -43,7 +49,7 @@ public sealed class IdPFixture : IAsyncLifetime
             // Settings go in the host configuration: Program reads them while it builds the application.
             foreach (var (key, value) in new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Mongo"] = connectionString,
+                ["ConnectionStrings:" + connectionName] = ConnectionString,
                 ["IdP:Database"] = Database,
                 ["IdP:Name"] = "Test IdP",
                 ["IdP:Admin:UserName"] = AdminUserName,
@@ -72,13 +78,40 @@ public sealed class IdPFixture : IAsyncLifetime
             await _factory.DisposeAsync();
         }
 
-        await _container.DisposeAsync();
+        if (_container != null)
+        {
+            await _container.DisposeAsync();
+        }
+
         try
         {
             Directory.Delete(_contentRoot, recursive: true);
         }
         catch (IOException)
         {
+        }
+    }
+
+    /// <summary>Starts the database and answers the name of its connection string.</summary>
+    private async Task<string> StartDatabaseAsync()
+    {
+        switch (Storage)
+        {
+            case StorageProvider.MongoDB:
+                var mongo = new MongoDbBuilder("mongo:8.0").Build();
+                _container = mongo;
+                await mongo.StartAsync();
+                ConnectionString = mongo.GetConnectionString();
+                return "Mongo";
+            case StorageProvider.PostgreSql:
+                var postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
+                _container = postgres;
+                await postgres.StartAsync();
+                ConnectionString = postgres.GetConnectionString();
+                return "Postgres";
+            default:
+                ConnectionString = "Data Source=data/idp.db;Pooling=False";
+                return "Sqlite";
         }
     }
 

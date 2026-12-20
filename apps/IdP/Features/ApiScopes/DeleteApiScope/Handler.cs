@@ -18,8 +18,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/api-sco
         cancellationToken.ThrowIfCancellationRequested();
 
         var name = request.Name;
-        var result = await request.Db.ApiScopes.DeleteOneAsync(s => s.Name == name, cancellationToken);
-        if (result.DeletedCount == 0)
+        if (!await request.Db.ApiScopes.DeleteAsync(name, cancellationToken))
         {
             return Results.NotFound();
         }

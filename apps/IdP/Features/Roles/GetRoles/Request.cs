@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetRoles;
 
-public readonly record struct Request([FromServices] IdPMongoContext Db);
+public readonly record struct Request([FromServices] IIdPDatabase Db);

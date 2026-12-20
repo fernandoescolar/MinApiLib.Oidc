@@ -19,6 +19,6 @@ public sealed record ResponseEvent(string Id, string Category, string Name, stri
     string? RemoteIpAddress, string? SubjectId, string? ClientId, string? Username, JsonNode? Details)
 {
     public static implicit operator ResponseEvent(EventDocument e)
-        => new(e.Id.ToString(), e.Category, e.Name, e.EventType, e.EventId, e.Message, e.TimeStamp, e.ActivityId, e.RemoteIpAddress, e.SubjectId, e.ClientId, e.Username,
-            EventDetails.ToJson(e.Details));
+        => new(e.Id, e.Category, e.Name, e.EventType, e.EventId, e.Message, e.TimeStamp, e.ActivityId, e.RemoteIpAddress, e.SubjectId, e.ClientId, e.Username,
+            JsonNode.Parse(e.Details));
 }

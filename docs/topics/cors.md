@@ -20,7 +20,7 @@ cross-origin calls from that origin.
 Be sure to use an origin (not a URL) when configuring CORS. For example: `https://foo:123/` is a URL, whereas
 `https://foo:123` is an origin.
 
-This is what you get with `AddInMemoryClients` and with the MongoDB stores of
+This is what you get with `AddInMemoryClients`, with the Entity Framework Core stores and with the MongoDB stores of
 [MinApiLib.Oidc.Server.MongoDB](../../src/MinApiLib.Oidc.Server.MongoDB/README.md) (`AddMongoStores`). If you write
 your own `IClientStore`, also write a CORS policy service for it (see below).
 

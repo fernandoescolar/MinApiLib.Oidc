@@ -10,4 +10,4 @@ public readonly record struct Request(
     [FromQuery] bool? Enabled,
     [FromQuery] int? Page,
     [FromQuery] int? PageSize,
-    [FromServices] IdPMongoContext Db);
+    [FromServices] IIdPDatabase Db);

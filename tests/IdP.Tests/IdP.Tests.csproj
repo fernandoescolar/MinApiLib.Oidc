@@ -15,12 +15,17 @@
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.MongoDb" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\apps\IdP\IdP.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The database the fixture starts. The projects IdP.*.Tests run the same tests on the others. -->
+    <AssemblyMetadata Include="IdPStorage" Value="MongoDB" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />

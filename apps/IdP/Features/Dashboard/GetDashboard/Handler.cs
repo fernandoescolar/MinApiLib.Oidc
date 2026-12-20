@@ -22,17 +22,16 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/dashboard"
         var dayAgo = now.AddDays(-1);
         var weekAgo = now.Date.AddDays(-6);
 
-        var users = await request.Db.Users.CountDocumentsAsync(FilterDefinition<IdPUser>.Empty, cancellationToken: cancellationToken);
-        var disabledUsers = await request.Db.Users.CountDocumentsAsync(u => !u.Enabled, cancellationToken: cancellationToken);
-        var newUsers = await request.Db.Users.CountDocumentsAsync(u => u.CreatedAt >= weekAgo, cancellationToken: cancellationToken);
-        var clients = await request.Oidc.Clients.CountDocumentsAsync(FilterDefinition<Client>.Empty, cancellationToken: cancellationToken);
-        var disabledClients = await request.Oidc.Clients.CountDocumentsAsync(c => !c.Enabled, cancellationToken: cancellationToken);
-        var providers = await request.Db.IdentityProviders.CountDocumentsAsync(p => p.Enabled, cancellationToken: cancellationToken);
-        var grants = await request.Oidc.PersistedGrants.CountDocumentsAsync(g => g.Expiration == null || g.Expiration > now, cancellationToken: cancellationToken);
-        var refreshTokens = await request.Oidc.PersistedGrants.CountDocumentsAsync(
-            g => g.Type == "refresh_token" && (g.Expiration == null || g.Expiration > now), cancellationToken: cancellationToken);
-        var successes = await request.Db.Events.CountDocumentsAsync(e => e.TimeStamp >= dayAgo && e.EventType == "Success", cancellationToken: cancellationToken);
-        var failures = await request.Db.Events.CountDocumentsAsync(e => e.TimeStamp >= dayAgo && (e.EventType == "Failure" || e.EventType == "Error"), cancellationToken: cancellationToken);
+        var users = await request.Db.Users.CountAsync(u => true, cancellationToken);
+        var disabledUsers = await request.Db.Users.CountAsync(u => !u.Enabled, cancellationToken);
+        var newUsers = await request.Db.Users.CountAsync(u => u.CreatedAt >= weekAgo, cancellationToken);
+        var clients = await request.Db.Clients.CountAsync(null, cancellationToken);
+        var disabledClients = await request.Db.Clients.CountAsync(false, cancellationToken);
+        var providers = await request.Db.IdentityProviders.CountAsync(p => p.Enabled, cancellationToken);
+        var grants = await request.Db.Grants.CountActiveAsync(null, cancellationToken);
+        var refreshTokens = await request.Db.Grants.CountActiveAsync("refresh_token", cancellationToken);
+        var successes = await request.Db.Events.CountAsync(e => e.TimeStamp >= dayAgo && e.EventType == "Success", cancellationToken);
+        var failures = await request.Db.Events.CountAsync(e => e.TimeStamp >= dayAgo && (e.EventType == "Failure" || e.EventType == "Error"), cancellationToken);
 
         // Sign-ins per day, for the last week.
         var signIns = await CountByDayAsync(request.Db, weekAgo, "User Login Success", cancellationToken);
@@ -42,7 +41,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/dashboard"
             .Select(day => new ResponseDay(day, signIns.GetValueOrDefault(day), failedSignIns.GetValueOrDefault(day)))
             .ToList();
 
-        var recent = await request.Db.Events.Find(FilterDefinition<EventDocument>.Empty).SortByDescending(e => e.TimeStamp).Limit(10).ToListAsync(cancellationToken);
+        var recent = await request.Db.Events.ListAsync(events => events.OrderByDescending(e => e.TimeStamp).Take(10), cancellationToken);
         var issuer = await request.Issuer.GetCurrentAsync();
 
         return Results.Ok(new Response(
@@ -54,12 +53,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/dashboard"
     }
 
     /// <summary>How many events with that name there are per day (yyyy-MM-dd) since a date.</summary>
-    private static async Task<Dictionary<string, int>> CountByDayAsync(IdPMongoContext db, DateTime since, string name, CancellationToken cancellationToken)
+    private static async Task<Dictionary<string, int>> CountByDayAsync(IIdPDatabase db, DateTime since, string name, CancellationToken cancellationToken)
     {
-        var counts = await db.Events.Aggregate()
-            .Match(e => e.TimeStamp >= since && e.Name == name)
-            .Group(new BsonDocument { ["_id"] = new BsonDocument("$dateToString", new BsonDocument { ["format"] = "%Y-%m-%d", ["date"] = "$TimeStamp" }), ["count"] = new BsonDocument("$sum", 1) })
-            .ToListAsync(cancellationToken);
-        return counts.ToDictionary(c => c["_id"].AsString, c => c["count"].ToInt32(), StringComparer.Ordinal);
+        var counts = await db.Events.ListAsync(
+            events => events.Where(e => e.TimeStamp >= since && e.Name == name).GroupBy(e => e.TimeStamp.Date).Select(day => new { Day = day.Key, Count = day.Count() }),
+            cancellationToken);
+        return counts.ToDictionary(c => c.Day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), c => c.Count, StringComparer.Ordinal);
     }
 }

@@ -18,15 +18,15 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/groups/{id
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var group = await request.Db.Groups.Find(g => g.Id == request.Id).FirstOrDefaultAsync(cancellationToken);
+        var group = await request.Db.Groups.FindAsync(g => g.Id == request.Id, cancellationToken);
         if (group == null)
         {
             return Results.NotFound();
         }
 
-        var filter = Builders<IdPUser>.Filter.AnyEq(u => u.Groups, group.Id);
-        var count = await request.Db.Users.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var members = await request.Db.Users.Find(filter).SortBy(u => u.NormalizedUserName).Limit(500).ToListAsync(cancellationToken);
+        var groupId = group.Id;
+        var count = await request.Db.Users.CountAsync(u => u.Groups.Contains(groupId), cancellationToken);
+        var members = await request.Db.Users.ListAsync(users => users.Where(u => u.Groups.Contains(groupId)).OrderBy(u => u.NormalizedUserName).Take(500), cancellationToken);
         return Results.Ok(new Response(
             new ResponseGroup(group.Id, group.Name, group.Description, group.Roles, group.Attributes, count, group.CreatedAt),
             members.Select(m => (ResponseMember)m).ToList()));

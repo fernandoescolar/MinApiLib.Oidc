@@ -16,6 +16,7 @@ The details vary, but you typically define the following common settings for a c
 At runtime, clients are retrieved via an implementation of `IClientStore`. This allows loading them from arbitrary
 data sources like configuration files or databases. This page uses the in-memory client store, registered with the
 `AddInMemoryClients` builder method. `AddMongoStores` from `MinApiLib.Oidc.Server.MongoDB` keeps clients in MongoDB
+(and `AddEntityFrameworkStores` from `MinApiLib.Oidc.Server.EntityFramework`, in a relational database)
 instead (see [Startup](startup.md#refstartup)). `Client` lives in `MinApiLib.Oidc.Server.Core.Models`; see the
 [client reference](../reference/client.md) for all its settings.
 

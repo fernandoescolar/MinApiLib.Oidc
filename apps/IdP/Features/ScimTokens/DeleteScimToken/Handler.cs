@@ -19,8 +19,8 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/scim/to
         cancellationToken.ThrowIfCancellationRequested();
 
         var id = request.Id;
-        var token = await request.Db.ScimTokens.FindOneAndDeleteAsync(t => t.Id == id, cancellationToken: cancellationToken);
-        if (token == null)
+        var token = await request.Db.ScimTokens.FindAsync(t => t.Id == id, cancellationToken);
+        if (token == null || await request.Db.ScimTokens.DeleteAsync(t => t.Id == id, cancellationToken) == 0)
         {
             return Results.NotFound();
         }

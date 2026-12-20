@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/trusted-is
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var issuers = await request.Db.TrustedIssuers.Find(FilterDefinition<TrustedIssuer>.Empty).SortBy(i => i.Issuer).ToListAsync(cancellationToken);
+        var issuers = await request.Db.TrustedIssuers.ListAsync(cancellationToken);
         return Results.Json(issuers, AdminJson.Options);
     }
 }

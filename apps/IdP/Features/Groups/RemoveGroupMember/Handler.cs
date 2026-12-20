@@ -17,7 +17,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/groups/
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        await request.Db.Users.UpdateOneAsync(u => u.Id == request.UserId, Builders<IdPUser>.Update.Pull(u => u.Groups, request.Id), cancellationToken: cancellationToken);
+        await request.Db.Users.RemoveFromGroupAsync(request.Id, [request.UserId], cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Group member removed", request.Id, request.UserId);
         return Results.NoContent();
     }

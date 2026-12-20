@@ -7,4 +7,4 @@ public readonly record struct Request(
     [FromQuery] string? Q,
     [FromQuery] int? Page,
     [FromQuery] int? PageSize,
-    [FromServices] OidcServerMongoContext Db);
+    [FromServices] IIdPDatabase Db);

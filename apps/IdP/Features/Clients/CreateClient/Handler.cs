@@ -24,7 +24,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients")
             return ApiErrors.Validation(error ?? "Invalid client.");
         }
 
-        if (await request.Db.Clients.Find(c => c.ClientId == client.ClientId).AnyAsync(cancellationToken))
+        if (await request.Db.Clients.FindAsync(client.ClientId, cancellationToken) != null)
         {
             return ApiErrors.Validation("A client with that id already exists.", "clientId");
         }
@@ -44,7 +44,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients")
             return ApiErrors.Validation(validation);
         }
 
-        await request.Db.UpsertAsync(client, cancellationToken);
+        await request.Db.Clients.SaveAsync(client, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Client created", client.ClientId, clientId: client.ClientId);
         var node = AdminJson.With(client, client.ClientSecrets);
         node["clientSecret"] = secret;

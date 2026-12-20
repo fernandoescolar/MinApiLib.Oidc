@@ -34,9 +34,9 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/groups")
         };
         try
         {
-            await request.Db.Groups.InsertOneAsync(group, cancellationToken: cancellationToken);
+            await request.Db.Groups.InsertAsync(group, cancellationToken);
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             return ApiErrors.Validation("A group with that name already exists.", "name");
         }

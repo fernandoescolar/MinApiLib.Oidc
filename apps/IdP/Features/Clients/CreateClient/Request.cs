@@ -7,6 +7,6 @@ namespace IdP.Features.CreateClient;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromBody] JsonElement Body,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IClientConfigurationValidator Validator,
     [FromServices] IEventService Events);

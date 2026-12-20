@@ -6,6 +6,6 @@ namespace IdP.Features.DeleteClient;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string ClientId,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IPersistedGrantStore Grants,
     [FromServices] IEventService Events);

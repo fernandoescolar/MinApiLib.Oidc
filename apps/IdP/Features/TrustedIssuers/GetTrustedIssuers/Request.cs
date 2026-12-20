@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetTrustedIssuers;
 
-public readonly record struct Request([FromServices] OidcServerMongoContext Db);
+public readonly record struct Request([FromServices] IIdPDatabase Db);

@@ -19,7 +19,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/clients/{c
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var existing = await request.Db.Clients.Find(c => c.ClientId == request.ClientId).FirstOrDefaultAsync(cancellationToken);
+        var existing = await request.Db.Clients.FindAsync(request.ClientId, cancellationToken);
         if (existing == null)
         {
             return Results.NotFound();
@@ -40,7 +40,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/clients/{c
             return ApiErrors.Validation(validation);
         }
 
-        await request.Db.UpsertAsync(client, cancellationToken);
+        await request.Db.Clients.SaveAsync(client, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Client updated", client.ClientId, clientId: client.ClientId);
         return Results.Json(AdminJson.With(client, client.ClientSecrets), AdminJson.Options);
     }

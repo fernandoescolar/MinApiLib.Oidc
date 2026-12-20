@@ -1,0 +1,51 @@
+# Runs the identity provider with PostgreSQL:
+#
+#   docker compose -f docker-compose.postgres.yml up
+#
+# Then open http://localhost:8080 and sign in as admin / the password below. Set IDP__ISSUER to the public URL when
+# a reverse proxy with TLS sits in front of it.
+services:
+  idp:
+    image: ghcr.io/fernandoescolar/minapilib-oidc-idp:latest
+    # Or build it from this repository:
+    # build:
+    #   context: ../..
+    #   dockerfile: apps/IdP/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__Postgres: Host=postgres;Database=idp;Username=idp;Password=idp-password
+      # With several instances, a Redis for the distributed cache and the DPoP and client assertion replay cache:
+      # ConnectionStrings__Redis: redis:6379
+      IdP__Name: MinApiLib IdP
+      IdP__Admin__UserName: admin
+      IdP__Admin__Password: ChangeMe-123
+      IdP__Registration__Enabled: "true"
+      # IdP__Issuer: https://login.example.com
+      # IdP__Email__From: no-reply@example.com
+      # IdP__Email__Smtp__Host: smtp.example.com
+      # IdP__Email__Smtp__Port: "587"
+      # IdP__Email__Smtp__UserName: ...
+      # IdP__Email__Smtp__Password: ...
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: idp
+      POSTGRES_USER: idp
+      POSTGRES_PASSWORD: idp-password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "idp"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

@@ -372,3 +372,6 @@ StrykerOutput/
 
 # Local agent tooling (MinApiLib forge), kept out of the repository
 .forge/
+
+# The default SQLite database of the IdP
+/apps/IdP/data/

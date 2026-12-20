@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetIdentityProvider;
 
-public readonly record struct Request([FromRoute] string Alias, [FromServices] IdPMongoContext Db);
+public readonly record struct Request([FromRoute] string Alias, [FromServices] IIdPDatabase Db);

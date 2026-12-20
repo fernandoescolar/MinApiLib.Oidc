@@ -92,7 +92,7 @@ somebody else. `IProfileService.IsActiveAsync` must accept the user.
 * `ClockSkew`
   : Defaults to one minute.
 
-`AddMongoStores()` registers a store in the `trustedIssuers` collection; set `Enabled` to use it.
+`AddMongoStores()` and `AddEntityFrameworkStores()` register a store in the `trustedIssuers` collection or table; set `Enabled` to use it.
 
 ## Errors
 

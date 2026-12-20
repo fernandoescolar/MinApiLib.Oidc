@@ -29,7 +29,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
         var returnUrl = properties.Items["returnUrl"];
         var link = properties.Items["mode"] == "link";
         var providerKey = external.FindFirst(JwtClaimTypes.Subject)?.Value ?? external.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var provider = await request.Db.IdentityProviders.Find(p => p.Alias == scheme).FirstOrDefaultAsync(cancellationToken);
+        var provider = await request.Db.IdentityProviders.FindAsync(p => p.Alias == scheme, cancellationToken);
 
         await http.SignOutAsync(OidcServerConstants.ExternalCookieAuthenticationScheme);
 

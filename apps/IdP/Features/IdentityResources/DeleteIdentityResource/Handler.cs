@@ -24,8 +24,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/identit
             return ApiErrors.Validation("The openid scope is required by OpenID Connect.");
         }
 
-        var result = await request.Db.IdentityResources.DeleteOneAsync(r => r.Name == name, cancellationToken);
-        if (result.DeletedCount == 0)
+        if (!await request.Db.IdentityResources.DeleteAsync(name, cancellationToken))
         {
             return Results.NotFound();
         }

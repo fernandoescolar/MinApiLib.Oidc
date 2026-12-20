@@ -6,5 +6,5 @@ namespace IdP.Features.DeleteTrustedIssuer;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromQuery] string? Issuer,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);

@@ -25,11 +25,13 @@ so every change is listed under *Unreleased*.
   The Aspire AppHost (`apps/apphost.cs`) starts a Redis container for it.
 - **Batched grant writes in `apps/IdP`.** The IdP turns on `GrantWriteBatching` of `MinApiLib.Oidc.Server.MongoDB`:
   refresh tokens and consents go to MongoDB in bulk writes, at most a second later.
-- **`apps/IdP` on the Identity packages.** Its users and roles derive from `MongoIdentityUser` and
-  `MongoIdentityRole`, and its Identity store, profile service and session check come from
+- **`apps/IdP` on the Identity packages.** Its users and roles derive from `OidcIdentityUser` and
+  `OidcIdentityRole`, and its Identity store, profile service and session check come from
   `MinApiLib.Oidc.Identity.MongoDB` and `MinApiLib.Oidc.Identity`. The documents in MongoDB keep their shape, and the
   TOTP secrets and recovery codes stored before still work.
-
+- **A choice of database in `apps/IdP`.** `IdP:Storage:Provider` is `MongoDB`, `PostgreSql`, `Sqlite` or `InMemory`.
+  Without it, the IdP uses the database that has a connection string, and a SQLite file when none has, so it runs with
+  no other server. Before, it needed MongoDB. The tables are created by migrations at startup.
 - **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
   Protection. Clients can also use `private_key_jwt`.
@@ -56,8 +58,11 @@ so every change is listed under *Unreleased*.
   service is meant to be derived from. See [its README](src/MinApiLib.Oidc.Identity/README.md).
 - **`MinApiLib.Oidc.Identity.MongoDB`.** ASP.NET Core Identity stores on MongoDB (`AddMongoStores<TUser, TRole>()`):
   passwords, lockout, e-mail and phone, TOTP, recovery codes, passkeys, external logins, roles and claims, in one
-  document per user. `MongoIdentityUser` and `MongoIdentityRole` are used as they are or derived from. See
+  document per user. Its models, `OidcIdentityUser` and `OidcIdentityRole`, are in `MinApiLib.Oidc.Identity`. See
   [its README](src/MinApiLib.Oidc.Identity.MongoDB/README.md).
+- **`MinApiLib.Oidc.Server.EntityFramework`, `MinApiLib.Oidc.Identity.EntityFramework` and
+  `MinApiLib.Scim.EntityFramework`.** The stores of the server and of ASP.NET Core Identity, and the SCIM filters, on
+  Entity Framework Core, in a context of the host. Tested on SQLite and PostgreSQL.
 - **`MinApiLib.Oidc.Redis`.** Redis replay caches: `AddRedisReplayCache()` for the server and
   `AddRedisDPoPReplayCache()` for APIs that use `MinApiLib.Oidc.JwtBearer`. Each DPoP proof and client assertion is
   recorded with one `SET NX`, so it is accepted once across every instance. They share the connection of the Redis

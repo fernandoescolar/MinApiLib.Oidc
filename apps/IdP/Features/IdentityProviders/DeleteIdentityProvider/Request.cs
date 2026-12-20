@@ -6,6 +6,6 @@ namespace IdP.Features.DeleteIdentityProvider;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Alias,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] DynamicSchemeManager Schemes,
     [FromServices] IEventService Events);

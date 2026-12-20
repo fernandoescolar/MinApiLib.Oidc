@@ -13,10 +13,6 @@ global using Microsoft.AspNetCore.Identity;
 global using Microsoft.AspNetCore.Mvc;
 global using Microsoft.Extensions.Options;
 
-global using MongoDB.Bson;
-global using MongoDB.Bson.Serialization.Attributes;
-global using MongoDB.Driver;
-
 global using FluentValidation;
 
 global using MinApiLib.Endpoints;
@@ -29,14 +25,14 @@ global using MinApiLib.Oidc.Server.Core.IdentityModel;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Server.Core.Stores;
 global using MinApiLib.Oidc.Server.Core.Users;
-global using MinApiLib.Oidc.Server.MongoDB;
 global using MinApiLib.Oidc.Identity;
-global using MinApiLib.Oidc.Identity.MongoDB;
 
 global using IdP.Auditing;
 global using IdP.Infrastructure;
 global using IdP.Infrastructure.Email;
 global using IdP.Data;
+global using IdP.Data.EntityFramework;
+global using IdP.Data.MongoDB;
 global using IdP.Identity;
 global using MinApiLib.Oidc.Server.Core.Infrastructure;
 global using MinApiLib.Oidc.Server.Features.DeviceFlow;
@@ -51,10 +47,10 @@ global using System.Text;
 global using System.Text.Encodings.Web;
 global using System.Text.Json.Nodes;
 global using System.Text.Json.Serialization.Metadata;
-global using System.Text.RegularExpressions;
-global using System.Xml.Linq;
 global using IdP;
 global using IdP.Scim;
+global using IdP.Startup;
+global using Microsoft.Data.Sqlite;
 global using Microsoft.AspNetCore.Authentication.Cookies;
 global using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 global using Microsoft.AspNetCore.DataProtection;
@@ -73,6 +69,4 @@ global using MinApiLib.Oidc.Server.Core.Sessions;
 global using MinApiLib.Scim;
 global using MinApiLib.Scim.Abstractions;
 global using MinApiLib.Scim.Protocol;
-global using MinApiLib.Scim.MongoDB;
-global using MongoDB.Bson.IO;
 global using Secret = MinApiLib.Oidc.Server.Core.ClientAuthentication.Secret;

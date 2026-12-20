@@ -6,7 +6,7 @@ namespace IdP.Features.CreateGroup;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromBody] RequestBody Body,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 public sealed record RequestBody(string? Name, string? Description, List<string>? Roles, Dictionary<string, string>? Attributes);

@@ -9,31 +9,6 @@ namespace IdP.Scim;
 /// </summary>
 public static class ScimGroupMapping
 {
-    public static ScimMongoFilter<IdPGroup> Filter(IdPMongoContext db) => new(new Dictionary<string, ScimAttributeMap<IdPGroup>>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["id"] = new("_id", ScimAttributeKind.Identifier),
-        ["externalId"] = new("ExternalId", ScimAttributeKind.Identifier),
-        ["displayName"] = new("Name", ScimAttributeKind.Text),
-        ["meta.created"] = new("CreatedAt", ScimAttributeKind.DateTime),
-        ["meta.lastModified"] = new("UpdatedAt", ScimAttributeKind.DateTime),
-        ["members"] = new("Members", ScimAttributeKind.Identifier, Resolve: (comparison, ct) => MembersAsync(db, comparison, ct)),
-        ["members.value"] = new("Members", ScimAttributeKind.Identifier, Resolve: (comparison, ct) => MembersAsync(db, comparison, ct)),
-        ["members.type"] = new("Members", ScimAttributeKind.Implicit),
-        ["members.display"] = new("Members", ScimAttributeKind.Implicit)
-    });
-
-    /// <summary><c>members eq "userId"</c>: the groups of that user.</summary>
-    private static async Task<FilterDefinition<IdPGroup>> MembersAsync(IdPMongoContext db, ScimComparison comparison, CancellationToken cancellationToken)
-    {
-        if (!comparison.Operator.Equals(ScimOperators.Equal, StringComparison.OrdinalIgnoreCase) || comparison.Value is not JsonValue value || !value.TryGetValue<string>(out var userId))
-        {
-            throw new ScimException(StatusCodes.Status400BadRequest, "members can only be compared with eq and a user id.", ScimTypes.InvalidFilter);
-        }
-
-        var groups = await db.Users.Find(u => u.Id == userId).Project(u => u.Groups).FirstOrDefaultAsync(cancellationToken) ?? [];
-        return Builders<IdPGroup>.Filter.In(g => g.Id, groups);
-    }
-
     public sealed record Member(string Id, string Display);
 
     public static JsonObject ToResource(IdPGroup group, IEnumerable<Member>? members, ScimContext context)
@@ -55,7 +30,7 @@ public static class ScimGroupMapping
     }
 
     /// <summary>Writes the resource to the group; the member ids come back (null when the resource has no <c>members</c>, which leaves them as they are).</summary>
-    public static async Task<List<string>?> ApplyAsync(JsonObject resource, IdPGroup group, IdPMongoContext db, CancellationToken cancellationToken)
+    public static async Task<List<string>?> ApplyAsync(JsonObject resource, IdPGroup group, IIdPDatabase db, CancellationToken cancellationToken)
     {
         var name = resource.GetString("displayName")?.Trim();
         if (string.IsNullOrEmpty(name))
@@ -75,7 +50,7 @@ public static class ScimGroupMapping
         var ids = resource.Values("members").Distinct(StringComparer.Ordinal).ToList();
         if (ids.Count > 0)
         {
-            var known = await db.Users.Find(Builders<IdPUser>.Filter.In(u => u.Id, ids)).Project(u => u.Id).ToListAsync(cancellationToken);
+            var known = await db.Users.ListAsync(users => users.Where(u => ids.Contains(u.Id)).Select(u => u.Id), cancellationToken);
             var unknown = ids.Except(known, StringComparer.Ordinal).ToList();
             if (unknown.Count > 0)
             {

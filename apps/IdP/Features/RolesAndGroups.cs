@@ -7,11 +7,11 @@ namespace IdP.Features;
 public static class RolesAndGroups
 {
     /// <summary>Checks that every role exists and every group exists; returns the error, if any.</summary>
-    public static async Task<string?> CheckAsync(IdPMongoContext db, List<string>? roles, List<string>? groups, CancellationToken cancellationToken)
+    public static async Task<string?> CheckAsync(IIdPDatabase db, List<string>? roles, List<string>? groups, CancellationToken cancellationToken)
     {
         if (roles is { Count: > 0 })
         {
-            var known = await db.Roles.Find(FilterDefinition<IdPRole>.Empty).Project(r => r.Name).ToListAsync(cancellationToken);
+            var known = await db.Roles.ListAsync(r => r.Select(role => role.Name), cancellationToken);
             var unknown = roles.Except(known, StringComparer.OrdinalIgnoreCase).ToList();
             if (unknown.Count > 0)
             {
@@ -21,7 +21,7 @@ public static class RolesAndGroups
 
         if (groups is { Count: > 0 })
         {
-            var known = await db.Groups.Find(g => groups.Contains(g.Id)).Project(g => g.Id).ToListAsync(cancellationToken);
+            var known = await db.Groups.ListAsync(g => g.Where(group => groups.Contains(group.Id)).Select(group => group.Id), cancellationToken);
             var unknown = groups.Except(known, StringComparer.Ordinal).ToList();
             if (unknown.Count > 0)
             {

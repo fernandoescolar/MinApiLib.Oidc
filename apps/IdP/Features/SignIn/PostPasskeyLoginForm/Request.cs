@@ -9,7 +9,7 @@ public readonly record struct Request(
     [FromForm] string? ReturnUrl,
     [FromServices] IPasskeyHandler<IdPUser> Passkeys,
     [FromServices] UserManager<IdPUser> Users,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events,
     [FromServices] PasskeyState State,
     [FromServices] IOidcServerInteractionService Interaction,

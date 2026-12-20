@@ -19,7 +19,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/roles/{id}
         cancellationToken.ThrowIfCancellationRequested();
 
         var id = request.Id;
-        var role = await request.Db.Roles.Find(r => r.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var role = await request.Db.Roles.FindAsync(r => r.Id == id, cancellationToken);
         if (role == null)
         {
             return Results.NotFound();
@@ -37,9 +37,9 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/roles/{id}
         role.Description = request.Body.Description?.Trim();
         try
         {
-            await request.Db.Roles.ReplaceOneAsync(r => r.Id == role.Id, role, cancellationToken: cancellationToken);
+            await request.Db.Roles.ReplaceAsync(role, cancellationToken);
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             return ApiErrors.Validation("A role with that name already exists.", "name");
         }
@@ -47,12 +47,12 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/roles/{id}
         if (oldName != name)
         {
             // The users and groups keep the name: rename it there too.
-            await request.Db.Users.UpdateManyAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Roles, oldName), Builders<IdPUser>.Update.Set("Roles.$", name), cancellationToken: cancellationToken);
-            await request.Db.Groups.UpdateManyAsync(Builders<IdPGroup>.Filter.AnyEq(g => g.Roles, oldName), Builders<IdPGroup>.Update.Set("Roles.$", name), cancellationToken: cancellationToken);
+            await request.Db.Users.RenameRoleAsync(oldName, name, cancellationToken);
+            await request.Db.Groups.RenameRoleAsync(oldName, name, cancellationToken);
         }
 
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Role updated", name);
-        var users = await request.Db.Users.CountDocumentsAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Roles, name), cancellationToken: cancellationToken);
+        var users = await request.Db.Users.CountAsync(u => u.Roles.Contains(name), cancellationToken);
         return Results.Ok(new Response(role.Id, role.Name, role.Description, role.BuiltIn, users));
     }
 }

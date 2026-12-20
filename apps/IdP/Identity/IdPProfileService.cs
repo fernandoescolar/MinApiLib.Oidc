@@ -7,7 +7,7 @@ namespace IdP.Identity;
 /// The claims of the identity provider's users: those of <see cref="IdentityProfileService{TUser}"/>, with the full
 /// name, the roles of the user's groups, the groups and the profile attributes. A disabled user is not active.
 /// </summary>
-public sealed class IdPProfileService(UserManager<IdPUser> users, IdPMongoContext db, ILogger<IdentityProfileService<IdPUser>> logger)
+public sealed class IdPProfileService(UserManager<IdPUser> users, IIdPDatabase db, ILogger<IdentityProfileService<IdPUser>> logger)
     : IdentityProfileService<IdPUser>(users, logger)
 {
     public override async Task<bool> IsUserActiveAsync(IdPUser user)

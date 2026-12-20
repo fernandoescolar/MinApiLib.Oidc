@@ -10,8 +10,4 @@ public static class Paging
     public static int Number(int? page) => Math.Max(page ?? 1, 1);
 
     public static int Skip(int? page, int? pageSize) => (Number(page) - 1) * Size(pageSize);
-
-    /// <summary>The documents of page <paramref name="page"/>, of <paramref name="pageSize"/> documents each.</summary>
-    public static IFindFluent<TDocument, TDocument> Page<TDocument>(this IFindFluent<TDocument, TDocument> find, int? page, int? pageSize)
-        => find.Skip(Skip(page, pageSize)).Limit(Size(pageSize));
 }

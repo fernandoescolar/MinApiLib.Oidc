@@ -20,7 +20,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/identity-p
         cancellationToken.ThrowIfCancellationRequested();
 
         var alias = request.Alias;
-        var provider = await request.Db.IdentityProviders.Find(p => p.Alias == alias).FirstOrDefaultAsync(cancellationToken);
+        var provider = await request.Db.IdentityProviders.FindAsync(p => p.Alias == alias, cancellationToken);
         if (provider == null)
         {
             return Results.NotFound();
@@ -61,7 +61,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/identity-p
         provider.Order = body.Order ?? provider.Order;
         provider.UpdatedAt = DateTime.UtcNow;
 
-        await request.Db.IdentityProviders.ReplaceOneAsync(p => p.Alias == provider.Alias, provider, cancellationToken: cancellationToken);
+        await request.Db.IdentityProviders.ReplaceAsync(provider, cancellationToken);
         await request.Schemes.SyncAsync(cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Identity provider updated", provider.Alias);
         return Results.Ok(await Response.FromAsync(provider, request.Db, cancellationToken));

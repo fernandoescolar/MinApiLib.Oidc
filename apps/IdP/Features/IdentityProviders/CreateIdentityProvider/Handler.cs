@@ -49,9 +49,9 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/identity-
 
         try
         {
-            await request.Db.IdentityProviders.InsertOneAsync(provider, cancellationToken: cancellationToken);
+            await request.Db.IdentityProviders.InsertAsync(provider, cancellationToken);
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             return ApiErrors.Validation("A provider with that alias already exists.", "alias");
         }

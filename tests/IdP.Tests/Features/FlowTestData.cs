@@ -126,12 +126,11 @@ internal static class FlowTestData
             Data = "{}"
         });
 
-        // Refresh tokens and consents are written in batches, and the admin API lists the grants from MongoDB:
+        // MongoDB gets refresh tokens and consents in batches, and the admin API lists the grants from the database:
         // wait until the batch is written, as an administrator would see it a second later.
-        var grants = fixture.Factory.Services.GetRequiredService<MinApiLib.Oidc.Server.MongoDB.OidcServerMongoContext>().PersistedGrants;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        while (await grants.CountDocumentsAsync(g => g.Id == key, cancellationToken: timeout.Token) == 0)
+        while (!(await fixture.Db.Grants.SearchAsync(new GrantSearch(subjectId, clientId), 0, 200, timeout.Token)).Items.Any(g => g.Key == key))
         {
             await Task.Delay(20, timeout.Token);
         }

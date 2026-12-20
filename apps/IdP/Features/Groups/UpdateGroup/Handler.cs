@@ -18,7 +18,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/groups/{id
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var group = await request.Db.Groups.Find(g => g.Id == request.Id).FirstOrDefaultAsync(cancellationToken);
+        var group = await request.Db.Groups.FindAsync(g => g.Id == request.Id, cancellationToken);
         if (group == null)
         {
             return Results.NotFound();
@@ -39,15 +39,15 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/groups/{id
         group.UpdatedAt = DateTime.UtcNow;
         try
         {
-            await request.Db.Groups.ReplaceOneAsync(g => g.Id == group.Id, group, cancellationToken: cancellationToken);
+            await request.Db.Groups.ReplaceAsync(group, cancellationToken);
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             return ApiErrors.Validation("A group with that name already exists.", "name");
         }
 
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Group updated", name);
-        var members = await request.Db.Users.CountDocumentsAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, group.Id), cancellationToken: cancellationToken);
+        var members = await request.Db.Users.CountAsync(u => u.Groups.Contains(group.Id), cancellationToken);
         return Results.Ok(new Response(group.Id, group.Name, group.Description, group.Roles, group.Attributes, members, group.CreatedAt));
     }
 }

@@ -88,6 +88,8 @@ Keys are kept in an `ISigningKeyStore`, which every instance of the server must 
   a shared volume.
 * `MinApiLib.Oidc.Server.MongoDB` keeps the keys in its `signingKeys` collection when `AddMongoStores` is called
   (`MongoStoreOptions.UseForSigningKeys`, on by default).
+* `MinApiLib.Oidc.Server.EntityFramework` keeps them in its `SigningKeys` table when `AddEntityFrameworkStores` is
+  called (`EfStoreOptions.UseForSigningKeys`, on by default).
 * `InMemorySigningKeyStore` loses the keys on restart; use it only for tests.
 * Your own: implement `LoadKeysAsync`, `StoreKeyAsync` and `DeleteKeyAsync` and register it as the
   `ISigningKeyStore`.

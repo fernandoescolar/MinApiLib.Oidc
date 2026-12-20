@@ -21,8 +21,19 @@ COPY global.json Directory.Build.props Directory.Packages.props dotnet.config .e
 COPY samples/ClientApp.targets samples/
 COPY src/MinApiLib.Oidc.DPoP/MinApiLib.Oidc.DPoP.csproj src/MinApiLib.Oidc.DPoP/
 COPY src/MinApiLib.Oidc.Server/MinApiLib.Oidc.Server.csproj src/MinApiLib.Oidc.Server/
+COPY src/MinApiLib.Oidc.Server.EntityFramework/MinApiLib.Oidc.Server.EntityFramework.csproj src/MinApiLib.Oidc.Server.EntityFramework/
 COPY src/MinApiLib.Oidc.Server.MongoDB/MinApiLib.Oidc.Server.MongoDB.csproj src/MinApiLib.Oidc.Server.MongoDB/
+COPY src/MinApiLib.Oidc.Identity/MinApiLib.Oidc.Identity.csproj src/MinApiLib.Oidc.Identity/
+COPY src/MinApiLib.Oidc.Identity.EntityFramework/MinApiLib.Oidc.Identity.EntityFramework.csproj src/MinApiLib.Oidc.Identity.EntityFramework/
+COPY src/MinApiLib.Oidc.Identity.MongoDB/MinApiLib.Oidc.Identity.MongoDB.csproj src/MinApiLib.Oidc.Identity.MongoDB/
+COPY src/MinApiLib.Oidc.Redis/MinApiLib.Oidc.Redis.csproj src/MinApiLib.Oidc.Redis/
+COPY src/MinApiLib.Scim/MinApiLib.Scim.csproj src/MinApiLib.Scim/
+COPY src/MinApiLib.Scim.EntityFramework/MinApiLib.Scim.EntityFramework.csproj src/MinApiLib.Scim.EntityFramework/
+COPY src/MinApiLib.Scim.MongoDB/MinApiLib.Scim.MongoDB.csproj src/MinApiLib.Scim.MongoDB/
 COPY apps/Directory.Build.props apps/
+COPY apps/IdP.Data/IdP.Data.csproj apps/IdP.Data/
+COPY apps/IdP.Data.EntityFramework/IdP.Data.EntityFramework.csproj apps/IdP.Data.EntityFramework/
+COPY apps/IdP.Data.MongoDB/IdP.Data.MongoDB.csproj apps/IdP.Data.MongoDB/
 COPY apps/IdP/IdP.csproj apps/IdP/
 RUN dotnet restore apps/IdP/IdP.csproj
 COPY src/ src/
@@ -30,14 +41,19 @@ COPY apps/ apps/
 COPY --from=frontend /app/wwwroot apps/IdP/wwwroot
 # The frontend is already built (SkipClientApp). A framework-dependent, portable publish runs on any architecture.
 RUN dotnet publish apps/IdP/IdP.csproj -c Release --no-restore -o /out -p:SkipClientApp=true -p:UseAppHost=false
+RUN mkdir /data
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 COPY --from=build /out ./
+# The SQLite database, used when no other is configured. Mount a volume here to keep it.
+COPY --from=build --chown=$APP_UID:$APP_UID /data /data
+VOLUME /data
 ENV ASPNETCORE_HTTP_PORTS=8080 \
     ASPNETCORE_ENVIRONMENT=Production \
-    DOTNET_EnableDiagnostics=0
-# Health: GET /health answers 200 when MongoDB is reachable.
+    DOTNET_EnableDiagnostics=0 \
+    ConnectionStrings__Sqlite="Data Source=/data/idp.db"
+# Health: GET /health answers 200 when the database is reachable.
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "IdP.dll"]

@@ -28,9 +28,9 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/api-resour
         }
 
         resource.Name = name;
-        var existing = await request.Db.ApiResources.Find(r => r.Name == name).FirstOrDefaultAsync(cancellationToken);
+        var existing = await request.Db.ApiResources.FindAsync(name, cancellationToken);
         resource.ApiSecrets = existing?.ApiSecrets ?? new HashSet<Secret>();
-        await request.Db.UpsertAsync(resource, cancellationToken);
+        await request.Db.ApiResources.SaveAsync(resource, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, existing == null ? "API resource created" : "API resource updated", name);
         if (existing == null)
         {

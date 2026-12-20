@@ -18,8 +18,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/api-res
         cancellationToken.ThrowIfCancellationRequested();
 
         var name = request.Name;
-        var result = await request.Db.ApiResources.DeleteOneAsync(r => r.Name == name, cancellationToken);
-        if (result.DeletedCount == 0)
+        if (!await request.Db.ApiResources.DeleteAsync(name, cancellationToken))
         {
             return Results.NotFound();
         }

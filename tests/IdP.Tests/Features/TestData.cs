@@ -45,8 +45,11 @@ internal static class TestData
     public static async Task<string> AddPasskeyAsync(IdPFixture fixture, string userId, string name = "Test passkey")
     {
         var passkey = new OidcUserPasskey { CredentialId = Guid.NewGuid().ToByteArray(), PublicKey = [1, 2, 3], Name = name, CreatedAt = DateTimeOffset.UtcNow };
-        var db = fixture.Factory.Services.GetRequiredService<IdPMongoContext>();
-        await db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.Push(u => u.Passkeys, passkey), cancellationToken: TestContext.Current.CancellationToken);
+        await ChangeUserAsync(fixture, userId, async (users, user) =>
+        {
+            user.Passkeys.Add(passkey);
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        });
         return System.Buffers.Text.Base64Url.EncodeToString(passkey.CredentialId);
     }
 
@@ -64,7 +67,10 @@ internal static class TestData
     public static Task AddLoginAsync(IdPFixture fixture, string userId, string provider)
     {
         var login = new OidcUserLogin { LoginProvider = provider, ProviderKey = Guid.NewGuid().ToString("N"), ProviderDisplayName = provider };
-        var db = fixture.Factory.Services.GetRequiredService<IdPMongoContext>();
-        return db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.Push(u => u.Logins, login), cancellationToken: TestContext.Current.CancellationToken);
+        return ChangeUserAsync(fixture, userId, async (users, user) =>
+        {
+            user.Logins.Add(login);
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        });
     }
 }

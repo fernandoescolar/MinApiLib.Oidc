@@ -28,7 +28,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/scim/toke
             ExpiresAt = request.Body.ExpiresAt?.ToUniversalTime(),
             CreatedBy = user.FindFirst(JwtClaimTypes.PreferredUserName)?.Value ?? user.FindFirst(JwtClaimTypes.Name)?.Value ?? user.GetSubjectId()
         };
-        await request.Db.ScimTokens.InsertOneAsync(token, cancellationToken: cancellationToken);
+        await request.Db.ScimTokens.InsertAsync(token, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "SCIM token created", name);
 
         // There is no endpoint for a single token: the location is where it is revoked.

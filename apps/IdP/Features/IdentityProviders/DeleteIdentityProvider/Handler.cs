@@ -18,8 +18,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/identit
         cancellationToken.ThrowIfCancellationRequested();
 
         var alias = request.Alias;
-        var result = await request.Db.IdentityProviders.DeleteOneAsync(p => p.Alias == alias, cancellationToken);
-        if (result.DeletedCount == 0)
+        if (await request.Db.IdentityProviders.DeleteAsync(p => p.Alias == alias, cancellationToken) == 0)
         {
             return Results.NotFound();
         }

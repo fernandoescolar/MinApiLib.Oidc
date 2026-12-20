@@ -20,7 +20,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/api-res
 
         var name = request.Name;
         var id = request.Id;
-        var resource = await request.Db.ApiResources.Find(r => r.Name == name).FirstOrDefaultAsync(cancellationToken);
+        var resource = await request.Db.ApiResources.FindAsync(name, cancellationToken);
         var secret = resource?.ApiSecrets.FirstOrDefault(s => Secrets.Fingerprint(s) == id);
         if (resource == null || secret == null)
         {
@@ -28,7 +28,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/api-res
         }
 
         resource.ApiSecrets.Remove(secret);
-        await request.Db.UpsertAsync(resource, cancellationToken);
+        await request.Db.ApiResources.SaveAsync(resource, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "API resource secret removed", $"{name}: {id}");
         return Results.NoContent();
     }

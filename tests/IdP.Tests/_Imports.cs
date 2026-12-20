@@ -22,14 +22,18 @@ global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Server.Core.Stores;
 global using MinApiLib.Oidc.Identity;
 
-global using MongoDB.Driver;
+global using DotNet.Testcontainers.Containers;
 
 global using Testcontainers.MongoDb;
+global using Testcontainers.PostgreSql;
 
 global using System.Net.Http.Headers;
 global using System.Security.Cryptography;
 global using System.Text;
 global using IdP.Data;
+global using IdP.Startup;
+global using IdP.Data.EntityFramework;
+global using Microsoft.EntityFrameworkCore;
 global using Microsoft.AspNetCore.Http.Metadata;
 global using Microsoft.AspNetCore.Identity;
 global using Microsoft.AspNetCore.Routing;

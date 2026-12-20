@@ -2,9 +2,11 @@
 
 ASP.NET Core Identity for [MinApiLib.Oidc.Server](../MinApiLib.Oidc.Server/README.md): the users' claims in the
 tokens, sessions that end when the user changes a credential, and the resource owner password grant. It only uses
-`UserManager<TUser>`, so it works with any Identity store: EF Core,
-[MinApiLib.Oidc.Identity.MongoDB](../MinApiLib.Oidc.Identity.MongoDB/README.md) or your own. It targets `net10.0`
-and `net11.0`.
+`UserManager<TUser>`, so it works with any Identity store:
+[MinApiLib.Oidc.Identity.MongoDB](../MinApiLib.Oidc.Identity.MongoDB/README.md),
+[MinApiLib.Oidc.Identity.EntityFramework](../MinApiLib.Oidc.Identity.EntityFramework/README.md), Microsoft's or your
+own. The first two store the models of this package, `OidcIdentityUser` and `OidcIdentityRole`. It targets `net10.0` and
+`net11.0`.
 
 ## Usage
 
@@ -43,6 +45,9 @@ await http.SignInAsync(session);
 - **`IdentityResourceOwnerPasswordValidator<TUser>`**, for clients that still use the password grant
   (`Client.AllowResourceOwnerPasswordFlow`). Failed passwords count towards the lockout, and users that are locked
   out, not active or have two-factor authentication get `invalid_grant`: the grant cannot ask for the second factor.
+
+- **`IdentityJwtBearerSubjectResolver<TUser>`**, for the [JWT bearer grant](../../docs/topics/jwt_bearer_grant.md): finds
+  the user a JWT of a trusted issuer is about, by external login, id or user name, as the issuer says.
 
 | Option | Default | |
 |---|---|---|

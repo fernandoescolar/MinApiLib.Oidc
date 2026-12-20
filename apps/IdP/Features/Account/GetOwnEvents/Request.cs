@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetOwnEvents;
 
-public readonly record struct Request(HttpContext HttpContext, [FromServices] IdPMongoContext Db);
+public readonly record struct Request(HttpContext HttpContext, [FromServices] IIdPDatabase Db);

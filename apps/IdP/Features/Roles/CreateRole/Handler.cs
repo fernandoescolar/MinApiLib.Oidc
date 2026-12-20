@@ -21,9 +21,9 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/roles")
         var role = new IdPRole { Name = name, NormalizedName = name.ToUpperInvariant(), Description = request.Body.Description?.Trim() };
         try
         {
-            await request.Db.Roles.InsertOneAsync(role, cancellationToken: cancellationToken);
+            await request.Db.Roles.InsertAsync(role, cancellationToken);
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             return ApiErrors.Validation("A role with that name already exists.", "name");
         }

@@ -15,7 +15,8 @@ The server has two fundamental resource types:
 #### NOTE
 You can define resources with the C# object model, or load them from a data store. An implementation of
 `IResourceStore` deals with these details. This page uses the in-memory store (`AddInMemoryIdentityResources`,
-`AddInMemoryApiScopes`, `AddInMemoryApiResources`); `MinApiLib.Oidc.Server.MongoDB` keeps them in MongoDB (see
+`AddInMemoryApiScopes`, `AddInMemoryApiResources`); `MinApiLib.Oidc.Server.MongoDB` and
+`MinApiLib.Oidc.Server.EntityFramework` keep them in a database (see
 [Startup](startup.md#refstartup)). The types live in `MinApiLib.Oidc.Server.Core.Models`.
 
 ## Identity Resources

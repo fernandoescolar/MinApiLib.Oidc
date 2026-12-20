@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/api-resour
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var resources = await request.Db.ApiResources.Find(FilterDefinition<ApiResource>.Empty).SortBy(r => r.Name).ToListAsync(cancellationToken);
+        var resources = await request.Db.ApiResources.ListAsync(cancellationToken);
         return Results.Json(new JsonArray(resources.Select(r => (JsonNode)AdminJson.With(r, r.ApiSecrets)).ToArray()), AdminJson.Options);
     }
 }

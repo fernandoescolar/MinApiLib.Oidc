@@ -31,6 +31,9 @@
     <File Path="apps/Directory.Build.props" />
     <File Path="apps/apphost.cs" />
     <File Path="apps/.editorconfig" />
+    <Project Path="apps/IdP.Data.EntityFramework/IdP.Data.EntityFramework.csproj" />
+    <Project Path="apps/IdP.Data.MongoDB/IdP.Data.MongoDB.csproj" />
+    <Project Path="apps/IdP.Data/IdP.Data.csproj" />
     <Project Path="apps/IdP/IdP.csproj" />
   </Folder>
   <Folder Name="/samples/">
@@ -45,6 +48,8 @@
     <Project Path="samples/Worker/Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/IdP.PostgreSql.Tests/IdP.PostgreSql.Tests.csproj" />
+    <Project Path="tests/IdP.Sqlite.Tests/IdP.Sqlite.Tests.csproj" />
     <Project Path="tests/IdP.Tests/IdP.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.Authentication.Tests/MinApiLib.Oidc.Authentication.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.DPoP.Tests/MinApiLib.Oidc.DPoP.Tests.csproj" />

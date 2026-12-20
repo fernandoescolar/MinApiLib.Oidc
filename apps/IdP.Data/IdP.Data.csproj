@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>IdP.Data</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Identity\MinApiLib.Oidc.Identity.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Scim\MinApiLib.Scim.csproj" />
+  </ItemGroup>
+</Project>

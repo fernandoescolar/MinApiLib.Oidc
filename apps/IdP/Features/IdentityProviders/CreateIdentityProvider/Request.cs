@@ -6,7 +6,7 @@ namespace IdP.Features.CreateIdentityProvider;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromBody] RequestBody Body,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] DynamicSchemeManager Schemes,
     [FromServices] IEventService Events);
 

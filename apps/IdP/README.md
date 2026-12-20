@@ -1,21 +1,22 @@
 # MinApiLib IdP
 
 An OpenID Connect identity provider in one application: the server of
-[MinApiLib.Oidc.Server](../../src/MinApiLib.Oidc.Server/README.md) with its MongoDB stores, users with passwords,
+[MinApiLib.Oidc.Server](../../src/MinApiLib.Oidc.Server/README.md) on MongoDB, PostgreSQL or a SQLite file, users with passwords,
 authenticator apps (TOTP) and passkeys, sign-in through external OpenID Connect providers, an account console for the
 users, an administration console, a JSON administration API and a SCIM 2.0 API for provisioning. The pages are React +
 TypeScript + Tailwind, built by Vite. It ships as a Docker image, so it can be run as it is, like Keycloak, and configured through environment
 variables.
 
 ```bash
-docker run -p 8080:8080 --add-host=host.docker.internal:host-gateway \
-  -e ConnectionStrings__Mongo=mongodb://host.docker.internal:27017 \
+docker run -p 8080:8080 -v idp-data:/data \
   -e IdP__Admin__Password=ChangeMe-123 \
   ghcr.io/fernandoescolar/minapilib-oidc-idp
 ```
 
 Open http://localhost:8080, sign in as `admin` with that password, and the administration console is at `/admin`.
-[docker-compose.yml](docker-compose.yml) starts it together with MongoDB:
+It needs nothing else: without a connection string, everything is in a SQLite file in the `/data` volume.
+[docker-compose.yml](docker-compose.yml) starts it together with MongoDB, and
+[docker-compose.postgres.yml](docker-compose.postgres.yml) with PostgreSQL:
 
 ```bash
 docker compose -f apps/IdP/docker-compose.yml up
@@ -25,14 +26,14 @@ docker compose -f apps/IdP/docker-compose.yml up
 
 | Area | Features |
 |---|---|
-| Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, device flow, hybrid, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
+| Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
 | Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
 | Accounts | Self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
 | Account console (`/account`) | Profile and free attributes, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
-| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; sessions and tokens (revoke); signing keys; audit events with filters |
+| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
 | SCIM provisioning (`/scim/v2`) | SCIM 2.0 (RFC 7643, RFC 7644) for Microsoft Entra ID, Okta and other provisioning systems: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension, discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`). Authenticated by SCIM tokens created in the administration console. See [SCIM provisioning](#scim-provisioning) |
-| Operations | MongoDB for everything, data protection keys included, with refresh tokens and consents written in batches; Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log when no server is configured |
+| Operations | One database for everything, data protection keys included: MongoDB, PostgreSQL, SQLite or memory (see [Storage](#storage)); Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log when no server is configured |
 
 The users' claims come from the user document: `sub`, `name`, `given_name`, `family_name`, `preferred_username`,
 `email`, `email_verified`, `phone_number`, `phone_number_verified`, `role` (the user's roles and those of its groups),
@@ -46,9 +47,12 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `ConnectionStrings__Mongo` | `mongodb://localhost:27017` | The MongoDB connection string. Required |
+| `IdP__Storage__Provider` | by the connection strings | `MongoDB`, `PostgreSql`, `Sqlite` or `InMemory`. See [Storage](#storage) |
+| `ConnectionStrings__Mongo` | none | The MongoDB connection string |
+| `ConnectionStrings__Postgres` | none | The PostgreSQL connection string (`Host=...;Database=idp;Username=...;Password=...`) |
+| `ConnectionStrings__Sqlite` | `Data Source=data/idp.db`; `/data/idp.db` in the image | The SQLite connection string. A relative path is relative to the application |
 | `ConnectionStrings__Redis` | none | A Redis connection string (`host:6379,password=...`). Optional: with it, the distributed cache is in Redis and [MinApiLib.Oidc.Redis](../../src/MinApiLib.Oidc.Redis/README.md) accepts each DPoP proof and client assertion once across every instance. Set it when several instances run together |
-| `IdP__Database` | `idp` | The database. The server's stores and the identity provider's collections share it |
+| `IdP__Database` | `idp` | The name of the database in MongoDB |
 | `IdP__Name` | `MinApiLib IdP` | Shown on the pages, in the e-mails and as the TOTP issuer |
 | `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL behind a reverse proxy |
 | `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host` |
@@ -66,6 +70,21 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 The protocol options of the server (`OidcServerOptions`) are set in [Program.cs](Program.cs): automatic key
 management on, `EnforceAcrValues` on, every event raised, and the pages at `/login`, `/logout`, `/consent`, `/error`
 and `/device`.
+
+### Storage
+
+Everything is in one database: users, clients, grants, signing keys, data protection keys and events.
+
+| Provider | For | Notes |
+|---|---|---|
+| `MongoDB` | One or several instances | Refresh tokens and consents are written in batches, at most a second later |
+| `PostgreSql` | One or several instances | |
+| `Sqlite` | **One instance**, without a database server | Keep the file in a volume |
+| `InMemory` | Demos and tests | Everything is lost when the server stops, its signing keys too |
+
+Without `IdP:Storage:Provider`, the IdP uses MongoDB when there is a `ConnectionStrings:Mongo`, PostgreSQL when there is
+a `ConnectionStrings:Postgres`, and SQLite otherwise. It creates and updates the tables at startup, so its database user
+needs permission to do it. There is no tool to move the data from one database to another.
 
 ### Seeding clients
 
@@ -145,20 +164,19 @@ Authorization: Bearer scim_...
 
 ## Running from source
 
-Requirements: .NET SDK 11 and Node.js 20.19 or later. With Docker, [Aspire](https://aspire.dev) starts MongoDB, Redis
-and the IdP together, from the `apps/` folder:
+Requirements: .NET SDK 11 and Node.js 20.19 or later. With Docker, [Aspire](https://aspire.dev) starts the
+database, Redis and the IdP together, from the `apps/` folder:
 
 ```bash
 dotnet run apphost.cs
 ```
 
 [apphost.cs](../apphost.cs) is a single-file program: it starts MongoDB and Redis in containers, the IdP on them once
-they are up, and prints the URL of the Aspire dashboard, with the IdP's logs and traces. Ctrl+C stops them all; the
+they are up (`-- --storage PostgreSql`, `Sqlite` or `InMemory` chooses another database), and prints the URL of the Aspire dashboard, with the IdP's logs and traces. Ctrl+C stops them all; the
 database stays in the `minapilib-oidc-idp-mongodb` Docker volume (`docker volume rm minapilib-oidc-idp-mongodb`
 starts it again from scratch).
 
-Or, with a MongoDB of your own on `mongodb://localhost:27017` (`docker run -p 27017:27017 mongo:8`), from the
-repository root (without `ConnectionStrings__Redis` the cache stays in memory):
+Or on its own, with a SQLite file in `apps/IdP/data`, from the repository root:
 
 ```bash
 dotnet run --project apps/IdP
@@ -174,15 +192,17 @@ build installs the frontend's packages and builds it when its sources change; wh
 | Folder | Contents |
 |---|---|
 | [Program.cs](Program.cs), [IdPOptions.cs](IdPOptions.cs) | The host and its configuration |
-| [Data/](Data) | The MongoDB documents (users, roles, groups, SCIM tokens, events, external providers, data protection keys), the database context and the startup bootstrap |
-| [Identity/](Identity) | What the identity provider adds to [MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) and [MinApiLib.Oidc.Identity.MongoDB](../../src/MinApiLib.Oidc.Identity.MongoDB/README.md), which hold the Identity store and the security stamp check: the profile service (names, group roles, groups, attributes), sign-in (`amr`, `acr`, `idp`), the second-factor and passkey state of a sign-in, the account e-mails, and the manager that registers an OpenID Connect handler for each external provider at run time |
-| [Auditing/](Auditing) | The audit events of the identity provider, and the event sink that writes them and the server's events to MongoDB |
-| [Scim/](Scim) | The SCIM providers of [MinApiLib.Scim](../../src/MinApiLib.Scim/README.md): the users and groups as SCIM resources, the attribute maps for [MinApiLib.Scim.MongoDB](../../src/MinApiLib.Scim.MongoDB/README.md), and the SCIM token authenticator |
-| [Infrastructure/](Infrastructure) | The page renderer, the API authentication filter (cookie + antiforgery header, or local API bearer token), data protection keys in MongoDB, e-mail |
+| [../IdP.Data](../IdP.Data) | The models (users, roles, groups, SCIM tokens, events, external providers, data protection keys) and the interfaces of the database |
+| [../IdP.Data.MongoDB](../IdP.Data.MongoDB), [../IdP.Data.EntityFramework](../IdP.Data.EntityFramework) | Their implementations. The second has the SQLite and PostgreSQL migrations |
+| [Startup/](Startup) | The choice of the database, and the first data: the `admin` role, the administrator, the standard resources and `IdP:Seed` |
+| [Identity/](Identity) | What the identity provider adds to [MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) and the Identity stores: the profile service (names, group roles, groups, attributes), sign-in (`amr`, `acr`, `idp`), the second-factor and passkey state of a sign-in, the account e-mails, and the manager that registers an OpenID Connect handler for each external provider at run time |
+| [Auditing/](Auditing) | The audit events of the identity provider, and the event sink that writes them and the server's events to the database |
+| [Scim/](Scim) | The SCIM providers of [MinApiLib.Scim](../../src/MinApiLib.Scim/README.md): the users and groups as SCIM resources, and the SCIM token authenticator |
+| [Infrastructure/](Infrastructure) | The page renderer, the API authentication filter (cookie + antiforgery header, or local API bearer token), e-mail |
 | [Features/](Features) | The endpoints, one folder each (below), and the few types several of them share |
 | `Features/<Area>/` | The pages of the sign-in flow: [SignIn](Features/SignIn) (login, second factor, passkeys, external providers, logout), [Registration](Features/Registration) (with e-mail verification), [PasswordReset](Features/PasswordReset), [Authorization](Features/Authorization) (consent, device verification) and [Site](Features/Site) (home, error, and the shells of the two consoles) |
 | [Features/Account/](Features/Account) | The JSON API of the account console (`/api/account`) |
-| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
+| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
 | [ClientApp/](ClientApp) | The React frontend: `src/flow` (the sign-in pages), `src/account` (the account console), `src/admin` (the administration console), `src/components/ui.tsx` (the UI kit), `src/api.ts` (the JSON client) |
 
 Every endpoint, page or JSON API, is a vertical slice over [MinApiLib](https://github.com/fernandoescolar/MinApiLib):
@@ -191,8 +211,8 @@ the FluentValidation validator of a JSON API) and, for a JSON API, `Response.cs`
 `IdP.Features.<VerbNoun>`. A page and its form are two slices, `Get<Name>Page` and `Post<Name>Form`; what both
 render is in the area folder (`RegisterView`, `ConsentView`...). Slices don't use each other's types: what several of
 them need is in the namespace `IdP.Features`, in the area folder when only that area uses it, or directly in
-[Features/](Features). The folders outside `Features` don't use the features, and `Data` uses nothing else of the
-application; a test checks these rules.
+[Features/](Features). The folders outside `Features` don't use the features, and only
+`Startup` knows which databases there are; a test checks these rules.
 
 Every page is the same HTML: `<div id="app" app-id="login" app-model="...">` plus the script of the build. The
 sign-in pages are plain forms that post to the backend, so redirects, antiforgery and the authorize request's

@@ -18,7 +18,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/clients
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var client = await request.Db.Clients.Find(c => c.ClientId == request.ClientId).FirstOrDefaultAsync(cancellationToken);
+        var client = await request.Db.Clients.FindAsync(request.ClientId, cancellationToken);
         if (client == null)
         {
             return Results.NotFound();
@@ -32,7 +32,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/clients
         }
 
         client.ClientSecrets.Remove(secret);
-        await request.Db.UpsertAsync(client, cancellationToken);
+        await request.Db.Clients.SaveAsync(client, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Client secret removed", $"{client.ClientId}: {id}", clientId: client.ClientId);
         return Results.NoContent();
     }

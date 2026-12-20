@@ -25,45 +25,6 @@ public static class ScimUserMapping
     private const string ManagerKey = "manager";
     private const string PictureKey = "picture";
 
-    /// <summary>The attributes a filter or a sort can use.</summary>
-    public static readonly ScimMongoFilter<IdPUser> Filter = new(new Dictionary<string, ScimAttributeMap<IdPUser>>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["id"] = new("_id", ScimAttributeKind.Identifier),
-        ["externalId"] = new("ExternalId", ScimAttributeKind.Identifier),
-        ["userName"] = new("UserName", ScimAttributeKind.Text, "NormalizedUserName"),
-        ["emails"] = new("Email", ScimAttributeKind.Text, "NormalizedEmail"),
-        ["emails.value"] = new("Email", ScimAttributeKind.Text, "NormalizedEmail"),
-        ["emails.type"] = new("Email", ScimAttributeKind.Implicit),
-        ["emails.primary"] = new("Email", ScimAttributeKind.Implicit),
-        ["phoneNumbers"] = new("PhoneNumber", ScimAttributeKind.Text),
-        ["phoneNumbers.value"] = new("PhoneNumber", ScimAttributeKind.Text),
-        ["phoneNumbers.type"] = new("PhoneNumber", ScimAttributeKind.Implicit),
-        ["phoneNumbers.primary"] = new("PhoneNumber", ScimAttributeKind.Implicit),
-        ["name.givenName"] = new("FirstName", ScimAttributeKind.Text),
-        ["name.familyName"] = new("LastName", ScimAttributeKind.Text),
-        ["active"] = new("Enabled", ScimAttributeKind.Boolean),
-        ["groups"] = new("Groups", ScimAttributeKind.Identifier),
-        ["groups.value"] = new("Groups", ScimAttributeKind.Identifier),
-        ["roles"] = new("Roles", ScimAttributeKind.Text),
-        ["roles.value"] = new("Roles", ScimAttributeKind.Text),
-        ["meta.created"] = new("CreatedAt", ScimAttributeKind.DateTime),
-        ["meta.lastModified"] = new("UpdatedAt", ScimAttributeKind.DateTime),
-        ["nickName"] = new("Attributes.nickname", ScimAttributeKind.Text),
-        ["profileUrl"] = new("Attributes.profile", ScimAttributeKind.Text),
-        ["title"] = new("Attributes.title", ScimAttributeKind.Text),
-        ["userType"] = new("Attributes.userType", ScimAttributeKind.Text),
-        ["preferredLanguage"] = new("Attributes.preferredLanguage", ScimAttributeKind.Text),
-        ["locale"] = new("Attributes.locale", ScimAttributeKind.Text),
-        ["timezone"] = new("Attributes.zoneinfo", ScimAttributeKind.Text),
-        ["employeeNumber"] = new("Attributes.employeeNumber", ScimAttributeKind.Text),
-        ["costCenter"] = new("Attributes.costCenter", ScimAttributeKind.Text),
-        ["organization"] = new("Attributes.organization", ScimAttributeKind.Text),
-        ["division"] = new("Attributes.division", ScimAttributeKind.Text),
-        ["department"] = new("Attributes.department", ScimAttributeKind.Text),
-        ["manager"] = new("Attributes.manager", ScimAttributeKind.Identifier),
-        ["manager.value"] = new("Attributes.manager", ScimAttributeKind.Identifier)
-    });
-
     public static JsonObject ToResource(IdPUser user, IEnumerable<IdPGroup> groups, ScimContext context)
     {
         var schemas = new JsonArray(ScimConstants.Schemas.User);
@@ -155,7 +116,7 @@ public static class ScimUserMapping
     /// Writes the attributes of the resource to the user, as a PUT does: an attribute that is absent is cleared.
     /// <c>roles</c> is the exception: absent, the roles stay (they may be managed here, not in the provisioning system).
     /// </summary>
-    public static async Task<Applied> ApplyAsync(JsonObject resource, IdPUser user, IdPMongoContext db, CancellationToken cancellationToken)
+    public static async Task<Applied> ApplyAsync(JsonObject resource, IdPUser user, IIdPDatabase db, CancellationToken cancellationToken)
     {
         var userName = resource.GetString("userName")?.Trim();
         if (string.IsNullOrEmpty(userName))
@@ -207,7 +168,7 @@ public static class ScimUserMapping
         if (resource.Get("roles") is JsonArray)
         {
             var wanted = resource.Values("roles").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var known = await db.Roles.Find(FilterDefinition<IdPRole>.Empty).Project(r => r.Name).ToListAsync(cancellationToken);
+            var known = await db.Roles.ListAsync(r => r.Select(role => role.Name), cancellationToken);
             var unknown = wanted.Except(known, StringComparer.OrdinalIgnoreCase).ToList();
             if (unknown.Count > 0)
             {

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+    <Nullable>enable</Nullable>
+    <!-- The application is a single-target net10.0 project. -->
+    <TargetFrameworks></TargetFrameworks>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MongoDb" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\apps\IdP\IdP.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The database the fixture starts. The projects IdP.*.Tests run the same tests on the others. -->
+    <AssemblyMetadata Include="IdPStorage" Value="PostgreSql" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The architecture and the documents of MongoDB are checked once, in IdP.Tests. -->
+    <Compile Include="..\IdP.Tests\**\*.cs" Exclude="..\IdP.Tests\bin\**;..\IdP.Tests\obj\**;..\IdP.Tests\Architecture\**;..\IdP.Tests\MongoDB\**" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

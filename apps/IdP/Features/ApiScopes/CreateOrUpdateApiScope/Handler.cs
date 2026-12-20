@@ -28,8 +28,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/api-scopes
         }
 
         scope.Name = name;
-        var created = !await request.Db.ApiScopes.Find(s => s.Name == name).AnyAsync(cancellationToken);
-        await request.Db.UpsertAsync(scope, cancellationToken);
+        var created = await request.Db.ApiScopes.SaveAsync(scope, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, created ? "API scope created" : "API scope updated", name);
         if (created)
         {

@@ -7,7 +7,7 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string ClientId,
     [FromBody] RequestBody Body,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] SymmetricKeys Keys,
     [FromServices] IEventService Events);
 

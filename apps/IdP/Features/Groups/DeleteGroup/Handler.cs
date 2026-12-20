@@ -17,16 +17,12 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/groups/
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var result = await request.Db.Groups.DeleteOneAsync(g => g.Id == request.Id, cancellationToken);
-        if (result.DeletedCount == 0)
+        if (await request.Db.Groups.DeleteAsync(g => g.Id == request.Id, cancellationToken) == 0)
         {
             return Results.NotFound();
         }
 
-        await request.Db.Users.UpdateManyAsync(
-            Builders<IdPUser>.Filter.AnyEq(u => u.Groups, request.Id),
-            Builders<IdPUser>.Update.Pull(u => u.Groups, request.Id),
-            cancellationToken: cancellationToken);
+        await request.Db.Users.RemoveFromGroupAsync(request.Id, null, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Group deleted", request.Id);
         return Results.NoContent();
     }

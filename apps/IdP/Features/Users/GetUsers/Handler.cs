@@ -17,35 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/users")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var filters = new List<FilterDefinition<IdPUser>>();
-        if (!string.IsNullOrWhiteSpace(request.Q))
-        {
-            var regex = new BsonRegularExpression(Regex.Escape(request.Q.Trim()), "i");
-            filters.Add(Builders<IdPUser>.Filter.Or(
-                Builders<IdPUser>.Filter.Regex(u => u.UserName, regex),
-                Builders<IdPUser>.Filter.Regex(u => u.Email, regex),
-                Builders<IdPUser>.Filter.Regex(u => u.FirstName, regex),
-                Builders<IdPUser>.Filter.Regex(u => u.LastName, regex)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Role))
-        {
-            filters.Add(Builders<IdPUser>.Filter.AnyEq(u => u.Roles, request.Role));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Group))
-        {
-            filters.Add(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, request.Group));
-        }
-
-        if (request.Enabled is { } enabled)
-        {
-            filters.Add(Builders<IdPUser>.Filter.Eq(u => u.Enabled, enabled));
-        }
-
-        var filter = filters.Count == 0 ? FilterDefinition<IdPUser>.Empty : Builders<IdPUser>.Filter.And(filters);
-        var total = await request.Db.Users.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var users = await request.Db.Users.Find(filter).SortBy(u => u.NormalizedUserName).Page(request.Page, request.PageSize).ToListAsync(cancellationToken);
-        return Results.Ok(new Page<ResponseItem>(users.Select(u => (ResponseItem)u).ToList(), total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
+        var page = await request.Db.Users.SearchAsync(new UserSearch(request.Q, request.Role, request.Group, request.Enabled), Paging.Skip(request.Page, request.PageSize), Paging.Size(request.PageSize), cancellationToken);
+        return Results.Ok(new Page<ResponseItem>(page.Items.Select(u => (ResponseItem)u).ToList(), page.Total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
     }
 }

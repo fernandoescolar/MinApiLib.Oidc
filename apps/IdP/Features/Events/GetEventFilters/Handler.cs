@@ -19,11 +19,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/events/fil
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var categories = await request.Db.Events.DistinctAsync(e => e.Category, FilterDefinition<EventDocument>.Empty, cancellationToken: cancellationToken);
-        var names = await request.Db.Events.DistinctAsync(e => e.Name, FilterDefinition<EventDocument>.Empty, cancellationToken: cancellationToken);
+        var categories = await request.Db.Events.ListAsync(events => events.Select(e => e.Category).Distinct(), cancellationToken);
+        var names = await request.Db.Events.ListAsync(events => events.Select(e => e.Name).Distinct(), cancellationToken);
         return Results.Ok(new Response(
-            (await categories.ToListAsync(cancellationToken)).Order(StringComparer.Ordinal).ToList(),
-            (await names.ToListAsync(cancellationToken)).Order(StringComparer.Ordinal).ToList(),
+            categories.Order(StringComparer.Ordinal).ToList(),
+            names.Order(StringComparer.Ordinal).ToList(),
             Types));
     }
 }

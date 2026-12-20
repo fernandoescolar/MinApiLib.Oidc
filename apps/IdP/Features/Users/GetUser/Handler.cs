@@ -19,7 +19,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/users/{id}
         cancellationToken.ThrowIfCancellationRequested();
 
         var id = request.Id;
-        var user = await request.Db.Users.Find(u => u.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var user = await request.Db.Users.FindAsync(u => u.Id == id, cancellationToken);
         if (user == null)
         {
             return Results.NotFound();

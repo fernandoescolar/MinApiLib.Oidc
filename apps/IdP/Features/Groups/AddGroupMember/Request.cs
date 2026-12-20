@@ -7,7 +7,7 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Id,
     [FromBody] RequestBody Body,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 public sealed record RequestBody(string? UserId);

@@ -7,5 +7,5 @@ namespace IdP.Features.GetOwnEvents;
 public sealed record ResponseItem(string Id, string Category, string Name, string EventType, string? Message, DateTime TimeStamp, string? RemoteIpAddress, string? ClientId)
 {
     public static implicit operator ResponseItem(EventDocument e)
-        => new(e.Id.ToString(), e.Category, e.Name, e.EventType, e.Message, e.TimeStamp, e.RemoteIpAddress, e.ClientId);
+        => new(e.Id, e.Category, e.Name, e.EventType, e.Message, e.TimeStamp, e.RemoteIpAddress, e.ClientId);
 }

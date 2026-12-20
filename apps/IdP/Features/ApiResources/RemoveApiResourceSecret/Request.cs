@@ -7,5 +7,5 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Name,
     [FromRoute] string Id,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);

@@ -9,7 +9,7 @@ public readonly record struct Request(
     [FromForm] bool? Recovery,
     [FromServices] MfaState Mfa,
     [FromServices] UserManager<IdPUser> Users,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events,
     [FromServices] IOidcServerInteractionService Interaction,
     [FromServices] FlowPageRenderer Pages);

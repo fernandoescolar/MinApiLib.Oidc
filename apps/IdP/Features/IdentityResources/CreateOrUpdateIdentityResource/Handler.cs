@@ -28,8 +28,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/identity-r
         }
 
         resource.Name = name;
-        var created = !await request.Db.IdentityResources.Find(r => r.Name == name).AnyAsync(cancellationToken);
-        await request.Db.UpsertAsync(resource, cancellationToken);
+        var created = await request.Db.IdentityResources.SaveAsync(resource, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, created ? "Identity resource created" : "Identity resource updated", name);
         if (created)
         {

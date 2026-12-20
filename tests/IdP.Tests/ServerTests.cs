@@ -40,6 +40,7 @@ public sealed class ServerTests(IdPFixture fixture)
     [Fact]
     public void Writes_refresh_tokens_and_consents_in_batches()
     {
+        Assert.SkipUnless(IdPFixture.Storage == StorageProvider.MongoDB, "Only the MongoDB store writes in batches.");
         // The batching store is internal to MinApiLib.Oidc.Server.MongoDB.
         var store = fixture.Factory.Services.GetRequiredService<IPersistedGrantStore>();
 
@@ -65,17 +66,14 @@ public sealed class ServerTests(IdPFixture fixture)
     [Fact]
     public async Task Bootstrap_created_the_administrator_and_the_standard_configuration()
     {
-        var users = fixture.Mongo.GetCollection<IdPUser>("users");
-        var admin = await users.Find(u => u.UserName == IdPFixture.AdminUserName).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+        var admin = await fixture.Db.Users.FindAsync(u => u.UserName == IdPFixture.AdminUserName, TestContext.Current.CancellationToken);
         Assert.NotNull(admin);
         Assert.Contains("admin", admin.Roles);
         Assert.True(admin.EmailConfirmed);
 
-        var roles = fixture.Mongo.GetCollection<IdPRole>("roles");
-        Assert.True((await roles.Find(r => r.Name == "admin").FirstAsync(TestContext.Current.CancellationToken)).BuiltIn);
+        Assert.True((await fixture.Db.Roles.FindAsync(r => r.Name == "admin", TestContext.Current.CancellationToken))!.BuiltIn);
 
-        var resources = fixture.Mongo.GetCollection<MinApiLib.Oidc.Server.Core.Models.IdentityResource>("identityResources");
-        var names = await resources.Find(FilterDefinition<MinApiLib.Oidc.Server.Core.Models.IdentityResource>.Empty).Project(r => r.Name).ToListAsync(TestContext.Current.CancellationToken);
+        var names = (await fixture.Db.IdentityResources.ListAsync(TestContext.Current.CancellationToken)).Select(r => r.Name);
         // Other tests add their own identity resources to the same database.
         Assert.Subset(names.ToHashSet(StringComparer.Ordinal), new HashSet<string>(["email", "openid", "phone", "profile", "roles"], StringComparer.Ordinal));
     }

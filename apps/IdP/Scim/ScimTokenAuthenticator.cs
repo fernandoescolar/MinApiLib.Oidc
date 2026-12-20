@@ -5,10 +5,10 @@ namespace IdP.Scim;
 
 /// <summary>
 /// Authentication of the SCIM endpoints: a bearer token created in the administration console (stored hashed in
-/// <see cref="IdPMongoContext.ScimTokens"/>), or an access token of this server for the <c>OidcServerApi</c> scope
+/// <see cref="IIdPDatabase.ScimTokens"/>), or an access token of this server for the <c>OidcServerApi</c> scope
 /// issued to a user with the <c>admin</c> role.
 /// </summary>
-public sealed class ScimTokenAuthenticator(IdPMongoContext db) : IScimAuthenticator
+public sealed class ScimTokenAuthenticator(IIdPDatabase db) : IScimAuthenticator
 {
     public const string Scheme = "ScimToken";
 
@@ -34,7 +34,7 @@ public sealed class ScimTokenAuthenticator(IdPMongoContext db) : IScimAuthentica
         }
 
         var hash = Hash(token);
-        var document = await db.ScimTokens.Find(t => t.Hash == hash).FirstOrDefaultAsync(http.RequestAborted);
+        var document = await db.ScimTokens.FindAsync(t => t.Hash == hash, http.RequestAborted);
         if (document != null)
         {
             var now = DateTime.UtcNow;
@@ -45,7 +45,8 @@ public sealed class ScimTokenAuthenticator(IdPMongoContext db) : IScimAuthentica
 
             if (document.LastUsedAt == null || now - document.LastUsedAt > TimeSpan.FromMinutes(1))
             {
-                await db.ScimTokens.UpdateOneAsync(t => t.Id == document.Id, Builders<ScimTokenDocument>.Update.Set(t => t.LastUsedAt, now), cancellationToken: http.RequestAborted);
+                document.LastUsedAt = now;
+                await db.ScimTokens.ReplaceAsync(document, http.RequestAborted);
             }
 
             var identity = new ClaimsIdentity([new Claim(JwtClaimTypes.Subject, "scim:" + document.Id), new Claim(JwtClaimTypes.Name, document.Name)], Scheme, JwtClaimTypes.Name, JwtClaimTypes.Role);

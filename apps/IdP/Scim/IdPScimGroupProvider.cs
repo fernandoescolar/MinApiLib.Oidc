@@ -4,15 +4,11 @@
 namespace IdP.Scim;
 
 /// <summary>The store of <c>/scim/v2/Groups</c>.</summary>
-public sealed class IdPScimGroupProvider(IdPMongoContext db, IEventService events) : IScimGroupProvider
+public sealed class IdPScimGroupProvider(IIdPDatabase db, IScimDirectory directory, IEventService events) : IScimGroupProvider
 {
     public async Task<ScimPage> SearchAsync(ScimContext context, ScimQuery query, CancellationToken cancellationToken)
     {
-        var translator = ScimGroupMapping.Filter(db);
-        var filter = await translator.TranslateAsync(query, cancellationToken);
-        var sort = translator.Sort(query, "Name");
-        var total = await db.Groups.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var groups = query.Count == 0 ? [] : await db.Groups.Find(filter).Sort(sort).Skip(query.Skip).Limit(query.Count).ToListAsync(cancellationToken);
+        var (groups, total) = await directory.SearchGroupsAsync(query, cancellationToken);
 
         // Entra ID lists groups with excludedAttributes=members: their members are not loaded then.
         var withMembers = query.Attributes.Includes("members");
@@ -27,7 +23,7 @@ public sealed class IdPScimGroupProvider(IdPMongoContext db, IEventService event
 
     public async Task<JsonObject?> GetAsync(ScimContext context, string id, ScimAttributeSelection attributes, CancellationToken cancellationToken)
     {
-        var group = await db.Groups.Find(g => g.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var group = await db.Groups.FindAsync(g => g.Id == id, cancellationToken);
         return group == null ? null : await ResourceAsync(group, attributes.Includes("members"), context, cancellationToken);
     }
 
@@ -36,20 +32,20 @@ public sealed class IdPScimGroupProvider(IdPMongoContext db, IEventService event
 
     public async Task<JsonObject?> ReplaceAsync(ScimContext context, string id, JsonObject resource, CancellationToken cancellationToken)
     {
-        var group = await db.Groups.Find(g => g.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var group = await db.Groups.FindAsync(g => g.Id == id, cancellationToken);
         return group == null ? null : await SaveAsync(group, resource, isNew: false, context, cancellationToken);
     }
 
     public async Task<bool> DeleteAsync(ScimContext context, string id, CancellationToken cancellationToken)
     {
-        var group = await db.Groups.Find(g => g.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var group = await db.Groups.FindAsync(g => g.Id == id, cancellationToken);
         if (group == null)
         {
             return false;
         }
 
-        await db.Groups.DeleteOneAsync(g => g.Id == group.Id, cancellationToken);
-        await db.Users.UpdateManyAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, group.Id), Builders<IdPUser>.Update.Pull(u => u.Groups, group.Id), cancellationToken: cancellationToken);
+        await db.Groups.DeleteAsync(g => g.Id == group.Id, cancellationToken);
+        await db.Users.RemoveFromGroupAsync(group.Id, null, cancellationToken);
         await ScimAudit.RaiseAsync(events, context, "SCIM group deleted", null, group.Name);
         return true;
     }
@@ -62,37 +58,31 @@ public sealed class IdPScimGroupProvider(IdPMongoContext db, IEventService event
         {
             if (isNew)
             {
-                await db.Groups.InsertOneAsync(group, cancellationToken: cancellationToken);
+                await db.Groups.InsertAsync(group, cancellationToken);
             }
             else
             {
-                await db.Groups.ReplaceOneAsync(g => g.Id == group.Id, group, cancellationToken: cancellationToken);
+                await db.Groups.ReplaceAsync(group, cancellationToken);
             }
         }
-        catch (MongoWriteException ex) when (ex.WriteError.Category == ServerErrorCategory.DuplicateKey)
+        catch (DuplicateKeyException)
         {
             throw ScimException.Conflict($"A group named {group.Name} already exists.");
         }
 
         if (members != null)
         {
-            var current = await db.Users.Find(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, group.Id)).Project(u => u.Id).ToListAsync(cancellationToken);
+            var current = await db.Users.ListAsync(users => users.Where(u => u.Groups.Contains(group.Id)).Select(u => u.Id), cancellationToken);
             var added = members.Except(current, StringComparer.Ordinal).ToList();
             var removed = current.Except(members, StringComparer.Ordinal).ToList();
             if (added.Count > 0)
             {
-                await db.Users.UpdateManyAsync(
-                    Builders<IdPUser>.Filter.In(u => u.Id, added),
-                    Builders<IdPUser>.Update.AddToSet(u => u.Groups, group.Id).Set(u => u.UpdatedAt, DateTime.UtcNow),
-                    cancellationToken: cancellationToken);
+                await db.Users.AddToGroupAsync(group.Id, added, cancellationToken);
             }
 
             if (removed.Count > 0)
             {
-                await db.Users.UpdateManyAsync(
-                    Builders<IdPUser>.Filter.In(u => u.Id, removed),
-                    Builders<IdPUser>.Update.Pull(u => u.Groups, group.Id).Set(u => u.UpdatedAt, DateTime.UtcNow),
-                    cancellationToken: cancellationToken);
+                await db.Users.RemoveFromGroupAsync(group.Id, removed, cancellationToken);
             }
         }
 
@@ -105,10 +95,8 @@ public sealed class IdPScimGroupProvider(IdPMongoContext db, IEventService event
 
     private async Task<List<ScimGroupMapping.Member>> MembersAsync(string groupId, CancellationToken cancellationToken)
     {
-        var members = await db.Users.Find(Builders<IdPUser>.Filter.AnyEq(u => u.Groups, groupId))
-            .SortBy(u => u.NormalizedUserName)
-            .Project(u => new { u.Id, u.UserName, u.FirstName, u.LastName })
-            .ToListAsync(cancellationToken);
+        var members = await db.Users.ListAsync(
+            users => users.Where(u => u.Groups.Contains(groupId)).OrderBy(u => u.NormalizedUserName).Select(u => new { u.Id, u.UserName, u.FirstName, u.LastName }), cancellationToken);
         return members.Select(u => new ScimGroupMapping.Member(u.Id, new IdPUser { UserName = u.UserName, FirstName = u.FirstName, LastName = u.LastName }.DisplayName)).ToList();
     }
 }

@@ -6,21 +6,15 @@ var builder = WebApplication.CreateBuilder(args);
 var settings = builder.Configuration.GetSection(IdPOptions.Section).Get<IdPOptions>() ?? new IdPOptions();
 builder.Services.Configure<IdPOptions>(builder.Configuration.GetSection(IdPOptions.Section));
 
-var mongoConnection = builder.Configuration.GetConnectionString("Mongo");
-if (string.IsNullOrWhiteSpace(mongoConnection))
-{
-    throw new InvalidOperationException("Set the MongoDB connection string in ConnectionStrings:Mongo (ConnectionStrings__Mongo).");
-}
+// The database: one for the server's stores, the users and the configuration of the identity provider.
+var storage = StorageFactory.Create(builder.Configuration, settings, builder.Environment.ContentRootPath);
+builder.Services.AddHostedService<StorageInitializer>();
+storage.AddDatabase(builder.Services);
 
-// MongoDB: one client, one database for the server's stores and the identity provider's collections.
-builder.Services.AddSingleton<IMongoClient>(new MongoClient(mongoConnection));
-builder.Services.AddSingleton(sp => new IdPMongoContext(sp.GetRequiredService<IMongoClient>().GetDatabase(settings.Database)));
-
-// Data protection keys in MongoDB: cookies, antiforgery and e-mail tokens survive restarts and are shared by every instance.
+// The data protection keys live in the database too, so cookies and protected secrets work in every instance.
 builder.Services.AddDataProtection().SetApplicationName("MinApiLib.Oidc.IdP");
 builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>>(sp =>
-    new ConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>(
-        options => options.XmlRepository = new MongoXmlRepository(sp.GetRequiredService<IdPMongoContext>().DataProtectionKeys)));
+    new ConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>(options => options.XmlRepository = sp.GetRequiredService<IXmlRepository>()));
 
 // The OpenID Connect server.
 var oidc = builder.Services.AddOidcServer(options =>
@@ -43,19 +37,13 @@ var oidc = builder.Services.AddOidcServer(options =>
         options.UserInteraction.ErrorUrl = PageRoutes.Error;
         options.UserInteraction.DeviceVerificationUrl = PageRoutes.Device;
     })
-    .AddMongoStores(options =>
-    {
-        options.DatabaseName = settings.Database;
-        // Refresh tokens and consents go to MongoDB in bulk writes, at most a second later. Codes and reference
-        // tokens, which another instance may read at once, are written as usual.
-        options.GrantWriteBatching.Enabled = true;
-    })
     // The users of ASP.NET Core Identity in the tokens, and sessions that end when the user is disabled or the
     // security stamp changes.
     .AddAspNetIdentity<IdPUser, IdPProfileService>()
     // private_key_jwt, with the keys of the client, and client_secret_jwt, with a symmetric key stored encrypted.
     .AddJwtBearerClientAuthentication()
     .AddClientSecretJwtAuthentication<SymmetricKeySecretValidator>();
+storage.AddServerStores(oidc);
 builder.Services.AddSingleton<SymmetricKeys>();
 
 // Redis, when configured: the distributed cache (device flow throttling, user code attempts) is shared by every
@@ -70,7 +58,7 @@ if (!string.IsNullOrWhiteSpace(redisConnection))
     });
     oidc.AddRedisReplayCache();
 }
-builder.Services.AddTransient<IEventSink, MongoEventSink>();
+builder.Services.AddTransient<IEventSink, DatabaseEventSink>();
 
 // Access tokens of this server with the OidcServerApi scope can call the administration API too.
 builder.Services.AddLocalApiAuthentication();
@@ -87,7 +75,7 @@ builder.Services.AddScim(options =>
     .AddAuthenticator<ScimTokenAuthenticator>();
 
 // The users, with ASP.NET Core Identity over MongoDB: passwords, lockout, e-mail tokens, TOTP, recovery codes, passkeys.
-builder.Services.AddIdentityCore<IdPUser>(options =>
+var identity = builder.Services.AddIdentityCore<IdPUser>(options =>
     {
         options.User.RequireUniqueEmail = false;
         options.User.AllowedUserNameCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._@+";
@@ -102,13 +90,8 @@ builder.Services.AddIdentityCore<IdPUser>(options =>
         options.Tokens.AuthenticatorIssuer = settings.Name;
     })
     .AddRoles<IdPRole>()
-    .AddMongoStores<IdPUser, IdPRole>(options =>
-    {
-        options.DatabaseName = settings.Database;
-        // The purpose the TOTP secrets were protected with before the stores moved to the package.
-        options.AuthenticatorKeyProtectionPurpose = "IdP.Users.AuthenticatorKey";
-    })
     .AddDefaultTokenProviders();
+storage.AddIdentityStores(identity);
 builder.Services.TryAddScoped<IPasskeyHandler<IdPUser>, PasskeyHandler<IdPUser>>();
 builder.Services.Configure<IdentityPasskeyOptions>(options =>
 {
@@ -149,7 +132,7 @@ builder.Services.AddScoped<FlowPageRenderer>();
 builder.Services.AddScoped<LoginRenderer>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddHostedService<Bootstrap>();
-builder.Services.AddHealthChecks().AddCheck<MongoHealthCheck>("mongodb");
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 if (settings.ForwardedHeaders)
 {

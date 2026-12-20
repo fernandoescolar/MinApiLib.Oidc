@@ -6,5 +6,5 @@ namespace IdP.Features.DeleteApiScope;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Name,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);

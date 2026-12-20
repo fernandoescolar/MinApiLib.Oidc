@@ -15,26 +15,26 @@ public static class SignIn
     /// <summary>The <c>acr</c> of a sign-in with a second factor. A client asks for it with <c>acr_values=mfa</c>.</summary>
     public const string MultiFactor = "mfa";
 
-    public const string LocalIdentityProvider = "local";
+    public const string LocalIdentityProvider = IdentityProviderDocument.LocalAlias;
 
     public static bool RequiresPasskey(AuthorizationRequest? context) => context?.AcrValues.Contains(PhishingResistant) == true;
 
     public static bool RequiresMfa(AuthorizationRequest? context) => context?.AcrValues.Contains(MultiFactor) == true;
 
-    public static Task WithPasswordAsync(HttpContext http, IdPUser user, IdPMongoContext context, IEventService events)
+    public static Task WithPasswordAsync(HttpContext http, IdPUser user, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, ["pwd"], acr: null, LocalIdentityProvider, context, events);
 
-    public static Task WithPasswordAndTotpAsync(HttpContext http, IdPUser user, IdPMongoContext context, IEventService events)
+    public static Task WithPasswordAndTotpAsync(HttpContext http, IdPUser user, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, ["pwd", "otp", "mfa"], MultiFactor, LocalIdentityProvider, context, events);
 
     /// <summary>
     /// A passkey is a key (<c>hwk</c>, or <c>swk</c> when it is synced between devices) and, when the authenticator verified
     /// the user with a PIN or biometrics, a second factor (<c>mfa</c>); otherwise only user presence (<c>user</c>).
     /// </summary>
-    public static Task WithPasskeyAsync(HttpContext http, IdPUser user, UserPasskeyInfo passkey, IdPMongoContext context, IEventService events)
+    public static Task WithPasskeyAsync(HttpContext http, IdPUser user, UserPasskeyInfo passkey, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, [passkey.IsBackedUp ? "swk" : "hwk", passkey.IsUserVerified ? "mfa" : "user"], PhishingResistant, LocalIdentityProvider, context, events);
 
-    public static Task WithExternalProviderAsync(HttpContext http, IdPUser user, string provider, IdPMongoContext context, IEventService events)
+    public static Task WithExternalProviderAsync(HttpContext http, IdPUser user, string provider, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, ["external"], acr: null, provider, context, events);
 
     /// <summary>Back to the authorize request, or to a page of this server. Anything else could be an open redirect.</summary>
@@ -44,7 +44,7 @@ public static class SignIn
     public static bool IsLocal(string? url)
         => url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
 
-    private static async Task SignInAsync(HttpContext http, IdPUser user, string[] amr, string? acr, string idp, IdPMongoContext context, IEventService events)
+    private static async Task SignInAsync(HttpContext http, IdPUser user, string[] amr, string? acr, string idp, IIdPDatabase context, IEventService events)
     {
         var sessions = http.RequestServices.GetRequiredService<IdentitySessionUserFactory<IdPUser>>();
         var principal = await sessions.CreateAsync(user, amr, acr, idp);
@@ -57,7 +57,7 @@ public static class SignIn
         }
 
         await http.SignInAsync(principal);
-        await context.Users.UpdateOneAsync(u => u.Id == user.Id, Builders<IdPUser>.Update.Set(u => u.LastSignInAt, DateTime.UtcNow), cancellationToken: http.RequestAborted);
+        await context.Users.SetLastSignInAsync(user.Id, DateTime.UtcNow, http.RequestAborted);
         await events.RaiseAsync(new UserLoginSuccessEvent(user.UserName, user.Id, user.DisplayName, interactive: true));
     }
 }

@@ -11,7 +11,8 @@ since .NET 10, passkeys (WebAuthn).
 
 [MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) does most of this for you:
 `AddAspNetIdentity<TUser>()` registers the profile service, the session check and the password grant, and
-[MinApiLib.Oidc.Identity.MongoDB](../../src/MinApiLib.Oidc.Identity.MongoDB/README.md) stores the users in MongoDB.
+[MinApiLib.Oidc.Identity.MongoDB](../../src/MinApiLib.Oidc.Identity.MongoDB/README.md) stores the users in MongoDB, and
+[MinApiLib.Oidc.Identity.EntityFramework](../../src/MinApiLib.Oidc.Identity.EntityFramework/README.md) in a relational database.
 This quickstart writes the pieces by hand, as the sample does, to show what they are:
 
 1. the login page checks the user with `UserManager<TUser>` and signs the user in to the server's session, with the

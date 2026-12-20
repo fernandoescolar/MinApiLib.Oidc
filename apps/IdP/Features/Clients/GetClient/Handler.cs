@@ -18,7 +18,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/clients/{c
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var client = await request.Db.Clients.Find(c => c.ClientId == request.ClientId).FirstOrDefaultAsync(cancellationToken);
+        var client = await request.Db.Clients.FindAsync(request.ClientId, cancellationToken);
         return client == null ? Results.NotFound() : Results.Json(AdminJson.With(client, client.ClientSecrets), AdminJson.Options);
     }
 }

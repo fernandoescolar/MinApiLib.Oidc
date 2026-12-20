@@ -20,7 +20,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients/{
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var client = await request.Db.Clients.Find(c => c.ClientId == request.ClientId).FirstOrDefaultAsync(cancellationToken);
+        var client = await request.Db.Clients.FindAsync(request.ClientId, cancellationToken);
         if (client == null)
         {
             return Results.NotFound();
@@ -35,7 +35,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients/{
             : Secrets.Hashed(clear, body.Description, body.Expiration);
 
         client.ClientSecrets.Add(stored);
-        await request.Db.UpsertAsync(client, cancellationToken);
+        await request.Db.Clients.SaveAsync(client, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Client secret added", $"{client.ClientId}: {Secrets.Fingerprint(stored)}", clientId: client.ClientId);
         return Results.Ok(new Response(stored, clear));
     }

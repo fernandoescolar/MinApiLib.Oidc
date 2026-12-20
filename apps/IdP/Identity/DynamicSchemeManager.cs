@@ -9,7 +9,7 @@ namespace IdP.Identity;
 /// periodically, for the changes made by another instance.
 /// </summary>
 public sealed class DynamicSchemeManager(
-    IdPMongoContext context,
+    IIdPDatabase context,
     IAuthenticationSchemeProvider schemes,
     IOptionsMonitorCache<OpenIdConnectOptions> optionsCache,
     IEnumerable<IPostConfigureOptions<OpenIdConnectOptions>> postConfigures,
@@ -25,7 +25,7 @@ public sealed class DynamicSchemeManager(
 
     /// <summary>The enabled providers, in order, for the login page and the account console.</summary>
     public Task<List<IdentityProviderDocument>> GetEnabledAsync(CancellationToken cancellationToken = default)
-        => context.IdentityProviders.Find(p => p.Enabled).SortBy(p => p.Order).ThenBy(p => p.DisplayName).ToListAsync(cancellationToken);
+        => context.IdentityProviders.ListAsync(all => all.Where(p => p.Enabled).OrderBy(p => p.Order).ThenBy(p => p.DisplayName), cancellationToken);
 
     /// <summary>Applies the database to the registered schemes: adds, replaces and removes handlers as needed.</summary>
     public async Task SyncAsync(CancellationToken cancellationToken = default)
@@ -33,7 +33,7 @@ public sealed class DynamicSchemeManager(
         await _sync.WaitAsync(cancellationToken);
         try
         {
-            var providers = await context.IdentityProviders.Find(FilterDefinition<IdentityProviderDocument>.Empty).ToListAsync(cancellationToken);
+            var providers = await context.IdentityProviders.ListAsync(all => all, cancellationToken);
             var wanted = providers.Where(p => p.Enabled).ToDictionary(p => p.Alias, StringComparer.Ordinal);
 
             foreach (var alias in _registered.Keys.ToList())

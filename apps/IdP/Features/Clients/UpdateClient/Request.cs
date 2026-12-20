@@ -8,6 +8,6 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string ClientId,
     [FromBody] JsonElement Body,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IClientConfigurationValidator Validator,
     [FromServices] IEventService Events);

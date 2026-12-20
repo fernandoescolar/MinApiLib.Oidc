@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/api-scopes
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var scopes = await request.Db.ApiScopes.Find(FilterDefinition<ApiScope>.Empty).SortBy(s => s.Name).ToListAsync(cancellationToken);
+        var scopes = await request.Db.ApiScopes.ListAsync(cancellationToken);
         return Results.Json(scopes, AdminJson.Options);
     }
 }

@@ -91,9 +91,11 @@ from its documentation (Apache License 2.0; see [NOTICE](../NOTICE)).
 
 Each package also has a README with its API:
 [Server](../src/MinApiLib.Oidc.Server/README.md), [Server.MongoDB](../src/MinApiLib.Oidc.Server.MongoDB/README.md),
+[Server.EntityFramework](../src/MinApiLib.Oidc.Server.EntityFramework/README.md),
 [DPoP](../src/MinApiLib.Oidc.DPoP/README.md), [Http](../src/MinApiLib.Oidc.Http/README.md),
 [Authentication](../src/MinApiLib.Oidc.Authentication/README.md), [JwtBearer](../src/MinApiLib.Oidc.JwtBearer/README.md),
-[Scim](../src/MinApiLib.Scim/README.md) and [Scim.MongoDB](../src/MinApiLib.Scim.MongoDB/README.md).
+[Scim](../src/MinApiLib.Scim/README.md), [Scim.MongoDB](../src/MinApiLib.Scim.MongoDB/README.md) and
+[Scim.EntityFramework](../src/MinApiLib.Scim.EntityFramework/README.md).
 [samples/](../samples/README.md) has a server, a web client, an API and a worker built with them.
 
 ## What it does

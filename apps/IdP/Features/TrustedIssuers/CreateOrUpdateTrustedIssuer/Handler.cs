@@ -33,8 +33,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/trusted-is
             return ApiErrors.Validation(error.Message, error.Field);
         }
 
-        var created = !await request.Db.TrustedIssuers.Find(i => i.Issuer == issuer.Issuer).AnyAsync(cancellationToken);
-        await request.Db.UpsertAsync(issuer, cancellationToken);
+        var created = await request.Db.TrustedIssuers.SaveAsync(issuer, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, created ? "Trusted issuer created" : "Trusted issuer updated", issuer.Issuer);
         return Results.Json(issuer, AdminJson.Options, statusCode: created ? StatusCodes.Status201Created : StatusCodes.Status200OK);
     }

@@ -26,7 +26,9 @@ public sealed class IdPOptions
     /// </summary>
     public bool ForwardedHeaders { get; set; } = true;
 
-    /// <summary>The MongoDB database. The connection string is <c>ConnectionStrings:Mongo</c>.</summary>
+    public StorageOptions Storage { get; set; } = new();
+
+    /// <summary>The name of the database in MongoDB. The other databases have it in the connection string.</summary>
     public string Database { get; set; } = "idp";
 
     /// <summary>
@@ -46,6 +48,15 @@ public sealed class IdPOptions
     public PasswordOptions Password { get; set; } = new();
 
     public SeedOptions Seed { get; set; } = new();
+
+    public sealed class StorageOptions
+    {
+        /// <summary>
+        /// The database to use. Without it, MongoDB when there is a <c>ConnectionStrings:Mongo</c>, PostgreSQL when there
+        /// is a <c>ConnectionStrings:Postgres</c>, and otherwise a SQLite file.
+        /// </summary>
+        public StorageProvider? Provider { get; set; }
+    }
 
     public sealed class RegistrationOptions
     {
@@ -95,7 +106,7 @@ public sealed class IdPOptions
 
     public sealed class EventsRetentionOptions
     {
-        /// <summary>How many days the audit events are kept. MongoDB deletes them afterwards.</summary>
+        /// <summary>How many days the audit events are kept.</summary>
         public int RetentionDays { get; set; } = 30;
     }
 

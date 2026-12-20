@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/identity-r
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var resources = await request.Db.IdentityResources.Find(FilterDefinition<IdentityResource>.Empty).SortBy(r => r.Name).ToListAsync(cancellationToken);
+        var resources = await request.Db.IdentityResources.ListAsync(cancellationToken);
         return Results.Json(resources, AdminJson.Options);
     }
 }

@@ -7,7 +7,7 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Alias,
     [FromBody] RequestBody Body,
-    [FromServices] IdPMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] DynamicSchemeManager Schemes,
     [FromServices] IEventService Events);
 

@@ -20,39 +20,16 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/grants")
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var f = Builders<PersistedGrantDocument>.Filter;
-        var filters = new List<FilterDefinition<PersistedGrantDocument>>();
-        if (!string.IsNullOrEmpty(request.SubjectId))
-        {
-            filters.Add(f.Eq(g => g.SubjectId, request.SubjectId));
-        }
+        var page = await request.Db.Grants.SearchAsync(
+            new GrantSearch(request.SubjectId, request.ClientId, request.Type, request.SessionId), Paging.Skip(request.Page, request.PageSize), Paging.Size(request.PageSize), cancellationToken);
+        var grants = page.Items;
 
-        if (!string.IsNullOrEmpty(request.ClientId))
-        {
-            filters.Add(f.Eq(g => g.ClientId, request.ClientId));
-        }
+        var subjectIds = grants.Select(g => g.SubjectId).OfType<string>().Distinct().ToList();
+        var users = subjectIds.Count == 0 ? [] : await request.Db.Users.ListAsync(all => all.Where(u => subjectIds.Contains(u.Id)).Select(u => new { u.Id, u.UserName }), cancellationToken);
+        var clientNames = await request.Db.Clients.NamesAsync(grants.Select(g => g.ClientId).Distinct().ToList(), cancellationToken);
 
-        if (!string.IsNullOrEmpty(request.Type))
-        {
-            filters.Add(f.Eq(g => g.Type, request.Type));
-        }
-
-        if (!string.IsNullOrEmpty(request.SessionId))
-        {
-            filters.Add(f.Eq(g => g.SessionId, request.SessionId));
-        }
-
-        var filter = filters.Count == 0 ? FilterDefinition<PersistedGrantDocument>.Empty : f.And(filters);
-        var total = await request.Oidc.PersistedGrants.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
-        var grants = await request.Oidc.PersistedGrants.Find(filter).SortByDescending(g => g.CreationTime).Page(request.Page, request.PageSize).ToListAsync(cancellationToken);
-
-        var subjectIds = grants.Select(g => g.SubjectId).Where(s => s != null).Distinct().ToList();
-        var users = subjectIds.Count == 0 ? [] : await request.Db.Users.Find(u => subjectIds.Contains(u.Id)).Project(u => new { u.Id, u.UserName }).ToListAsync(cancellationToken);
-        var clientIds = grants.Select(g => g.ClientId).Distinct().ToList();
-        var clients = clientIds.Count == 0 ? [] : await request.Oidc.Clients.Find(c => clientIds.Contains(c.ClientId)).Project(c => new { c.ClientId, c.ClientName }).ToListAsync(cancellationToken);
-
-        var items = grants.Select(g => new ResponseItem(g.Id, g.Type, g.SubjectId, users.FirstOrDefault(u => u.Id == g.SubjectId)?.UserName, g.SessionId, g.ClientId,
-            clients.FirstOrDefault(c => c.ClientId == g.ClientId)?.ClientName, g.Description, g.CreationTime, g.Expiration, g.ConsumedTime)).ToList();
-        return Results.Ok(new Page<ResponseItem>(items, total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
+        var items = grants.Select(g => new ResponseItem(g.Key, g.Type, g.SubjectId, users.FirstOrDefault(u => u.Id == g.SubjectId)?.UserName, g.SessionId, g.ClientId,
+            clientNames.GetValueOrDefault(g.ClientId), g.Description, g.CreationTime, g.Expiration, g.ConsumedTime)).ToList();
+        return Results.Ok(new Page<ResponseItem>(items, page.Total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
     }
 }

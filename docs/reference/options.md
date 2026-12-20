@@ -394,7 +394,7 @@ keys. See [Automatic key management](../topics/crypto.md#automatic-key-managemen
   : Encrypts private keys with ASP.NET Core data protection before they are stored. Defaults to `true`.
 * `KeyPath`
   : The directory of the default file system key store (`FileSystemSigningKeyStore`). Defaults to a `keys` folder
-    in the current directory. `AddMongoStores` replaces the file system store with a MongoDB one.
+    in the current directory. `AddMongoStores` and `AddEntityFrameworkStores` replace the file system store with the database.
 
 ## Middleware options
 

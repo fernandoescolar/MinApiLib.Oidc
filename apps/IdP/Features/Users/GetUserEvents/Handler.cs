@@ -17,7 +17,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/users/{id}
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var events = await request.Db.Events.Find(e => e.SubjectId == request.Id).SortByDescending(e => e.TimeStamp).Limit(100).ToListAsync(cancellationToken);
+        var events = await request.Db.Events.ListAsync(all => all.Where(e => e.SubjectId == request.Id).OrderByDescending(e => e.TimeStamp).Take(100), cancellationToken);
         return Results.Ok(events.Select(e => (ResponseItem)e));
     }
 }

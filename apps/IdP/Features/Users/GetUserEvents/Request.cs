@@ -3,4 +3,4 @@
 
 namespace IdP.Features.GetUserEvents;
 
-public readonly record struct Request([FromRoute] string Id, [FromServices] IdPMongoContext Db);
+public readonly record struct Request([FromRoute] string Id, [FromServices] IIdPDatabase Db);

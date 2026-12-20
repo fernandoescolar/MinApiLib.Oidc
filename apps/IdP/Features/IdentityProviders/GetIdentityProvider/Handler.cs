@@ -18,7 +18,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/identity-p
         cancellationToken.ThrowIfCancellationRequested();
 
         var alias = request.Alias;
-        var provider = await request.Db.IdentityProviders.Find(p => p.Alias == alias).FirstOrDefaultAsync(cancellationToken);
+        var provider = await request.Db.IdentityProviders.FindAsync(p => p.Alias == alias, cancellationToken);
         if (provider == null)
         {
             return Results.NotFound();

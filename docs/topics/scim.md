@@ -23,7 +23,8 @@ You write three classes:
 
 - **Two providers**, `IScimUserProvider` and `IScimGroupProvider`, which search, get, create, replace and delete
   resources in the SCIM JSON shape. The package parses filters, applies `PATCH` operations and projects the requested
-  attributes; [MinApiLib.Scim.MongoDB](../../src/MinApiLib.Scim.MongoDB/README.md) turns filters into MongoDB queries.
+  attributes; [MinApiLib.Scim.MongoDB](../../src/MinApiLib.Scim.MongoDB/README.md) turns filters into MongoDB queries,
+  and [MinApiLib.Scim.EntityFramework](../../src/MinApiLib.Scim.EntityFramework/README.md) into LINQ.
 - **An authenticator**, `IScimAuthenticator`, which checks the token the directory sends. Directories authenticate
   with a long-lived bearer token that you create for them; store it hashed.
 
@@ -38,5 +39,5 @@ Things to know:
 - Directories differ in what they send: capitalized operations, `"True"` as a string, values without a path. The
   package accepts the forms that Entra ID and Okta use.
 
-[`apps/IdP`](../../apps/IdP/README.md) is a complete example: its `Scim` folder has the providers over MongoDB and the
+[`apps/IdP`](../../apps/IdP/README.md) is a complete example: its `Scim` folder has the providers over MongoDB or a relational database, and the
 administration console creates and revokes the SCIM tokens.

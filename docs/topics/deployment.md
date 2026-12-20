@@ -30,7 +30,8 @@ code or configuration files. `AddOidcServer` accepts a configuration section for
 [configuration](https://learn.microsoft.com/aspnet/core/fundamentals/configuration/)).
 
 In dynamic environments, load the configuration from a database. `MinApiLib.Oidc.Server.MongoDB` stores clients,
-resources and CORS origins in MongoDB (see [Startup](startup.md#refstartup)). You can also build your own stores by
+resources and CORS origins in MongoDB, and `MinApiLib.Oidc.Server.EntityFramework` in a relational database (see
+[Startup](startup.md#refstartup)). You can also build your own stores by
 implementing `IClientStore`, `IResourceStore` and `ICorsPolicyService`, and cache them with `AddClientStoreCache`,
 `AddResourceStoreCache` and `AddCorsPolicyCache`.
 
@@ -51,7 +52,7 @@ For some operations the server needs a store to keep state:
 
 By default these live in memory: they are lost on restart and not shared between instances. The server logs a
 warning when it runs with the in-memory grant store outside the Development environment. Use
-`MinApiLib.Oidc.Server.MongoDB`, which also expires old entries with TTL indexes, or implement `IPersistedGrantStore`
+`MinApiLib.Oidc.Server.MongoDB` or `MinApiLib.Oidc.Server.EntityFramework`, which also delete the expired entries, or implement `IPersistedGrantStore`
 and `IDeviceFlowStore`. See [Persisted Grants](persisted_grants.md#refpersistedgrants).
 
 ## ASP.NET Core data protection

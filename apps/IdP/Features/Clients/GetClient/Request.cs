@@ -5,4 +5,4 @@ namespace IdP.Features.GetClient;
 
 public readonly record struct Request(
     [FromRoute] string ClientId,
-    [FromServices] OidcServerMongoContext Db);
+    [FromServices] IIdPDatabase Db);

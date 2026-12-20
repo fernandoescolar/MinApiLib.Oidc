@@ -31,13 +31,14 @@ internal static class AccountTestData
 
     /// <summary>Takes the password away in the database, keeping the security stamp, so the sessions of the user go on.</summary>
     public static Task RemovePasswordAsync(IdPFixture fixture, string userId)
-    {
-        var db = fixture.Factory.Services.GetRequiredService<IdPMongoContext>();
-        return db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.Set(u => u.PasswordHash, (string?)null), cancellationToken: Ct);
-    }
+        => TestData.ChangeUserAsync(fixture, userId, async (users, user) =>
+        {
+            user.PasswordHash = null;
+            Assert.True((await users.UpdateAsync(user)).Succeeded);
+        });
 
-    public static Task<IdPUser> FindUserAsync(IdPFixture fixture, string userId)
-        => fixture.Factory.Services.GetRequiredService<IdPMongoContext>().Users.Find(u => u.Id == userId).FirstAsync(Ct);
+    public static async Task<IdPUser> FindUserAsync(IdPFixture fixture, string userId)
+        => (await fixture.Db.Users.FindAsync(u => u.Id == userId, Ct))!;
 
     /// <summary>A token of Identity for the user: a password reset, an e-mail confirmation...</summary>
     public static async Task<string> TokenAsync(IdPFixture fixture, string userId, Func<UserManager<IdPUser>, IdPUser, Task<string>> generate)

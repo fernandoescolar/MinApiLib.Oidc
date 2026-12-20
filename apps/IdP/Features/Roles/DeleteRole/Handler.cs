@@ -19,7 +19,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/roles/{
         cancellationToken.ThrowIfCancellationRequested();
 
         var id = request.Id;
-        var role = await request.Db.Roles.Find(r => r.Id == id).FirstOrDefaultAsync(cancellationToken);
+        var role = await request.Db.Roles.FindAsync(r => r.Id == id, cancellationToken);
         if (role == null)
         {
             return Results.NotFound();
@@ -30,12 +30,9 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/roles/{
             return ApiErrors.Validation("A built-in role cannot be deleted.");
         }
 
-        await request.Db.Roles.DeleteOneAsync(r => r.Id == role.Id, cancellationToken);
-        await request.Db.Users.UpdateManyAsync(Builders<IdPUser>.Filter.AnyEq(u => u.Roles, role.Name), Builders<IdPUser>.Update.Pull(u => u.Roles, role.Name), cancellationToken: cancellationToken);
-        await request.Db.Groups.UpdateManyAsync(
-            Builders<IdPGroup>.Filter.AnyEq(g => g.Roles, role.Name),
-            Builders<IdPGroup>.Update.Pull(g => g.Roles, role.Name),
-            cancellationToken: cancellationToken);
+        await request.Db.Roles.DeleteAsync(r => r.Id == role.Id, cancellationToken);
+        await request.Db.Users.RenameRoleAsync(role.Name, null, cancellationToken);
+        await request.Db.Groups.RenameRoleAsync(role.Name, null, cancellationToken);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Role deleted", role.Name);
         return Results.NoContent();
     }

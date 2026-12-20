@@ -8,7 +8,7 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Name,
     [FromBody] JsonElement Body,
-    [FromServices] OidcServerMongoContext Db,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 public sealed class RequestValidator : AbstractValidator<Request>

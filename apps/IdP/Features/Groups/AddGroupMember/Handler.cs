@@ -18,14 +18,13 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/groups/{i
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!await request.Db.Groups.Find(g => g.Id == request.Id).AnyAsync(cancellationToken))
+        if (!await request.Db.Groups.AnyAsync(g => g.Id == request.Id, cancellationToken))
         {
             return Results.NotFound();
         }
 
         var userId = request.Body.UserId!;
-        var result = await request.Db.Users.UpdateOneAsync(u => u.Id == userId, Builders<IdPUser>.Update.AddToSet(u => u.Groups, request.Id), cancellationToken: cancellationToken);
-        if (result.MatchedCount == 0)
+        if (await request.Db.Users.AddToGroupAsync(request.Id, [userId], cancellationToken) == 0)
         {
             return ApiErrors.Validation("Unknown user.", "userId");
         }
