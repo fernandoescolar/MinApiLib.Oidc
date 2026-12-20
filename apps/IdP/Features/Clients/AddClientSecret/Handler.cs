@@ -27,6 +27,11 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients/{
             return Results.NotFound();
         }
 
+        if (ClientProtocols.IsSaml(client))
+        {
+            return ApiErrors.Validation("A client of SAML has no secrets: it signs with its certificate.");
+        }
+
         var body = request.Body;
         if (PublicKey.IsType(body.Type))
         {

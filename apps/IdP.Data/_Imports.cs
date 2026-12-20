@@ -10,3 +10,5 @@ global using MinApiLib.Oidc.Identity;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Scim.Abstractions;
 global using MinApiLib.Ldap;
+global using MinApiLib.Saml;
+global using MinApiLib.Saml.Security;

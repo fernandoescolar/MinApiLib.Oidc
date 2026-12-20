@@ -3,7 +3,7 @@
 
 namespace IdP.Features.GetClient;
 
-/// <summary>The full client model of the server, as JSON, with its secrets listed by fingerprint.</summary>
+/// <summary>The full client model of the server, as JSON, with its secrets listed by fingerprint and, for SAML, its settings.</summary>
 public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/clients/{clientId}")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
@@ -19,6 +19,6 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/clients/{c
         cancellationToken.ThrowIfCancellationRequested();
 
         var client = await request.Db.Clients.FindAsync(request.ClientId, cancellationToken);
-        return client == null ? Results.NotFound() : Results.Json(AdminJson.With(client, client.ClientSecrets), AdminJson.Options);
+        return client == null ? Results.NotFound() : Results.Json(await ClientProtocols.ToJsonAsync(client, request.Db, cancellationToken), AdminJson.Options);
     }
 }

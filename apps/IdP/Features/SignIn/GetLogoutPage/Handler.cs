@@ -27,6 +27,6 @@ public sealed record Handler() : GetHandlerAsync<Request>(PageRoutes.Logout)
             return request.Pages.Render(http, "logout", "Sign out", new { prompt = true, logoutId = request.LogoutId });
         }
 
-        return await Logout.SignOutAsync(http, request.LogoutId, request.Interaction, request.Events, request.Pages);
+        return await Logout.SignOutAsync(http, request.LogoutId, request.Interaction, request.Events, request.Pages, request.Saml);
     }
 }

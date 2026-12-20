@@ -20,7 +20,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/clients")
         var page = await request.Db.Clients.SearchAsync(request.Q, Paging.Skip(request.Page, request.PageSize), Paging.Size(request.PageSize), cancellationToken);
         var items = page.Items
             .Select(c => new ResponseItem(c.ClientId, c.ClientName, c.Description, c.Enabled, c.AllowedGrantTypes.ToList(),
-                c.RequireConsent, c.RequireDPoP, c.ClientSecrets.Count, c.LogoUri))
+                c.RequireConsent, c.RequireDPoP, c.ClientSecrets.Count, c.LogoUri, c.ProtocolType))
             .ToList();
         return Results.Ok(new Page<ResponseItem>(items, page.Total, Paging.Number(request.Page), Paging.Size(request.PageSize)));
     }

@@ -2,6 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 global using System.Buffers.Text;
+global using System.Collections.Concurrent;
 global using System.Net;
 global using System.Net.Security;
 global using System.Linq.Expressions;
@@ -59,6 +60,7 @@ global using System.Threading.Channels;
 global using System.Threading.RateLimiting;
 global using IdP;
 global using IdP.Ldap;
+global using IdP.Saml;
 global using IdP.Scim;
 global using IdP.Startup;
 global using Microsoft.Data.Sqlite;
@@ -78,6 +80,10 @@ global using MinApiLib.Oidc.Server.Core.DeviceFlow;
 global using MinApiLib.Oidc.Server.Core.DPoP;
 global using MinApiLib.Oidc.Server.Core.Interaction;
 global using MinApiLib.Oidc.Server.Core.Sessions;
+global using MinApiLib.Oidc.Server.Core.ResourceValidation;
+global using MinApiLib.Saml;
+global using MinApiLib.Saml.Metadata;
+global using MinApiLib.Saml.Security;
 global using MinApiLib.Scim;
 global using MinApiLib.Scim.Abstractions;
 global using MinApiLib.Scim.Protocol;

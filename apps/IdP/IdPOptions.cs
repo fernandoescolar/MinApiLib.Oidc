@@ -67,6 +67,8 @@ public sealed class IdPOptions
 
     public LdapOptions Ldap { get; set; } = new();
 
+    public SamlOptions Saml { get; set; } = new();
+
     public SeedOptions Seed { get; set; } = new();
 
     /// <summary>When the server changes the keys it signs the tokens with.</summary>
@@ -243,6 +245,16 @@ public sealed class IdPOptions
         /// cannot ask for.
         /// </summary>
         public bool AllowUsers { get; set; }
+    }
+
+    /// <summary>The certificate that signs for the applications of SAML, created by the server.</summary>
+    public sealed class SamlOptions
+    {
+        /// <summary>How many days a new certificate is valid. It does not change by itself: the applications have a copy.</summary>
+        public int CertificateLifetimeDays { get; set; } = 1095;
+
+        /// <summary>How many days before its end the console starts to warn.</summary>
+        public int CertificateWarningDays { get; set; } = 60;
     }
 
     public sealed class CertificateOptions

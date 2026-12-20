@@ -49,7 +49,19 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/admin/dashboard"
                 options.Registration.RequireEmailVerification, !string.IsNullOrWhiteSpace(options.Email.Smtp.Host), options.Events.RetentionDays),
             new ResponseCounts(users, disabledUsers, newUsers, clients, disabledClients, providers, grants, refreshTokens, new ResponseEventCounts(successes, failures)),
             days,
-            recent.Select(e => (ResponseEvent)e).ToList()));
+            recent.Select(e => (ResponseEvent)e).ToList(),
+            await GetSamlCertificateEndAsync(request, cancellationToken)));
+    }
+
+    private static async Task<DateTime?> GetSamlCertificateEndAsync(Request request, CancellationToken cancellationToken)
+    {
+        if (!await request.Db.SamlApplications.AnyAsync(a => true, cancellationToken))
+        {
+            return null;
+        }
+
+        var active = (await request.SamlCertificates.ListAsync(cancellationToken))[0];
+        return request.SamlCertificates.EndsSoon(active) ? active.ExpiresAt : null;
     }
 
     /// <summary>How many events with that name there are per day (yyyy-MM-dd) since a date.</summary>

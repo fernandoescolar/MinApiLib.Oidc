@@ -2,8 +2,9 @@
 
 An OpenID Connect identity provider in one application: the server of
 [MinApiLib.Oidc.Server](../../src/MinApiLib.Oidc.Server/README.md) on MongoDB, PostgreSQL or a SQLite file, users with passwords,
-authenticator apps (TOTP) and passkeys, sign-in through external OpenID Connect providers, an account console for the
-users, an administration console, a JSON administration API and a SCIM 2.0 API for provisioning. The pages are React +
+authenticator apps (TOTP) and passkeys, sign-in through external OpenID Connect providers, applications of
+OpenID Connect, OAuth 2.0 and SAML 2.0, an account console for the users,
+an administration console, a JSON administration API and a SCIM 2.0 API for provisioning. The pages are React +
 TypeScript + Tailwind, built by Vite. It ships as a Docker image, so it can be run as it is, like Keycloak, and configured through environment
 variables.
 
@@ -26,11 +27,12 @@ docker compose -f apps/IdP/docker-compose.yml up
 
 | Area | Features |
 |---|---|
-| Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
+| Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration`, and for OAuth 2.0 at `/.well-known/oauth-authorization-server` |
+| SAML 2.0 | Identity provider for the applications that do not know OpenID Connect: sign-in from the application or from here, signed and encrypted assertions, attributes to choose, single logout, metadata to give and to import. See [SAML applications](#saml-applications) |
 | Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; the password of an LDAP directory (Active Directory, OpenLDAP); external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
 | Accounts | The first administrator with a setup code; self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
 | Account console (`/account`) | Profile and the attributes about it, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
-| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; the accounts of the LDAP server; sessions and tokens (revoke); signing keys; audit events with filters |
+| Administration console (`/admin`) | Dashboard; clients of OpenID Connect, OAuth 2.0/2.1 and SAML 2.0 (every setting, secrets shown once); the certificates of SAML; identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; the accounts of the LDAP server; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
 | SCIM provisioning (`/scim/v2`) | SCIM 2.0 (RFC 7643, RFC 7644) for Microsoft Entra ID, Okta and other provisioning systems: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension, discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`). Authenticated by SCIM tokens created in the administration console. See [SCIM provisioning](#scim-provisioning) |
 | LDAP server | Read-only LDAPv3 over TLS with the users and groups, for applications that only speak LDAP. Off by default. See [LDAP server](#ldap-server) |
@@ -60,6 +62,8 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__SigningKeys__RotationDays` | `90` | How many days a signing key signs. See [Signing keys](#signing-keys) |
 | `IdP__SigningKeys__PropagationDays` | `14` | How many days the next key is published before it signs |
 | `IdP__SigningKeys__RetentionDays` | `14` | How many days a key stays published after it stops signing. Longer than the lifetime of the tokens |
+| `IdP__Saml__CertificateLifetimeDays` | `1095` | How many days a new certificate of SAML is valid. See [SAML applications](#saml-applications) |
+| `IdP__Saml__CertificateWarningDays` | `60` | How many days before its end the console starts to warn |
 | `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host`. Set it to `false` without a reverse proxy: anybody could write them |
 | `IdP__CookieSameSite` | `Lax` | `SameSite` of the session cookies. `None` lets the front-channel logout iframes work from other sites, and needs HTTPS |
 | `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
@@ -143,6 +147,73 @@ What the server does on its own:
 
 The tests that keep it so are in [tests/IdP.Tests/Security](../../tests/IdP.Tests/Security).
 
+### The protocol of a client
+
+A new client in the administration console starts with a question: what does the application speak? The answer cannot
+change later, and the form has only what that protocol needs.
+
+| Protocol | `protocolType` | For |
+|---|---|---|
+| OpenID Connect | `oidc` | Applications that sign users in. They can call APIs too. The clients created before are of this type |
+| OAuth 2.0 / 2.1 | `oauth` | Applications that only need access to APIs. They cannot ask for `openid`, so they get no identity token |
+| SAML 2.0 | `saml2p` | Applications that sign users in and do not know OpenID Connect |
+
+**Require OAuth 2.1** refuses in a client what OAuth 2.1 removed: the implicit and password grants, tokens in the address of
+the browser, requests without PKCE, and reusable refresh tokens of public clients. It is on in the new clients of OAuth.
+
+### SAML applications
+
+Company products often sign users in with SAML 2.0 only. To add one, create a client of the type **SAML 2.0**:
+
+1. **Import metadata** in the tab *Application*, with the file that the application gives. Without one, write its entity
+   ID and the address that receives the assertions (ACS).
+2. Choose in *User & attributes* how the application knows the user, and the names of the attributes it expects.
+3. Give the application the metadata of this server, at `<issuer>/saml/metadata`. The tab *This server* has the values one by
+   one, for the applications that ask for them.
+
+| Setting | Meaning |
+|---|---|
+| Identifier (NameID) | *Persistent*, the default, is a code that is different in every application. *E-mail* and *User name* say who the user is, and *Transient* changes in each session |
+| Require signed requests | Refuses the requests that the application did not sign |
+| Encrypt the assertions | With the certificate of the application, so the browser of the user cannot read them |
+| Allow a sign-in that starts here | Users open `<issuer>/saml/start/<client id>`. Off by default: the application cannot know who started that sign-in |
+| Logout URL | Where the application closes its session in the single logout |
+
+- **An e-mail address is sent only when it is verified**, as the identifier and as an attribute. Otherwise, anybody could
+  register with the address of somebody else and be that person in the application.
+- **The assertions go only to the registered addresses**, whatever the request says.
+- **A second factor** is asked for when the application requests the context `https://refeds.org/profile/mfa` or
+  `http://schemas.microsoft.com/claims/multipleauthn`.
+- **Single logout** goes through the applications with the browser, one after another, when the user signs out here or in
+  one of them. If one does not answer, the user is already signed out here, but the applications after it stay open.
+  Ending a session in the administration console does not tell them either. A logout that the application did not sign
+  asks the user first.
+
+**The certificate** that signs the assertions is not one of the [signing keys](#signing-keys), and it does not change on
+its own, because every application has a copy. The server creates it, valid for three years, and the console warns 60 days
+before it ends. To change it, in *SAML*: create the next one, wait until the applications have read the metadata again,
+activate it, and delete the old one. An application that does not read metadata needs the new certificate by hand.
+
+In the administration API, a client of SAML has its settings in `saml`. `POST /api/admin/saml/read-metadata` turns the
+metadata of an application into them:
+
+```http
+POST /api/admin/clients HTTP/1.1
+Content-Type: application/json
+
+{
+  "clientId": "wiki",
+  "clientName": "Wiki",
+  "protocolType": "saml2p",
+  "saml": {
+    "entityId": "https://wiki.example.com/saml",
+    "consumerServices": [{ "url": "https://wiki.example.com/saml/acs", "index": 0 }],
+    "userId": "email",
+    "attributes": [{ "claim": "email", "name": "mail" }, { "claim": "groups", "name": "groups" }]
+  }
+}
+```
+
 ### LDAP directories
 
 The users of Active Directory, OpenLDAP and other LDAP servers can sign in with the password they have there. Add the
@@ -208,7 +279,8 @@ needs permission to do it. There is no tool to move the data from one database t
 ### Seeding clients
 
 `IdP:Seed` takes the server's models, so a client can come with the deployment. Documents that already exist are not
-touched: once the server runs, the administration console is the source of truth.
+touched: once the server runs, the administration console is the source of truth. Clients of SAML cannot be seeded: create
+them in the console or with the administration API.
 
 ```json
 {
@@ -409,12 +481,13 @@ build installs the frontend's packages and builds it when its sources change; wh
 | [Directories/](Directories) | The sign-in and the synchronization of the users of the LDAP directories, with [MinApiLib.Ldap](../../src/MinApiLib.Ldap/README.md) |
 | [Ldap/](Ldap) | The users and groups in the LDAP server of [MinApiLib.Ldap.Server](../../src/MinApiLib.Ldap.Server/README.md), its accounts and its certificate |
 | [Auditing/](Auditing) | The audit events of the identity provider, and the event sink that writes them and the server's events to the database |
+| [Saml/](Saml) | The sign-in, the logout and the certificates of the SAML applications, with the messages of [MinApiLib.Saml](../../src/MinApiLib.Saml/README.md) |
 | [Scim/](Scim) | The SCIM providers of [MinApiLib.Scim](../../src/MinApiLib.Scim/README.md): the users and groups as SCIM resources, and the SCIM token authenticator |
 | [Infrastructure/](Infrastructure) | The page renderer, the API authentication filter (cookie + antiforgery header, or local API bearer token), e-mail |
 | [Features/](Features) | The endpoints, one folder each (below), and the few types several of them share |
-| `Features/<Area>/` | The pages of the sign-in flow: [SignIn](Features/SignIn) (login, second factor, passkeys, external providers, logout), [Registration](Features/Registration) (with e-mail verification), [PasswordReset](Features/PasswordReset), [Authorization](Features/Authorization) (consent, device verification) and [Site](Features/Site) (home, error, and the shells of the two consoles) |
+| `Features/<Area>/` | The pages of the sign-in flow: [SignIn](Features/SignIn) (login, second factor, passkeys, external providers, logout), [Registration](Features/Registration) (with e-mail verification), [PasswordReset](Features/PasswordReset), [Saml](Features/Saml) (the endpoints that the applications of SAML use), [Authorization](Features/Authorization) (consent, device verification) and [Site](Features/Site) (home, error, and the shells of the two consoles) |
 | [Features/Account/](Features/Account) | The JSON API of the account console (`/api/account`) |
-| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [Directories](Features/Directories), [LdapAccounts](Features/LdapAccounts), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
+| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [Directories](Features/Directories), [LdapAccounts](Features/LdapAccounts), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [SamlCertificates](Features/SamlCertificates), [Dashboard](Features/Dashboard) |
 | [ClientApp/](ClientApp) | The React frontend: `src/flow` (the sign-in pages), `src/account` (the account console), `src/admin` (the administration console), `src/components/ui.tsx` (the UI kit), `src/api.ts` (the JSON client) |
 
 Every endpoint, page or JSON API, is a vertical slice over [MinApiLib](https://github.com/fernandoescolar/MinApiLib):
@@ -448,5 +521,7 @@ every push to `main` (`latest`, `sha-<commit>`) and on every `X.Y.Z` tag (`X.Y.Z
   second factor changes.
 - The limit of requests by address is of each instance.
 - One realm per deployment: one issuer, one set of users and clients. Run one container per tenant.
-- External providers speak OpenID Connect. SAML and plain OAuth 2.0 providers are not supported.
+- External providers speak OpenID Connect. SAML and plain OAuth 2.0 providers are not supported: SAML is only for
+  applications.
+- SAML has no artifact binding, SOAP or SAML 1.1.
 - The external providers of another instance are picked up within a minute, when the manager re-reads the database.

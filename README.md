@@ -25,13 +25,14 @@ not affiliated with, nor endorsed by, the authors of IdentityServer4 or Duende S
 | `MinApiLib.Oidc.JwtBearer` | DPoP for ASP.NET Core JWT bearer authentication: `AddJwtBearer().AddDPoP()` validates the proofs of DPoP-bound tokens, rejects them as bearer tokens, issues nonces and announces both schemes. See [its README](src/MinApiLib.Oidc.JwtBearer/README.md) |
 | `MinApiLib.Ldap` | A managed LDAPv3 client without native libraries: bind, paged search, StartTLS, LDAPS, filters and distinguished names. See [its README](src/MinApiLib.Ldap/README.md) |
 | `MinApiLib.Ldap.Server` | A read-only LDAPv3 server over your own users and groups: bind, searches with filters and pages, StartTLS and LDAPS. See [its README](src/MinApiLib.Ldap.Server/README.md) |
+| `MinApiLib.Saml` | The SAML 2.0 messages of an identity provider, without endpoints: requests, signed and encrypted assertions, single logout and metadata, checked against the known attacks. See [its README](src/MinApiLib.Saml/README.md) |
 | `MinApiLib.Scim` | SCIM 2.0 (RFC 7643, RFC 7644) server endpoints over your own user and group store: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, and discovery. See [its README](src/MinApiLib.Scim/README.md) |
 | `MinApiLib.Scim.EntityFramework` | Translates SCIM filters and sorts into LINQ over your own entities. See [its README](src/MinApiLib.Scim.EntityFramework/README.md) |
 | `MinApiLib.Scim.MongoDB` | Translates SCIM filters and sorts into MongoDB queries over your own documents. See [its README](src/MinApiLib.Scim.MongoDB/README.md) |
 
 They depend on each other like this: `Server.MongoDB` → `Server` → `DPoP`, `Redis` → `Server`, `Identity` → `Server`,
 `Authentication` → `Http` → `DPoP`, `JwtBearer` → `DPoP`, and `Scim.MongoDB` → `Scim`. `Identity.MongoDB` depends on
-none of them, and the SCIM packages do not depend on the OpenID Connect ones.
+none of them, and the SCIM, LDAP and SAML packages do not depend on the OpenID Connect ones.
 
 ## Getting started
 
@@ -68,6 +69,8 @@ maps to IdentityServer's.
 | Token exchange (RFC 8693) | `urn:ietf:params:oauth:grant-type:token-exchange` grant with `act` and `may_act`; `GrantTypes.TokenExchange`, `OidcServerOptions.TokenExchange`. See [docs/topics/token_exchange.md](docs/topics/token_exchange.md) |
 | JWT bearer grant (RFC 7523) | `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of trusted issuers; `AddInMemoryTrustedIssuers()`, `GrantTypes.JwtBearer`, off by default. See [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md) |
 | `client_secret_jwt` client authentication | `AddClientSecretJwtAuthentication()` with secrets of type `SymmetricKey`. See [docs/topics/client_authentication.md](docs/topics/client_authentication.md) |
+| Clients of OAuth only, and OAuth 2.1 | `Client.ProtocolType = "oauth"` for a client without OpenID Connect; `Client.RequireOAuth21` refuses what OAuth 2.1 removed. See [docs/topics/clients.md](docs/topics/clients.md) |
+| Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server`. See [docs/endpoints/discovery.md](docs/endpoints/discovery.md) |
 | Automatic signing key rotation | `OidcServerOptions.KeyManagement.Enabled`, off by default. See [docs/topics/crypto.md](docs/topics/crypto.md) |
 | Post-quantum signatures (ML-DSA, RFC 9964) | `OidcServerOptions.KeyManagement.SigningAlgorithms` or a key of your own, off by default. Needs OpenSSL 3.5 on Linux and longer headers: see [Post-quantum signatures](#post-quantum-signatures) |
 | Issuer in authorization responses (RFC 9207) | `EmitIssuerIdentificationResponseParameter`, on by default |
@@ -106,7 +109,7 @@ It covers signatures, not encryption: the key exchange of TLS is up to the syste
 
 [apps/IdP](apps/IdP/README.md) is a complete identity provider built on these packages, in the style of Keycloak: the
 server on MongoDB, PostgreSQL or a SQLite file, users with passwords, authenticator apps and passkeys, sign-in through external OpenID
-Connect providers, self-registration and e-mail flows, an account console, an administration console, a JSON
+Connect providers, applications of OpenID Connect, OAuth 2.0 and SAML 2.0, self-registration and e-mail flows, an account console, an administration console, a JSON
 administration API and a SCIM 2.0 API for provisioning, all with React + TypeScript pages. `dotnet run apphost.cs` in `apps/` starts it with Aspire on
 the database you choose. It is published as a Docker image, `ghcr.io/fernandoescolar/minapilib-oidc-idp`, configured
 through environment variables.

@@ -3,7 +3,10 @@
 
 namespace IdP.Features.CreateClient;
 
-/// <summary>Creates a client from the full model of the server. Its first secret is generated, and shown once.</summary>
+/// <summary>
+/// Creates a client from the full model of the server. Its first secret is generated, and shown once. A client of SAML has no
+/// secret: it has its settings in <c>saml</c>.
+/// </summary>
 public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
@@ -29,6 +32,16 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients")
             return ApiErrors.Validation("A client with that id already exists.", "clientId");
         }
 
+        if (!ClientProtocols.IsKnown(client.ProtocolType))
+        {
+            return ApiErrors.Validation("The protocol of a client is oidc, oauth or saml2p.", "protocolType");
+        }
+
+        if (ClientProtocols.IsSaml(client))
+        {
+            return await CreateSamlAsync(request, client, cancellationToken);
+        }
+
         // The initial secret is stored hashed; the caller keeps the clear value.
         string? secret = null;
         if (client.RequireClientSecret && !client.AllowedGrantTypes.All(g => g == GrantType.Implicit))
@@ -49,6 +62,28 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/clients")
         var node = AdminJson.With(client, client.ClientSecrets);
         node["clientSecret"] = secret;
         return Results.CreatedAtRoute("GetClient", new { clientId = client.ClientId }, node);
+    }
+
+    private static async Task<IResult> CreateSamlAsync(Request request, Client body, CancellationToken cancellationToken)
+    {
+        var client = SamlSettings.ClientOf(body);
+        var (application, error, field) = SamlSettings.Read(request.Body, client.ClientId);
+        if (application == null)
+        {
+            return ApiErrors.Validation(error!, field);
+        }
+
+        if (await SamlSettings.CheckEntityIdAsync(application, request.Db, cancellationToken) is { } taken)
+        {
+            return ApiErrors.Validation(taken, "saml.entityId");
+        }
+
+        // What is left of a client that could not be created, if anything, goes: the client with that id does not exist.
+        await request.Db.SamlApplications.DeleteAsync(a => a.ClientId == client.ClientId, cancellationToken);
+        await request.Db.SamlApplications.InsertAsync(application, cancellationToken);
+        await request.Db.Clients.SaveAsync(client, cancellationToken);
+        await Audit.RaiseAsync(request.Events, request.HttpContext, "Client created", client.ClientId, clientId: client.ClientId);
+        return Results.CreatedAtRoute("GetClient", new { clientId = client.ClientId }, await ClientProtocols.ToJsonAsync(client, request.Db, cancellationToken));
     }
 
     private static (Client? Client, string? Error) Parse(JsonElement body)

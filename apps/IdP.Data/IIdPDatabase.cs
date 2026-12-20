@@ -24,6 +24,10 @@ public interface IIdPDatabase
 
     IRepository<LdapAccountDocument> LdapAccounts { get; }
 
+    IRepository<SamlApplicationDocument> SamlApplications { get; }
+
+    IRepository<SamlCertificateDocument> SamlCertificates { get; }
+
     IRepository<SetupCodeDocument> SetupCodes { get; }
 
     IEventRepository Events { get; }

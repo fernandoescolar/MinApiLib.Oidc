@@ -53,6 +53,13 @@ so every change is listed under *Unreleased*.
   and APIs that choose it in the administration console, which now lists the algorithms instead of asking to write them.
   Clients register ML-DSA keys and certificates, and trusted issuers ML-DSA key sets. RS256 is still the default. See
   [Post-quantum signatures](apps/IdP/README.md#post-quantum-signatures).
+- **SAML 2.0 in `apps/IdP`.** Applications that do not know OpenID Connect sign users in with SAML, built on the new
+  package `MinApiLib.Saml`: signed and encrypted assertions, attributes to choose, single logout, and metadata to give and to
+  import. Its certificate is managed in the administration console. The tables and collections are created at startup. See
+  [SAML applications](apps/IdP/README.md#saml-applications).
+- **The protocol of each client in `apps/IdP`.** A new client is of OpenID Connect, OAuth 2.0/2.1 or SAML 2.0, and the form
+  has only what it needs. The clients created before are of OpenID Connect and do not change. `protocolType` cannot change
+  after a client is created, and the administration API refuses other values.
 - **Security review of `apps/IdP`.** The role of administrator is checked in the database on every request. SCIM tokens
   cannot manage administrators. A new password or disabling a user revokes its refresh and reference tokens. The codes of
   an authenticator work once and their failures count for the lockout. External sign-ins ask for the second factor and
@@ -69,6 +76,11 @@ so every change is listed under *Unreleased*.
 
 ### Protocol
 
+- **Clients of OAuth 2.0 only.** With `ProtocolType = "oauth"`, a client cannot have the scope `openid` and takes no part in
+  the logout. Before, the endpoints refused every protocol other than `oidc`.
+- **OAuth 2.1 client by client.** `Client.RequireOAuth21` refuses what OAuth 2.1 removed. Off by default.
+- **Authorization server metadata (RFC 8414).** `/.well-known/oauth-authorization-server`, with the switch of the discovery
+  endpoint.
 - **Rotating and revoking automatic signing keys.** `ISigningKeyManager` has `RotateAsync`, `RevokeAsync` and
   `GetManagedKeysAsync`, and `SerializedKey` has `Retired`, which your own `ISigningKeyStore` must keep. The Entity
   Framework tables have a new column, `SigningKeys.Retired`, which needs a migration. See
@@ -112,6 +124,8 @@ so every change is listed under *Unreleased*.
 - **`MinApiLib.Oidc.Server.EntityFramework`, `MinApiLib.Oidc.Identity.EntityFramework` and
   `MinApiLib.Scim.EntityFramework`.** The stores of the server and of ASP.NET Core Identity, and the SCIM filters, on
   Entity Framework Core, in a context of the host. Tested on SQLite and PostgreSQL.
+- **`MinApiLib.Saml`.** The SAML 2.0 messages of an identity provider: requests, signed and encrypted assertions, single
+  logout and metadata. It has no endpoints.
 - **`MinApiLib.Ldap`.** A managed LDAPv3 client without native libraries: simple bind, paged search, StartTLS and LDAPS,
   with filters and distinguished names. See [its README](src/MinApiLib.Ldap/README.md).
 - **`MinApiLib.Ldap.Server`.** A read-only LDAPv3 server for .NET hosts. The host implements `ILdapContainer` and

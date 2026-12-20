@@ -24,6 +24,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/admin/clients
             return Results.NotFound();
         }
 
+        await request.Db.SamlApplications.DeleteAsync(a => a.ClientId == clientId, cancellationToken);
         await request.Grants.RemoveAllAsync(new PersistedGrantFilter { ClientId = clientId });
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Client deleted", clientId, clientId: clientId);
         return Results.NoContent();

@@ -20,6 +20,25 @@ data sources like configuration files or databases. This page uses the in-memory
 instead (see [Startup](startup.md#refstartup)). `Client` lives in `MinApiLib.Oidc.Server.Core.Models`; see the
 [client reference](../reference/client.md) for all its settings.
 
+## Clients of OAuth only, and OAuth 2.1
+
+A client is of OpenID Connect and OAuth 2.0 by default. One that only needs access to APIs can be of OAuth only: it cannot
+have the scope `openid`, so it never gets an identity token. `RequireOAuth21` also refuses what OAuth 2.1 removed, such
+as the implicit and password grants:
+
+```csharp
+new Client
+{
+    ClientId = "reports",
+    ProtocolType = OidcServerConstants.ProtocolTypes.OAuth,
+    RequireOAuth21 = true,
+    ClientSecrets = { new Secret("secret".Sha256()) },
+    AllowedGrantTypes = GrantTypes.Code,
+    RedirectUris = { "https://reports.example.com/callback" },
+    AllowedScopes = { "api1" }
+}
+```
+
 ## Defining a client for server to server communication
 
 In this scenario no interactive user is present - a service (aka client) wants to communicate with an API (aka scope):

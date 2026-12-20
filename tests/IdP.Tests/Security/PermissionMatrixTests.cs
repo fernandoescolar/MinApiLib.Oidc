@@ -18,7 +18,11 @@ public sealed partial class PermissionMatrixTests(IdPFixture fixture)
         "GetRegisterPage", "PostRegisterForm", "GetVerifyEmailPage",
         "GetForgotPasswordPage", "PostForgotPasswordForm", "GetResetPasswordPage", "PostResetPasswordForm",
         "GetSetupPage", "PostSetupForm", "GetConsentPage", "PostConsentForm", "GetDevicePage", "PostDeviceCodeForm", "PostDeviceConsentForm",
-        "GetHomePage", "GetErrorPage", "GetAccountConsole", "GetAdminConsole"
+        "GetHomePage", "GetErrorPage", "GetAccountConsole", "GetAdminConsole",
+
+        // SAML: the messages of the applications, which say who sends them, and the way of the browser between them.
+        "GetSamlMetadata", "GetSamlSignIn", "PostSamlSignIn", "GetSamlSignInCallback", "GetSamlStart",
+        "GetSamlLogout", "PostSamlLogout", "GetSamlLogoutSession", "GetSamlLogoutNext", "GetSamlLogoutReturn"
     ];
 
     [GeneratedRegex(@"\{[^}]+\}")]

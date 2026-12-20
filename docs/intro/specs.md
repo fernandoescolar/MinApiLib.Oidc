@@ -53,6 +53,10 @@ IdentityServer4 4.1.2 did not implement these. See [CHANGELOG.md](../../CHANGELO
 * JSON Web Token (JWT) Profile for OAuth 2.0 Authorization Grants ([RFC 7523](https://www.rfc-editor.org/rfc/rfc7523)):
   the `urn:ietf:params:oauth:grant-type:jwt-bearer` grant, off by default. See
   [JWT Bearer Grant](../topics/jwt_bearer_grant.md)
+* OAuth 2.0 Authorization Server Metadata ([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414)):
+  `/.well-known/oauth-authorization-server`. See [Discovery Endpoint](../endpoints/discovery.md)
+* The OAuth 2.1 Authorization Framework ([draft](https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/)), client by
+  client with `Client.RequireOAuth21`. See [Client](../reference/client.md)
 * Resource Indicators for OAuth 2.0 ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)): the `resource` parameter
   at the authorize and token endpoints narrows the access token's audience; `ApiResource.RequireResourceIndicator`.
 * OAuth 2.0 Authorization Server Issuer Identification ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)): `iss`

@@ -11,5 +11,5 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Logout)
             .WithTags("SignIn");
 
     protected override Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
-        => Logout.SignOutAsync(request.HttpContext, request.LogoutId, request.Interaction, request.Events, request.Pages);
+        => Logout.SignOutAsync(request.HttpContext, request.LogoutId, request.Interaction, request.Events, request.Pages, request.Saml);
 }

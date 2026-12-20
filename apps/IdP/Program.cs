@@ -207,6 +207,16 @@ if (settings.Ldap.Enabled)
         .AddAuthenticator<LdapAccountAuthenticator>();
 }
 
+// SAML 2.0, for the applications that do not know OpenID Connect.
+builder.Services.AddSingleton<SamlState>();
+builder.Services.AddSingleton<SamlCertificates>();
+builder.Services.AddScoped<SamlAddresses>();
+builder.Services.AddScoped<SamlApplications>();
+builder.Services.AddScoped<SamlUsers>();
+builder.Services.AddScoped<SamlSignIn>();
+builder.Services.AddScoped<SamlLogout>();
+builder.Services.AddTransient<IReturnUrlParser, SamlReturnUrlParser>();
+
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 if (settings.ForwardedHeaders)

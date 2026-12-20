@@ -40,7 +40,18 @@ export interface Dashboard {
   };
   signInsByDay: { date: string; signIns: number; failures: number }[];
   recentEvents: EventModel[];
+  /** When the certificate of SAML ends, if it is soon and there are applications that use it. */
+  samlCertificateEnds: string | null;
 }
+
+/** What a client speaks. It is chosen once, when the client is created. */
+export type Protocol = 'oidc' | 'oauth' | 'saml2p';
+
+export const protocols: { value: Protocol; label: string; hint: string }[] = [
+  { value: 'oidc', label: 'OpenID Connect', hint: 'The application signs users in, and can call APIs too. The best choice for a new application.' },
+  { value: 'oauth', label: 'OAuth 2.0 / 2.1', hint: 'The application only needs access to APIs. It gets no identity token and no data of the user.' },
+  { value: 'saml2p', label: 'SAML 2.0', hint: 'The application signs users in and does not know OpenID Connect: usually a company product that asks for metadata.' },
+];
 
 export type GrantType = 'authorization_code' | 'client_credentials' | 'hybrid' | 'implicit' | 'password' | 'urn:ietf:params:oauth:grant-type:device_code' | 'urn:ietf:params:oauth:grant-type:token-exchange' | 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
@@ -78,13 +89,81 @@ export interface ClientSummary {
   requireDPoP: boolean;
   secrets: number;
   logoUri: string | null;
+  protocolType: Protocol;
+}
+
+export interface SamlAttribute {
+  claim: string;
+  name: string;
+  nameFormat: string | null;
+}
+
+/** What the server knows of an application of SAML. */
+export interface SamlModel {
+  entityId: string;
+  consumerServices: { url: string; index: number }[];
+  logoutUrl: string | null;
+  logoutResponseUrl: string | null;
+  logoutBinding: 'redirect' | 'post';
+  signingCertificates: string[];
+  requireSignedRequests: boolean;
+  encryptionCertificate: string | null;
+  encryptAssertions: boolean;
+  encryptionAlgorithm: 'aes256Gcm' | 'aes256Cbc';
+  signResponse: boolean;
+  userId: 'persistent' | 'email' | 'userName' | 'transient';
+  attributes: SamlAttribute[];
+  allowIdPInitiated: boolean;
+  defaultRelayState: string | null;
+  assertionLifetime: number;
+}
+
+export function newSaml(): SamlModel {
+  return {
+    entityId: '',
+    consumerServices: [],
+    logoutUrl: null,
+    logoutResponseUrl: null,
+    logoutBinding: 'redirect',
+    signingCertificates: [],
+    requireSignedRequests: false,
+    encryptionCertificate: null,
+    encryptAssertions: false,
+    encryptionAlgorithm: 'aes256Gcm',
+    signResponse: false,
+    userId: 'persistent',
+    attributes: ['email', 'given_name', 'family_name'].map(claim => ({ claim, name: claim, nameFormat: null })),
+    allowIdPInitiated: false,
+    defaultRelayState: null,
+    assertionLifetime: 300,
+  };
+}
+
+/** The certificates and addresses of this server for SAML. */
+export interface SamlServerModel {
+  entityId: string;
+  signInUrl: string;
+  logoutUrl: string;
+  startUrl: string;
+  certificates: {
+    id: string;
+    thumbprint: string;
+    createdAt: string;
+    expiresAt: string;
+    activatedAt: string | null;
+    active: boolean;
+    next: boolean;
+    endsSoon: boolean;
+    pem: string;
+  }[];
 }
 
 /** The server's Client model. PUT takes it whole, so every field travels back. */
 export interface ClientModel {
   enabled: boolean;
   clientId: string;
-  protocolType: string;
+  protocolType: Protocol;
+  requireOAuth21: boolean;
   requireClientSecret: boolean;
   clientName: string | null;
   description: string | null;
@@ -134,17 +213,21 @@ export interface ClientModel {
   deviceCodeLifetime: number;
   allowedCorsOrigins: string[];
   properties: Record<string, string>;
+  /** Only in the clients of SAML. */
+  saml?: SamlModel;
 }
 
 export type ClientDetail = ClientModel & { secrets: SecretModel[] };
-export type CreatedClient = ClientDetail & { clientSecret: string | null };
+export type CreatedClient = ClientDetail & { clientSecret?: string | null };
 
 /** The server defaults, for a new client. */
-export function newClient(): ClientModel {
+export function newClient(protocolType: Protocol): ClientModel {
   return {
     enabled: true,
     clientId: '',
-    protocolType: 'oidc',
+    protocolType,
+    // A new client of OAuth has no reason to use what OAuth 2.1 removed.
+    requireOAuth21: protocolType === 'oauth',
     requireClientSecret: true,
     clientName: null,
     description: null,
@@ -169,7 +252,7 @@ export function newClient(): ClientModel {
     backChannelLogoutUri: null,
     backChannelLogoutSessionRequired: true,
     allowOfflineAccess: false,
-    allowedScopes: ['openid', 'profile'],
+    allowedScopes: protocolType === 'oidc' ? ['openid', 'profile'] : [],
     alwaysIncludeUserClaimsInIdToken: false,
     identityTokenLifetime: 300,
     allowedIdentityTokenSigningAlgorithms: [],
@@ -194,6 +277,7 @@ export function newClient(): ClientModel {
     deviceCodeLifetime: 300,
     allowedCorsOrigins: [],
     properties: {},
+    ...(protocolType === 'saml2p' ? { saml: newSaml() } : {}),
   };
 }
 

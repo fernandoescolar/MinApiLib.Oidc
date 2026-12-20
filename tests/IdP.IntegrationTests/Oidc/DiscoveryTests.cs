@@ -44,6 +44,19 @@ public sealed class DiscoveryTests(InstallationsFixture installations)
     }
 
     [Theory, EveryDatabase]
+    public async Task The_document_of_oauth_says_nothing_of_openid_connect(Database database)
+    {
+        var idp = await installations.GetAsync(database);
+
+        var document = (await idp.GetAsync("/.well-known/oauth-authorization-server")).Succeeded().Body;
+
+        Assert.Equal(idp.Address.ToString().TrimEnd('/'), document.GetProperty("issuer").GetString());
+        Contains(document, "scopes_supported", "offline_access", SeededClient.Scope);
+        Assert.DoesNotContain("openid", document.GetProperty("scopes_supported").EnumerateArray().Select(v => v.GetString()));
+        Assert.False(document.TryGetProperty("userinfo_endpoint", out _));
+    }
+
+    [Theory, EveryDatabase]
     public async Task The_key_set_has_only_public_keys(Database database)
     {
         var idp = await installations.GetAsync(database);

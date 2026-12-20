@@ -6,4 +6,5 @@ namespace IdP.Features.GetDashboard;
 public readonly record struct Request(
     [FromServices] IIdPDatabase Db,
     [FromServices] IIssuerNameService Issuer,
+    [FromServices] SamlCertificates SamlCertificates,
     [FromServices] IOptions<IdPOptions> Options);

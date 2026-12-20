@@ -8,4 +8,5 @@ public readonly record struct Request(
     [FromForm] string? LogoutId,
     [FromServices] IOidcServerInteractionService Interaction,
     [FromServices] IEventService Events,
+    [FromServices] SamlLogout Saml,
     [FromServices] FlowPageRenderer Pages);

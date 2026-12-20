@@ -23,7 +23,7 @@ export function grantTypeProblems(types: string[]): string[] {
   return problems;
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
       <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">{title}</h3>
@@ -35,41 +35,67 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const text = (value: string) => (value.trim() === '' ? null : value);
 
 export function GeneralTab({ client, patch, isNew }: TabProps) {
+  const isSaml = client.protocolType === 'saml2p';
   return (
     <div className="space-y-6">
       <Toggle label="Enabled" hint="A disabled client is refused at every endpoint." checked={client.enabled} onChange={enabled => patch({ enabled })} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="clientId" label="Client id" value={client.clientId} onChange={e => patch({ clientId: e.target.value })} required readOnly={!isNew} hint={isNew ? 'Unique; sent by the application in every request.' : 'The id cannot change.'} spellCheck={false} autoFocus={isNew} />
-        <Field id="clientName" label="Display name" value={client.clientName ?? ''} onChange={e => patch({ clientName: text(e.target.value) })} hint="Shown on the consent page." />
+        <Field id="clientId" label="Client id" value={client.clientId} onChange={e => patch({ clientId: e.target.value })} required readOnly={!isNew} hint={!isNew ? 'The id cannot change.' : isSaml ? 'Unique; only this server uses it.' : 'Unique; sent by the application in every request.'} spellCheck={false} autoFocus={isNew} />
+        <Field id="clientName" label="Display name" value={client.clientName ?? ''} onChange={e => patch({ clientName: text(e.target.value) })} hint={isSaml ? 'Shown on the login page.' : 'Shown on the consent page.'} />
       </div>
       <TextArea id="description" label="Description" value={client.description ?? ''} onChange={e => patch({ description: text(e.target.value) })} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id="clientUri" label="Client URI" type="url" value={client.clientUri ?? ''} onChange={e => patch({ clientUri: text(e.target.value) })} hint="Linked from the consent page." />
+        <Field id="clientUri" label="Client URI" type="url" value={client.clientUri ?? ''} onChange={e => patch({ clientUri: text(e.target.value) })} hint={isSaml ? undefined : 'Linked from the consent page.'} />
         <Field id="logoUri" label="Logo URI" type="url" value={client.logoUri ?? ''} onChange={e => patch({ logoUri: text(e.target.value) })} />
       </div>
-      <Section title="Consent">
+      {!isSaml && <Section title="Consent">
         <Toggle label="Require consent" hint="Ask the user before releasing claims and scopes." checked={client.requireConsent} onChange={requireConsent => patch({ requireConsent })} />
         <Toggle label="Allow remembering consent" checked={client.allowRememberConsent} onChange={allowRememberConsent => patch({ allowRememberConsent })} disabled={!client.requireConsent} />
         <NullableNumber id="consentLifetime" label="Consent lifetime (seconds)" value={client.consentLifetime} onChange={consentLifetime => patch({ consentLifetime })} hint="Empty: the remembered consent never expires." />
-      </Section>
+      </Section>}
       <Section title="Sign-in">
         <Toggle label="Enable local login" hint="Users can sign in with their password or passkey; off restricts them to external providers." checked={client.enableLocalLogin} onChange={enableLocalLogin => patch({ enableLocalLogin })} />
         <NullableNumber id="userSsoLifetime" label="Maximum session age (seconds)" value={client.userSsoLifetime} onChange={userSsoLifetime => patch({ userSsoLifetime })} hint="Users signed in longer than this must authenticate again for this client. Empty: no limit." />
+        {isSaml && <ProviderRestrictions client={client} patch={patch} />}
       </Section>
     </div>
   );
 }
+
+/** The external providers offered to the users of the client. */
+function ProviderRestrictions({ client, patch }: Omit<TabProps, 'isNew'>) {
+  const { api } = useAdmin();
+  const providers = useLoad(() => api.get<IdentityProviderModel[]>('/api/admin/identity-providers'), [api]);
+  return (
+    <>
+      <Muted>When some external providers are checked, only those are offered to users of this client.</Muted>
+      <Loader state={providers}>
+        {items => <CheckboxList id="idp" options={items.map(p => ({ value: p.alias, label: p.displayName, hint: p.alias }))} selected={client.identityProviderRestrictions} onChange={identityProviderRestrictions => patch({ identityProviderRestrictions })} empty="No external identity providers configured." />}
+      </Loader>
+    </>
+  );
+}
+
+// What OAuth 2.1 removed, and what makes no sense without OpenID Connect.
+const removedIn21 = ['implicit', 'password'];
 
 export function FlowsTab({ client, patch }: TabProps) {
   const problems = grantTypeProblems(client.allowedGrantTypes);
   const toggleGrant = (value: string, checked: boolean) =>
     patch({ allowedGrantTypes: checked ? [...client.allowedGrantTypes, value] : client.allowedGrantTypes.filter(g => g !== value) });
 
+  const offered = grantTypes.filter(g => client.allowedGrantTypes.includes(g.value)
+    || !(client.requireOAuth21 && removedIn21.includes(g.value)) && !(client.protocolType === 'oauth' && g.value === 'hybrid'));
+  const legacy = !client.requireOAuth21 || client.allowImplicitFlow || client.allowResourceOwnerPasswordFlow;
+
   return (
     <div className="space-y-6">
+      <Section title="Version">
+        <Toggle label="Require OAuth 2.1" hint="Refuses what OAuth 2.1 removed: the implicit and password grants, tokens in the address of the browser, requests without PKCE (S256), and reusable refresh tokens of public clients without DPoP." checked={client.requireOAuth21} onChange={requireOAuth21 => patch({ requireOAuth21 })} />
+      </Section>
       <Section title="Grant types">
         <div className="grid gap-3 sm:grid-cols-2">
-          {grantTypes.map(g => (
+          {offered.map(g => (
             <Checkbox key={g.value} id={`grant-${g.value}`} label={g.label} hint={g.hint} checked={client.allowedGrantTypes.includes(g.value)} onChange={e => toggleGrant(g.value, e.target.checked)} />
           ))}
         </div>
@@ -86,10 +112,10 @@ export function FlowsTab({ client, patch }: TabProps) {
         <Toggle label="Require pushed authorization requests" hint="PAR (RFC 9126): the request must be pushed first." checked={client.requirePushedAuthorization} onChange={requirePushedAuthorization => patch({ requirePushedAuthorization })} />
         <Toggle label="Allow access tokens via the browser" hint="Access tokens in the authorization response (implicit/hybrid)." checked={client.allowAccessTokensViaBrowser} onChange={allowAccessTokensViaBrowser => patch({ allowAccessTokensViaBrowser })} />
       </Section>
-      <Section title="Deprecated flows">
+      {legacy && <Section title="Deprecated flows">
         <Toggle label="Allow implicit flow" hint="Needed for the implicit grant type." checked={client.allowImplicitFlow} onChange={allowImplicitFlow => patch({ allowImplicitFlow })} />
         <Toggle label="Allow resource owner password flow" hint="Needed for the password grant type." checked={client.allowResourceOwnerPasswordFlow} onChange={allowResourceOwnerPasswordFlow => patch({ allowResourceOwnerPasswordFlow })} />
-      </Section>
+      </Section>}
       <Section title="Device flow">
         <Field id="userCodeType" label="User code type" value={client.userCodeType ?? ''} onChange={e => patch({ userCodeType: text(e.target.value) })} hint="Empty: the server default." />
         <Field id="deviceCodeLifetime" label="Device code lifetime (seconds)" type="number" min={1} value={client.deviceCodeLifetime} onChange={e => patch({ deviceCodeLifetime: Number(e.target.value) })} />
@@ -102,15 +128,15 @@ export function UrisTab({ client, patch }: TabProps) {
   return (
     <div className="space-y-6">
       <ListField id="redirectUris" label="Redirect URIs" value={client.redirectUris} onChange={redirectUris => patch({ redirectUris })} placeholder="https://app.example.com/signin-oidc" />
-      <ListField id="postLogoutRedirectUris" label="Post-logout redirect URIs" value={client.postLogoutRedirectUris} onChange={postLogoutRedirectUris => patch({ postLogoutRedirectUris })} />
+      {client.protocolType === 'oidc' && <ListField id="postLogoutRedirectUris" label="Post-logout redirect URIs" value={client.postLogoutRedirectUris} onChange={postLogoutRedirectUris => patch({ postLogoutRedirectUris })} />}
       <ListField id="allowedCorsOrigins" label="Allowed CORS origins" value={client.allowedCorsOrigins} onChange={allowedCorsOrigins => patch({ allowedCorsOrigins })} hint="Origins (scheme, host, port) that may call the token and userinfo endpoints from a browser. One per line." placeholder="https://app.example.com" />
       <ListField id="requestUris" label="Allowed request URIs" value={client.requestUris} onChange={requestUris => patch({ requestUris })} hint="For request_uri in JAR requests. One per line." />
-      <Section title="Logout">
+      {client.protocolType === 'oidc' && <Section title="Logout">
         <Field id="frontChannelLogoutUri" label="Front-channel logout URI" type="url" value={client.frontChannelLogoutUri ?? ''} onChange={e => patch({ frontChannelLogoutUri: text(e.target.value) })} />
         <Toggle label="Front-channel logout needs the session id" checked={client.frontChannelLogoutSessionRequired} onChange={frontChannelLogoutSessionRequired => patch({ frontChannelLogoutSessionRequired })} />
         <Field id="backChannelLogoutUri" label="Back-channel logout URI" type="url" value={client.backChannelLogoutUri ?? ''} onChange={e => patch({ backChannelLogoutUri: text(e.target.value) })} />
         <Toggle label="Back-channel logout needs the session id" checked={client.backChannelLogoutSessionRequired} onChange={backChannelLogoutSessionRequired => patch({ backChannelLogoutSessionRequired })} />
-      </Section>
+      </Section>}
     </div>
   );
 }
@@ -118,27 +144,26 @@ export function UrisTab({ client, patch }: TabProps) {
 export function ScopesTab({ client, patch }: TabProps) {
   const { api } = useAdmin();
   const scopes = useLoad(async () => {
-    const [identity, apiScopes, providers] = await Promise.all([
+    const [identity, apiScopes] = await Promise.all([
       api.get<ResourceModel[]>('/api/admin/identity-resources'),
       api.get<ResourceModel[]>('/api/admin/api-scopes'),
-      api.get<IdentityProviderModel[]>('/api/admin/identity-providers'),
     ]);
-    return { identity, apiScopes, providers };
+    return { identity, apiScopes };
   }, [api]);
 
   const option = (r: ResourceModel) => ({ value: r.name, label: <>{r.displayName ?? r.name} <Code>{r.name}</Code>{!r.enabled && <span className="ml-1 text-xs text-red-600">disabled</span>}</>, hint: r.description ?? undefined });
 
   return (
     <Loader state={scopes}>
-      {({ identity, apiScopes, providers }) => {
+      {({ identity, apiScopes }) => {
         // Scopes that exist on the client but not on the server stay listed so they are not lost silently.
         const known = new Set([...identity, ...apiScopes].map(r => r.name));
         const unknown = client.allowedScopes.filter(s => !known.has(s));
         return (
           <div className="space-y-6">
-            <Section title="Identity resources">
+            {client.protocolType === 'oidc' && <Section title="Identity resources">
               <CheckboxList id="idres" options={identity.map(option)} selected={client.allowedScopes} onChange={allowedScopes => patch({ allowedScopes })} empty="No identity resources defined." />
-            </Section>
+            </Section>}
             <Section title="API scopes">
               <CheckboxList id="apiscope" options={apiScopes.map(option)} selected={client.allowedScopes} onChange={allowedScopes => patch({ allowedScopes })} empty="No API scopes defined." />
             </Section>
@@ -152,8 +177,7 @@ export function ScopesTab({ client, patch }: TabProps) {
               <Toggle label="Allow offline access" hint="The client may request the offline_access scope and receive refresh tokens." checked={client.allowOfflineAccess} onChange={allowOfflineAccess => patch({ allowOfflineAccess })} />
             </Section>
             <Section title="Identity provider restrictions">
-              <Muted>When some are checked, only those external providers are offered to users of this client.</Muted>
-              <CheckboxList id="idp" options={providers.map(p => ({ value: p.alias, label: p.displayName, hint: p.alias }))} selected={client.identityProviderRestrictions} onChange={identityProviderRestrictions => patch({ identityProviderRestrictions })} empty="No external identity providers configured." />
+              <ProviderRestrictions client={client} patch={patch} />
             </Section>
           </div>
         );
@@ -173,18 +197,18 @@ export function TokensTab({ client, patch }: TabProps) {
             <option value="reference">Reference</option>
           </Select>
           <Field id="accessTokenLifetime" label="Access token lifetime (seconds)" type="number" min={1} value={client.accessTokenLifetime} onChange={number('accessTokenLifetime')} />
+          <Field id="authorizationCodeLifetime" label="Authorization code lifetime (seconds)" type="number" min={1} value={client.authorizationCodeLifetime} onChange={number('authorizationCodeLifetime')} />
         </div>
         <Toggle label="Include a JWT id (jti)" checked={client.includeJwtId} onChange={includeJwtId => patch({ includeJwtId })} />
       </Section>
-      <Section title="Identity tokens">
+      {client.protocolType === 'oidc' && <Section title="Identity tokens">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field id="identityTokenLifetime" label="Identity token lifetime (seconds)" type="number" min={1} value={client.identityTokenLifetime} onChange={number('identityTokenLifetime')} />
-          <Field id="authorizationCodeLifetime" label="Authorization code lifetime (seconds)" type="number" min={1} value={client.authorizationCodeLifetime} onChange={number('authorizationCodeLifetime')} />
           <Field id="authorizationNonceLifetime" label="Authorization nonce lifetime (seconds)" type="number" min={1} value={client.authorizationNonceLifetime} onChange={number('authorizationNonceLifetime')} />
         </div>
         <Toggle label="Always include user claims in the identity token" hint="Otherwise they come from the userinfo endpoint." checked={client.alwaysIncludeUserClaimsInIdToken} onChange={alwaysIncludeUserClaimsInIdToken => patch({ alwaysIncludeUserClaimsInIdToken })} />
         <AlgorithmsField id="allowedIdentityTokenSigningAlgorithms" of="signingAlgorithms" label="Allowed identity token signing algorithms" value={client.allowedIdentityTokenSigningAlgorithms} onChange={allowedIdentityTokenSigningAlgorithms => patch({ allowedIdentityTokenSigningAlgorithms })} hint="None: the default of the server." />
-      </Section>
+      </Section>}
       <Section title="Refresh tokens">
         <div className="grid gap-4 sm:grid-cols-2">
           <Select id="refreshTokenUsage" label="Usage" value={client.refreshTokenUsage} onChange={e => patch({ refreshTokenUsage: e.target.value as ClientModel['refreshTokenUsage'] })}>

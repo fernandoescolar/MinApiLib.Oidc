@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { Badge, Button, Card, Code, CopyButton, DescriptionList, PageHeader, Stat } from '../components/ui';
+import { Alert, Badge, Button, Card, Code, CopyButton, DescriptionList, PageHeader, Stat, formatDate } from '../components/ui';
 import { useAdmin, useLoad } from './hooks';
 import { EventsTable, Loader } from './shared';
 import type { Dashboard } from './types';
@@ -13,8 +13,16 @@ export function DashboardPage() {
     <>
       <PageHeader title="Dashboard" description="What the server is, and what happened lately." actions={<Button variant="secondary" size="sm" onClick={state.reload} loading={state.loading && state.data !== null}>Refresh</Button>} />
       <Loader state={state}>
-        {({ server, counts, signInsByDay, recentEvents }) => (
+        {({ server, counts, signInsByDay, recentEvents, samlCertificateEnds }) => (
           <div className="space-y-6">
+            {samlCertificateEnds && (
+              <Alert kind="warning">
+                <span className="flex flex-wrap items-center justify-between gap-3">
+                  The certificate that signs for the SAML applications ends on {formatDate(samlCertificateEnds)}.
+                  <Button variant="secondary" size="sm" onClick={() => navigate('/saml')}>Change it</Button>
+                </span>
+              </Alert>
+            )}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat label="Users" value={counts.users} hint={<>{counts.newUsersThisWeek} new this week · {counts.disabledUsers} disabled</>} />
               <Stat label="Clients" value={counts.clients} hint={<>{counts.disabledClients} disabled</>} />

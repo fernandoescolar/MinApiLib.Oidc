@@ -5,6 +5,10 @@
 The server lets the host add other protocols besides the built-in support for OpenID Connect and OAuth 2.0, e.g.
 WS-Federation or SAML.
 
+[apps/IdP](../../apps/IdP/README.md#saml-applications) is a complete example: it adds SAML 2.0 with the messages of
+[MinApiLib.Saml](../../src/MinApiLib.Saml/README.md) and the services of this page. Its clients have the `ProtocolType`
+`saml2p`, so the endpoints of OpenID Connect refuse them.
+
 You add those protocol endpoints as MinApiLib endpoint records in the host's assembly, mapped with
 `app.MapEndpoints()` (or as any other ASP.NET Core endpoint or middleware). They have access to the dependency
 injection container, so they can reuse the server's services, like the client definitions or the key material. A

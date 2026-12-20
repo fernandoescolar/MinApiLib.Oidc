@@ -6,7 +6,7 @@ namespace IdP.Tests.Architecture;
 /// <summary>
 /// <c>Features</c> holds the slices, one endpoint each, and the few types they share (in <c>IdP.Features</c> itself).
 /// The rest of the application is below them: <c>Data</c> (the documents) is used by everything and uses nothing;
-/// <c>Identity</c>, <c>Auditing</c>, <c>Scim</c> and <c>Infrastructure</c> do not use the features. <c>Program</c>
+/// <c>Identity</c>, <c>Auditing</c>, <c>Saml</c>, <c>Scim</c> and <c>Infrastructure</c> do not use the features. <c>Program</c>
 /// wires everything together.
 /// </summary>
 public class LayerDependencyTests
@@ -25,6 +25,7 @@ public class LayerDependencyTests
         { "IdP.Auditing", [Features, Startup] },
         { "IdP.Directories", [Features, Startup] },
         { "IdP.Ldap", [Features, Startup] },
+        { "IdP.Saml", [Features, Startup] },
         { "IdP.Scim", [Features, Startup] },
         { "IdP.Infrastructure", [Features, Startup] },
         { Features, [Startup] },

@@ -23,6 +23,10 @@ The other switches are `ShowEndpoints`, `ShowKeySet` (which also turns off the `
 `ShowResponseModes`, `ShowGrantTypes` and `ShowTokenEndpointAuthenticationMethods`. `ResponseCacheInterval` lets
 clients and proxies cache the document and the key set for that many seconds.
 
+A client of OAuth 2.0 that does not know OpenID Connect reads *https://baseaddress/.well-known/oauth-authorization-server*
+([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414)). It is the same document without what is only of OpenID Connect,
+and the same options apply to it.
+
 ## Extending discovery
 
 You can add custom entries to the discovery document, e.g.:

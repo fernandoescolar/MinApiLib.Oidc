@@ -3,7 +3,9 @@
 
 namespace IdP.Features.GetDashboard;
 
-public sealed record Response(ResponseServer Server, ResponseCounts Counts, IReadOnlyList<ResponseDay> SignInsByDay, IReadOnlyList<ResponseEvent> RecentEvents);
+/// <param name="SamlCertificateEnds">When the certificate of SAML ends, if it is soon and there are applications that use it.</param>
+public sealed record Response(ResponseServer Server, ResponseCounts Counts, IReadOnlyList<ResponseDay> SignInsByDay, IReadOnlyList<ResponseEvent> RecentEvents,
+    DateTime? SamlCertificateEnds);
 
 public sealed record ResponseServer(string Name, string Version, string Issuer, string Discovery, bool RegistrationEnabled, bool RequireEmailVerification,
     bool EmailConfigured, int EventsRetentionDays);

@@ -3,9 +3,11 @@ import { Badge, Button, Card, Code, Field, PageHeader, Pagination, Table } from 
 import { query, type Page } from '../api';
 import { pageNumber, useAdmin, useDebounced, useLoad, useQueryParams } from './hooks';
 import { Dash, Loader } from './shared';
-import { grantTypes, type ClientSummary } from './types';
+import { grantTypes, protocols, type ClientSummary } from './types';
 
 const grantTypeShort: Record<string, string> = Object.fromEntries(grantTypes.map(g => [g.value, g.label]));
+
+const protocolLabel: Record<string, string> = Object.fromEntries(protocols.map(p => [p.value, p.label]));
 
 export function ClientsPage() {
   const { api } = useAdmin();
@@ -42,7 +44,8 @@ export function ClientsPage() {
                     ),
                   },
                   { header: 'Description', className: 'max-w-xs', cell: c => c.description ? <span className="line-clamp-2">{c.description}</span> : <Dash /> },
-                  { header: 'Grant types', cell: c => <span className="flex flex-wrap gap-1">{c.allowedGrantTypes.map(g => <Badge key={g} tone="indigo">{grantTypeShort[g] ?? g}</Badge>)}</span> },
+                  { header: 'Protocol', cell: c => <span className="whitespace-nowrap">{protocolLabel[c.protocolType] ?? c.protocolType}</span> },
+                  { header: 'Grant types', cell: c => c.protocolType === 'saml2p' ? <Dash /> : <span className="flex flex-wrap gap-1">{c.allowedGrantTypes.map(g => <Badge key={g} tone="indigo">{grantTypeShort[g] ?? g}</Badge>)}</span> },
                   {
                     header: 'Flags',
                     cell: c => (
@@ -50,7 +53,7 @@ export function ClientsPage() {
                         {!c.enabled && <Badge tone="red">Disabled</Badge>}
                         {c.requireConsent && <Badge tone="sky">Consent</Badge>}
                         {c.requireDPoP && <Badge tone="amber">DPoP</Badge>}
-                        {c.secrets === 0 ? <Badge>Public</Badge> : <Badge>{c.secrets} secret{c.secrets === 1 ? '' : 's'}</Badge>}
+                        {c.protocolType !== 'saml2p' && (c.secrets === 0 ? <Badge>Public</Badge> : <Badge>{c.secrets} secret{c.secrets === 1 ? '' : 's'}</Badge>)}
                       </span>
                     ),
                   },

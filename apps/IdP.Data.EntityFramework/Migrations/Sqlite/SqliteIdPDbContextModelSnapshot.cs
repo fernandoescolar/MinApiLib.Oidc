@@ -15,7 +15,7 @@ partial class SqliteIdPDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220142713_RetiredSigningKeys";
+    public override string LastMigrationId => "20261220150527_SamlClients";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -478,6 +478,101 @@ partial class SqliteIdPDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Name");
 
                 b.ToTable("LdapAccounts");
+            });
+
+        modelBuilder.Entity("IdP.Data.SamlApplicationDocument", b =>
+            {
+                b.Property<string>("ClientId")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("AllowIdPInitiated")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("AssertionLifetime")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Attributes")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("ConsumerServices")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("DefaultRelayState")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("EncryptAssertions")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("EncryptionAlgorithm")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("EncryptionCertificate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("EntityId")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("LogoutBinding")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("LogoutResponseUrl")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("LogoutUrl")
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("RequireSignedRequests")
+                    .HasColumnType("INTEGER");
+
+                b.Property<bool>("SignResponse")
+                    .HasColumnType("INTEGER");
+
+                b.PrimitiveCollection<string>("SigningCertificates")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("ClientId");
+
+                b.HasIndex("EntityId")
+                    .IsUnique();
+
+                b.ToTable("SamlApplications");
+            });
+
+        modelBuilder.Entity("IdP.Data.SamlCertificateDocument", b =>
+            {
+                b.Property<string>("Id")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("ActivatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Pfx")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Thumbprint")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("SamlCertificates");
             });
 
         modelBuilder.Entity("IdP.Data.ScimTokenDocument", b =>

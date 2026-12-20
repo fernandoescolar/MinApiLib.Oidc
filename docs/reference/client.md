@@ -35,7 +35,14 @@ secrets. A client that fails the check is treated as unknown, and an `InvalidCli
 : Unique ID of the client.
 
 `ProtocolType`
-: The protocol of the client. Defaults to `oidc`, the only protocol the server implements.
+: The protocol of the client. `oidc`, the default, is OpenID Connect and OAuth 2.0. With `oauth`, the client is only of
+  OAuth: it cannot have the scope `openid`, so it gets no identity token, and it does not take part in the logout. The
+  server has no endpoints for other values, which the host can use for [its own protocols](../topics/add_protocols.md).
+
+`RequireOAuth21`
+: Refuses what OAuth 2.1 removed. Defaults to `false`. The client cannot use the implicit and password grants nor get
+  tokens through the browser, it must use PKCE with `S256`, and the refresh tokens of a public client must be one-use or
+  bound with DPoP. The configuration is checked when the client is loaded.
 
 `ClientSecrets`
 : List of client secrets (`Secret`, namespace `MinApiLib.Oidc.Server.Core.ClientAuthentication`): credentials to

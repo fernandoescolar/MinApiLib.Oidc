@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Alert, AntiforgeryField, Button, Card, Code, Field, FlowLayout, Link, Muted } from '../components/ui';
 import type { Antiforgery, Product } from '../spa';
 
@@ -7,12 +8,22 @@ interface LogoutModel {
   postLogoutRedirectUri: string | null;
   clientName: string | null;
   signOutIFrameUrl: string | null;
+  returnAutomatically: boolean;
   antiforgery: Antiforgery | null;
   product: Product;
 }
 
 /** Asks to confirm the sign-out, or shows that it happened and runs the front-channel logout iframe. */
 export function LogoutPage({ model }: { model: LogoutModel }) {
+  const returnTo = !model.prompt && model.returnAutomatically ? model.postLogoutRedirectUri : null;
+  const goBack = () => { if (returnTo) window.location.replace(returnTo); };
+
+  // An application that does not answer in the iframe does not keep the user here.
+  useEffect(() => {
+    const timer = setTimeout(goBack, model.signOutIFrameUrl ? 5000 : 0);
+    return () => clearTimeout(timer);
+  });
+
   if (model.prompt) {
     return (
       <FlowLayout title="Sign out" product={model.product}>
@@ -37,7 +48,7 @@ export function LogoutPage({ model }: { model: LogoutModel }) {
           ? <p className="text-sm"><Link href={model.postLogoutRedirectUri}>Return to {model.clientName ?? 'the application'}</Link></p>
           : <p className="text-sm"><Link href="/login">Sign in again</Link></p>}
       </Card>
-      {model.signOutIFrameUrl && <iframe src={model.signOutIFrameUrl} title="Front-channel logout" className="hidden" />}
+      {model.signOutIFrameUrl && <iframe src={model.signOutIFrameUrl} title="Front-channel logout" className="hidden" onLoad={goBack} />}
     </FlowLayout>
   );
 }

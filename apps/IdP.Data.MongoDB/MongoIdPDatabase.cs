@@ -21,6 +21,10 @@ internal sealed class MongoIdPDatabase(IdPMongoContext context, OidcServerMongoC
 
     public IRepository<LdapAccountDocument> LdapAccounts { get; } = new MongoRepository<LdapAccountDocument>(context.LdapAccounts);
 
+    public IRepository<SamlApplicationDocument> SamlApplications { get; } = new MongoRepository<SamlApplicationDocument>(context.SamlApplications);
+
+    public IRepository<SamlCertificateDocument> SamlCertificates { get; } = new MongoRepository<SamlCertificateDocument>(context.SamlCertificates);
+
     public IRepository<SetupCodeDocument> SetupCodes { get; } = new MongoRepository<SetupCodeDocument>(context.SetupCodes);
 
     public IEventRepository Events { get; } = new MongoEventRepository(context.Events);

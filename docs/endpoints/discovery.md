@@ -10,11 +10,16 @@ supported scopes, grant types and so on. See the
 |---|---|
 | `GET /.well-known/openid-configuration` | The discovery document |
 | `GET /.well-known/openid-configuration/jwks` | The public signing keys (JWKS), at the document's `jwks_uri` |
+| `GET /.well-known/oauth-authorization-server` | The metadata of OAuth 2.0 ([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414)): the discovery document without what is only of OpenID Connect, such as `userinfo_endpoint`, the identity scopes and the response types with an identity token |
 
-Any other HTTP method gets `405` with an `Allow` header. Both routes answer `404` when
+Any other HTTP method gets `405` with an `Allow` header. The three routes answer `404` when
 `OidcServerOptions.Endpoints.EnableDiscoveryEndpoint` is `false`; the key set also when `Discovery.ShowKeySet` is
-`false`. With `Discovery.ResponseCacheInterval` set, both responses carry `Cache-Control: max-age=<seconds>`. What the
+`false`. With `Discovery.ResponseCacheInterval` set, the responses carry `Cache-Control: max-age=<seconds>`. What the
 document contains, and how to add entries to it, is described in [discovery](../topics/discovery.md).
+
+When the issuer has a path, such as `https://example.com/login`, RFC 8414 puts the metadata at
+`https://example.com/.well-known/oauth-authorization-server/login`. The server only answers below its own base address, so
+the reverse proxy has to send that address to it.
 
 ## Example
 

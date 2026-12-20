@@ -23,6 +23,8 @@ public sealed class IdPMongoContext
         Events = database.GetCollection<EventDocument>("events");
         ScimTokens = database.GetCollection<ScimTokenDocument>("scimTokens");
         LdapAccounts = database.GetCollection<LdapAccountDocument>("ldapAccounts");
+        SamlApplications = database.GetCollection<SamlApplicationDocument>("samlApplications");
+        SamlCertificates = database.GetCollection<SamlCertificateDocument>("samlCertificates");
         SetupCodes = database.GetCollection<SetupCodeDocument>("setupCodes");
         DataProtectionKeys = database.GetCollection<DataProtectionKeyDocument>("dataProtectionKeys");
     }
@@ -47,6 +49,10 @@ public sealed class IdPMongoContext
 
     public IMongoCollection<LdapAccountDocument> LdapAccounts { get; }
 
+    public IMongoCollection<SamlApplicationDocument> SamlApplications { get; }
+
+    public IMongoCollection<SamlCertificateDocument> SamlCertificates { get; }
+
     public IMongoCollection<SetupCodeDocument> SetupCodes { get; }
 
     public IMongoCollection<DataProtectionKeyDocument> DataProtectionKeys { get; }
@@ -70,6 +76,10 @@ public sealed class IdPMongoContext
 
         await ScimTokens.Indexes.CreateOneAsync(
             new CreateIndexModel<ScimTokenDocument>(Builders<ScimTokenDocument>.IndexKeys.Ascending(t => t.Hash), new CreateIndexOptions { Unique = true }),
+            cancellationToken: cancellationToken);
+
+        await SamlApplications.Indexes.CreateOneAsync(
+            new CreateIndexModel<SamlApplicationDocument>(Builders<SamlApplicationDocument>.IndexKeys.Ascending(a => a.EntityId), new CreateIndexOptions { Unique = true }),
             cancellationToken: cancellationToken);
 
         // The TTL index deletes old events; its expiry is changed in place when the retention changes.

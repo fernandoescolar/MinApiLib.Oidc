@@ -31,6 +31,7 @@ COPY src/MinApiLib.Oidc.Identity/MinApiLib.Oidc.Identity.csproj src/MinApiLib.Oi
 COPY src/MinApiLib.Oidc.Identity.EntityFramework/MinApiLib.Oidc.Identity.EntityFramework.csproj src/MinApiLib.Oidc.Identity.EntityFramework/
 COPY src/MinApiLib.Oidc.Identity.MongoDB/MinApiLib.Oidc.Identity.MongoDB.csproj src/MinApiLib.Oidc.Identity.MongoDB/
 COPY src/MinApiLib.Oidc.Redis/MinApiLib.Oidc.Redis.csproj src/MinApiLib.Oidc.Redis/
+COPY src/MinApiLib.Saml/MinApiLib.Saml.csproj src/MinApiLib.Saml/
 COPY src/MinApiLib.Scim/MinApiLib.Scim.csproj src/MinApiLib.Scim/
 COPY src/MinApiLib.Scim.EntityFramework/MinApiLib.Scim.EntityFramework.csproj src/MinApiLib.Scim.EntityFramework/
 COPY src/MinApiLib.Scim.MongoDB/MinApiLib.Scim.MongoDB.csproj src/MinApiLib.Scim.MongoDB/

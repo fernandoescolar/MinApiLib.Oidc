@@ -251,7 +251,7 @@ export function Pagination({ page, pageSize, total, onChange }: { page: number; 
 
 export function Tabs({ tabs, active, onChange }: { tabs: { id: string; label: ReactNode }[]; active: string; onChange: (id: string) => void }) {
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
+    <div className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist">
       {tabs.map(tab => (
         <button
           key={tab.id}

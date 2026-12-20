@@ -30,6 +30,10 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<LdapAccountDocument> LdapAccounts => Set<LdapAccountDocument>();
 
+    public DbSet<SamlApplicationDocument> SamlApplications => Set<SamlApplicationDocument>();
+
+    public DbSet<SamlCertificateDocument> SamlCertificates => Set<SamlCertificateDocument>();
+
     public DbSet<SetupCodeDocument> SetupCodes => Set<SetupCodeDocument>();
 
     public DbSet<DataProtectionKeyDocument> DataProtectionKeys => Set<DataProtectionKeyDocument>();
@@ -80,11 +84,7 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
             directory.ToTable("Directories");
             directory.HasKey(d => d.Alias);
             Json(directory.Property(d => d.Attributes));
-            directory.Property(d => d.Groups).HasColumnType(JsonColumnType).HasConversion(
-                new ValueConverter<List<DirectoryGroup>, string>(
-                    groups => JsonSerializer.Serialize(groups, JsonSerializerOptions.Default),
-                    json => JsonSerializer.Deserialize<List<DirectoryGroup>>(json, JsonSerializerOptions.Default)!),
-                new ValueComparer<List<DirectoryGroup>>((a, b) => a!.SequenceEqual(b!), groups => groups.Count, groups => groups.ToList()));
+            Json(directory.Property(d => d.Groups));
         });
         modelBuilder.Entity<DirectorySyncDocument>(sync =>
         {
@@ -101,6 +101,15 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
             account.ToTable("LdapAccounts");
             account.HasKey(a => a.Name);
         });
+        modelBuilder.Entity<SamlApplicationDocument>(application =>
+        {
+            application.ToTable("SamlApplications");
+            application.HasKey(a => a.ClientId);
+            application.HasIndex(a => a.EntityId).IsUnique();
+            Json(application.Property(a => a.ConsumerServices));
+            Json(application.Property(a => a.Attributes));
+        });
+        modelBuilder.Entity<SamlCertificateDocument>().ToTable("SamlCertificates");
         modelBuilder.Entity<SetupCodeDocument>().ToTable("SetupCodes");
         modelBuilder.Entity<DataProtectionKeyDocument>().ToTable("DataProtectionKeys");
         modelBuilder.Entity<EventDocument>(audit =>
@@ -115,6 +124,13 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
             .HasTranslation(arguments => ReadJson(arguments[0], (string)((SqlConstantExpression)arguments[1]).Value!));
         attribute.HasParameter("attributes").HasStoreType(JsonColumnType);
     }
+
+    private void Json<T>(PropertyBuilder<List<T>> property)
+        => property.HasColumnType(JsonColumnType).HasConversion(
+            new ValueConverter<List<T>, string>(
+                items => JsonSerializer.Serialize(items, JsonSerializerOptions.Default),
+                json => JsonSerializer.Deserialize<List<T>>(json, JsonSerializerOptions.Default)!),
+            new ValueComparer<List<T>>((a, b) => a!.SequenceEqual(b!), items => items.Count, items => items.ToList()));
 
     private void Json(PropertyBuilder<Dictionary<string, string>> property)
         => property.HasColumnType(JsonColumnType).HasConversion(

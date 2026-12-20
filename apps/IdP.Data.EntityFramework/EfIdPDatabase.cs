@@ -21,6 +21,10 @@ internal sealed class EfIdPDatabase(IDbContextFactory<IdPDbContext> contexts) : 
 
     public IRepository<LdapAccountDocument> LdapAccounts { get; } = new EfRepository<LdapAccountDocument>(contexts);
 
+    public IRepository<SamlApplicationDocument> SamlApplications { get; } = new EfRepository<SamlApplicationDocument>(contexts);
+
+    public IRepository<SamlCertificateDocument> SamlCertificates { get; } = new EfRepository<SamlCertificateDocument>(contexts);
+
     public IRepository<SetupCodeDocument> SetupCodes { get; } = new EfRepository<SetupCodeDocument>(contexts);
 
     public IEventRepository Events { get; } = new EfEventRepository(contexts);
