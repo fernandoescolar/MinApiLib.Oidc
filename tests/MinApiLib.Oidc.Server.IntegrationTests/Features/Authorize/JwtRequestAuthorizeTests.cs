@@ -236,6 +236,38 @@ public class JwtRequestAuthorizeTests : IDisposable
         Assert.Equal("123foo", _mockPipeline.LoginRequest.RequestObjectValues["foo"]);
     }
 
+    [Theory]
+    [Trait("Category", Category)]
+    [InlineData(1, true)]
+    [InlineData(-1, false)]
+    public async Task A_key_signs_request_objects_until_it_expires(int hours, bool accepted)
+    {
+        foreach (var secret in _client.ClientSecrets)
+        {
+            secret.Expiration = DateTime.UtcNow.AddHours(hours);
+        }
+
+        var requestJwt = CreateRequestJwt(
+            issuer: _client.ClientId,
+            audience: OidcServerPipeline.BaseUrl,
+            credential: new SigningCredentials(_rsaKey, "RS256"),
+            claims: [
+                new Claim("client_id", _client.ClientId),
+                new Claim("response_type", "code"),
+                new Claim("scope", "openid profile"),
+                new Claim("redirect_uri", "https://client/callback")
+            ]);
+
+        var url = _mockPipeline.CreateAuthorizeUrl(
+            clientId: _client.ClientId,
+            responseType: "code",
+            extra: Parameters.FromObject(new { request = requestJwt }));
+        _ = await _mockPipeline.BrowserClient.GetAsync(url, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(accepted, _mockPipeline.LoginRequest != null);
+        Assert.Equal(accepted ? null : "invalid_request_object", _mockPipeline.ErrorMessage?.Error);
+    }
+
     [Fact]
     [Trait("Category", Category)]
     public async Task Authorize_should_accept_valid_JWT_request_object_parameters_using_symmetric_jwk()

@@ -15,7 +15,8 @@ issuer name as audience (`aud`) and an expiration time (`exp`). The request obje
 must match the request's, and a parameter sent both in the request object and in the query must have the same value.
 With `OidcServerOptions.StrictJarValidation` the JWT `typ` header must be `oauth-authz-req+jwt`.
 
-The keys that verify the signature are the client's secrets of type X.509 certificate or JSON web key:
+The keys that verify the signature are the client's secrets of type X.509 certificate or JSON web key that have not
+expired:
 
 ```csharp
 var client = new Client

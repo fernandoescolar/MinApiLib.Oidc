@@ -13,6 +13,7 @@ public class JwtRequestValidator
 {
     private readonly string? _audienceUri;
     private readonly IIssuerNameService _issuerNameService;
+    private readonly TimeProvider _clock;
     private string _resolvedAudienceUri = default!;
 
     /// <summary>
@@ -53,9 +54,10 @@ public class JwtRequestValidator
     /// <summary>
     /// Instantiates an instance of private_key_jwt secret validator
     /// </summary>
-    public JwtRequestValidator(IIssuerNameService issuerNameService, OidcServerOptions options, ILogger<JwtRequestValidator> logger)
+    public JwtRequestValidator(IIssuerNameService issuerNameService, OidcServerOptions options, TimeProvider clock, ILogger<JwtRequestValidator> logger)
     {
         _issuerNameService = issuerNameService;
+        _clock = clock;
 
         Options = options;
         Logger = logger;
@@ -67,6 +69,7 @@ public class JwtRequestValidator
     internal JwtRequestValidator(string audience, ILogger<JwtRequestValidator> logger)
     {
         _audienceUri = audience;
+        _clock = TimeProvider.System;
         Logger = logger;
 
         // Test-only constructor: the audience is fixed, so the issuer name service is never used; options are not provided.
@@ -140,13 +143,14 @@ public class JwtRequestValidator
     }
 
     /// <summary>
-    /// Retrieves keys for a given client
+    /// Retrieves the keys of a client that have not expired
     /// </summary>
     /// <param name="client">The client</param>
     /// <returns></returns>
     protected virtual Task<List<SecurityKey>> GetKeysAsync(Client client)
     {
-        return client.ClientSecrets.GetKeysAsync();
+        var now = _clock.GetUtcNow().UtcDateTime;
+        return client.ClientSecrets.Where(s => !s.Expiration.HasExpired(now)).GetKeysAsync();
     }
 
     /// <summary>

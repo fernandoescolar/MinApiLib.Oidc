@@ -21,7 +21,7 @@ public static class ClientExtensions
         var keys = new List<SecurityKey>();
 
         var certificates = GetCertificates(secretList)
-                            .Select(c => (SecurityKey)new X509SecurityKey(c))
+                            .Select(ToSecurityKey)
                             .ToList();
         keys.AddRange(certificates);
 
@@ -33,6 +33,12 @@ public static class ClientExtensions
 
         return Task.FromResult(keys);
     }
+
+    // X509SecurityKey only verifies RSA signatures.
+    private static SecurityKey ToSecurityKey(X509Certificate2 certificate)
+        => certificate.GetECDsaPublicKey() is { } ecdsa
+            ? new ECDsaSecurityKey(ecdsa) { KeyId = certificate.Thumbprint }
+            : new X509SecurityKey(certificate);
 
     private static List<X509Certificate2> GetCertificates(IEnumerable<Secret> secrets)
     {
