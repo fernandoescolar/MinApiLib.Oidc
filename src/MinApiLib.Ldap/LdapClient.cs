@@ -139,9 +139,9 @@ public sealed class LdapClient : IAsyncDisposable
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
             await _stream.WriteAsync(LdapCodec.Encode(new LdapMessage(++_lastId, new LdapUnbindRequest())), timeout.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or AuthenticationException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
         {
-            // The connection was already lost.
+            // The connection was already lost, or its certificate was refused.
         }
 
         await _reader.CompleteAsync().ConfigureAwait(false);
