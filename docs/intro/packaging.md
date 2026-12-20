@@ -2,8 +2,8 @@
 
 # Packaging and Builds
 
-MinApiLib.Oidc consists of eight NuGet packages. They target `net10.0` and `net11.0`. No version has been published
-to NuGet yet: build the packages from source (see [Building from source](#building-from-source)).
+MinApiLib.Oidc consists of these NuGet packages, published on nuget.org. They target `net10.0` and `net11.0`. You can also
+build them from source (see [Building from source](#building-from-source)).
 
 ## Packages
 
@@ -19,8 +19,15 @@ to NuGet yet: build the packages from source (see [Building from source](#buildi
 | `MinApiLib.Scim` | SCIM 2.0 (RFC 7643, RFC 7644) server endpoints over your own user and group store: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, and discovery. See [its README](../../src/MinApiLib.Scim/README.md) | `MinApiLib.Endpoints` |
 | `MinApiLib.Scim.MongoDB` | Translates SCIM filters and sorts into MongoDB queries over your own documents. See [its README](../../src/MinApiLib.Scim.MongoDB/README.md) | `MinApiLib.Scim` |
 | `MinApiLib.Scim.EntityFramework` | Translates SCIM filters and sorts into LINQ over your own entities. See [its README](../../src/MinApiLib.Scim.EntityFramework/README.md) | `MinApiLib.Scim` |
+| `MinApiLib.Oidc.Identity` | ASP.NET Core Identity for the server, over any Identity store. See [its README](../../src/MinApiLib.Oidc.Identity/README.md) | `MinApiLib.Oidc.Server` |
+| `MinApiLib.Oidc.Identity.MongoDB` | ASP.NET Core Identity stores on MongoDB. See [its README](../../src/MinApiLib.Oidc.Identity.MongoDB/README.md) | `MinApiLib.Oidc.Identity` |
+| `MinApiLib.Oidc.Identity.EntityFramework` | ASP.NET Core Identity stores on Entity Framework Core. See [its README](../../src/MinApiLib.Oidc.Identity.EntityFramework/README.md) | `MinApiLib.Oidc.Identity` |
+| `MinApiLib.Oidc.Redis` | Redis replay caches for DPoP proofs and client assertions, for several instances. See [its README](../../src/MinApiLib.Oidc.Redis/README.md) | `MinApiLib.Oidc.Server` |
+| `MinApiLib.Saml` | The SAML 2.0 messages of an identity provider, without endpoints. See [its README](../../src/MinApiLib.Saml/README.md) | |
+| `MinApiLib.Ldap` | A managed LDAPv3 client without native libraries. See [its README](../../src/MinApiLib.Ldap/README.md) | |
+| `MinApiLib.Ldap.Server` | A read-only LDAPv3 server over your own users and groups. See [its README](../../src/MinApiLib.Ldap.Server/README.md) | `MinApiLib.Ldap` |
 
-So the chains are `Server.MongoDB` and `Server.EntityFramework` → `Server` → `DPoP`, `Authentication` → `Http` → `DPoP`, `JwtBearer` →
+The main chains are `Server.MongoDB` and `Server.EntityFramework` → `Server` → `DPoP`, `Authentication` → `Http` → `DPoP`, `JwtBearer` →
 `DPoP`, and `Scim.MongoDB` and `Scim.EntityFramework` → `Scim`. The SCIM packages do not depend on the OpenID Connect ones.
 
 Which ones you need:
@@ -42,8 +49,7 @@ Outside these packages, the server depends on ASP.NET Core, `Microsoft.IdentityM
 `MinApiLib.DependencyInjection`. It has no dependency on any IdentityServer or IdentityModel package: the protocol
 constants it needs live in the `MinApiLib.Oidc.Server.Core.IdentityModel` namespace.
 
-There are no Entity Framework packages, no ASP.NET Core Identity integration package, no quickstart UI and no
-`dotnet new` templates. The [samples](../../samples/README.md) show a server with its own login pages.
+There is no quickstart UI and there are no `dotnet new` templates. The [samples](../../samples/README.md) show a server with its own login pages.
 
 ## Building from source
 
@@ -55,7 +61,7 @@ Clone the repository and build the solution:
 dotnet build MinApiLib.Oidc.slnx
 ```
 
-Pack the eight packages into a local folder:
+Pack the packages into a local folder:
 
 ```bash
 dotnet pack MinApiLib.Oidc.slnx --configuration Release --output artifacts

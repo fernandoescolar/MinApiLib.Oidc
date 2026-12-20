@@ -3,10 +3,10 @@
 This file summarises how MinApiLib.Oidc differs from
 [IdentityServer4 4.1.2](https://github.com/IdentityServer/IdentityServer4/tree/4.1.2), the last upstream release, from
 which parts of `MinApiLib.Oidc.Server` derive. The `archived/identity-server` branch keeps the intermediate
-IdentityServer packages, where many of the protocol changes below were first made. No version has been published yet,
-so every change is listed under *Unreleased*.
+IdentityServer packages, where many of the protocol changes below were first made. The list is
+cumulative: it also has the changes that were already in 1.0.0.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-20
 
 ### Applications
 
