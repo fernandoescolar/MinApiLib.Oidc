@@ -35,7 +35,7 @@ public class LogoutNotificationService : ILogoutNotificationService
         foreach (var clientId in context.ClientIds)
         {
             var client = await _clientStore.FindEnabledClientByIdAsync(clientId);
-            if (client != null)
+            if (client != null && client.ProtocolType != OidcServerConstants.ProtocolTypes.OAuth)
             {
                 if (client.FrontChannelLogoutUri.IsPresent())
                 {
@@ -79,7 +79,7 @@ public class LogoutNotificationService : ILogoutNotificationService
         foreach (var clientId in context.ClientIds)
         {
             var client = await _clientStore.FindEnabledClientByIdAsync(clientId);
-            if (client != null)
+            if (client != null && client.ProtocolType != OidcServerConstants.ProtocolTypes.OAuth)
             {
                 if (client.BackChannelLogoutUri.IsPresent())
                 {

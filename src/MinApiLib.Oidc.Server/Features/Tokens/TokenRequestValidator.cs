@@ -100,7 +100,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
             return context.Invalid(OidcConstants.TokenErrors.InvalidRequest, "DPoP proof required");
         }
 
-        if (request.Client.ProtocolType != OidcServerConstants.ProtocolTypes.OpenIdConnect)
+        if (!request.Client.UsesOAuthEndpoints())
         {
             context.LogError("Invalid protocol type for client",
                 new

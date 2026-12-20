@@ -33,15 +33,15 @@ public class MinApiLibHostingTests : IDisposable
 
         var endpoints = MappedEndpoints();
 
-        // 16 routes (authorize and end session have one per method), and the connect/mtls alias of the 14 under connect/
-        Assert.Equal(30, endpoints.Count);
+        // 17 routes (authorize and end session have one per method), and the connect/mtls alias of the 14 under connect/
+        Assert.Equal(31, endpoints.Count);
         Assert.Equal(14, endpoints.Count(e => e.IsMutualTlsAlias));
         Assert.All(endpoints, e =>
         {
             Assert.True(typeof(MinApiLib.Endpoints.IEndpoint).IsAssignableFrom(e.EndpointType), e.EndpointType.Name);
             Assert.True(e.EndpointType.IsSealed);
         });
-        Assert.Equal(30, endpoints.Select(e => e.EndpointType).Distinct().Count());
+        Assert.Equal(31, endpoints.Select(e => e.EndpointType).Distinct().Count());
     }
 
     [Theory]

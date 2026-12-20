@@ -40,6 +40,10 @@ public static class OidcServerConstants
     public static class ProtocolTypes
     {
         public const string OpenIdConnect = "oidc";
+
+        /// <summary>Plain OAuth 2.0 or 2.1: authorization without identity, so without the <c>openid</c> scope.</summary>
+        public const string OAuth = "oauth";
+
         public const string WsFederation = "wsfed";
         public const string Saml2p = "saml2p";
     }

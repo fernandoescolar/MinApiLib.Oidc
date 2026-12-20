@@ -97,6 +97,13 @@ public class Client
     public bool AllowPlainTextPkce { get; set; }
 
     /// <summary>
+    /// Holds the client to OAuth 2.1 (defaults to <c>false</c>): the configuration is not valid without PKCE with S256,
+    /// with the implicit or password flows, with access tokens through the browser, or with refresh tokens that a public
+    /// client can use more than once.
+    /// </summary>
+    public bool RequireOAuth21 { get; set; }
+
+    /// <summary>
     /// Enables the deprecated implicit flow (<c>response_type</c> <c>id_token</c>, <c>id_token token</c> or
     /// <c>token</c>) for a client that lists <see cref="GrantType.Implicit"/> in <see cref="AllowedGrantTypes"/>.
     /// Defaults to <c>false</c>. OAuth 2.1 and RFC 9700 deprecate the implicit flow; use the authorization code flow

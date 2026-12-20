@@ -133,7 +133,7 @@ The routes are sealed records at the end of each endpoint file. There is one per
 | End session | `GET` and `POST /connect/endsession` (one record each), `GET /connect/endsession/callback` |
 | Check session (off by default, `Endpoints.EnableCheckSessionEndpoint`) | `GET /connect/checksession` |
 | Nonce | `POST /connect/nonce` |
-| Discovery | `GET /.well-known/openid-configuration`, `GET /.well-known/openid-configuration/jwks` |
+| Discovery | `GET /.well-known/openid-configuration`, `GET /.well-known/openid-configuration/jwks`, `GET /.well-known/oauth-authorization-server` |
 
 Routing answers any other method with 405 and an `Allow` header. The endpoints keep checking the content type: a
 POST without an `application/x-www-form-urlencoded` body gets 415 or the protocol's `invalid_request` error. They

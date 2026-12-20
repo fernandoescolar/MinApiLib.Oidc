@@ -402,7 +402,7 @@ internal class AuthorizeRequestValidator : IAuthorizeRequestValidator
             return Invalid(request, description: "Invalid redirect_uri");
         }
 
-        if (request.Client.ProtocolType != OidcServerConstants.ProtocolTypes.OpenIdConnect)
+        if (!request.Client.UsesOAuthEndpoints())
         {
             LogError("Invalid protocol type for OIDC authorize endpoint", request.Client.ProtocolType, request);
             return Invalid(request, OidcConstants.AuthorizeErrors.UnauthorizedClient, description: "Invalid protocol");

@@ -81,7 +81,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
         ArgumentNullException.ThrowIfNull(clientValidationResult);
         request.SetClient(clientValidationResult.Client, clientValidationResult.Secret);
 
-        if (request.Client.ProtocolType != OidcServerConstants.ProtocolTypes.OpenIdConnect)
+        if (!request.Client.UsesOAuthEndpoints())
         {
             LogError("Invalid protocol type for OIDC authorize endpoint", request.Client.ProtocolType, request);
             return Invalid(request, OidcConstants.AuthorizeErrors.UnauthorizedClient, "Invalid protocol");

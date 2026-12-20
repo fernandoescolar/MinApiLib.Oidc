@@ -29,9 +29,15 @@ public class DefaultClientConfigurationValidator : IClientConfigurationValidator
     /// <returns></returns>
     public async Task ValidateAsync(ClientConfigurationValidationContext context)
     {
-        if (context.Client.ProtocolType == OidcServerConstants.ProtocolTypes.OpenIdConnect)
+        if (context.Client.UsesOAuthEndpoints())
         {
             await ValidateGrantTypesAsync(context);
+            if (context.IsValid == false) return;
+
+            await ValidateProtocolAsync(context);
+            if (context.IsValid == false) return;
+
+            await ValidateOAuth21Async(context);
             if (context.IsValid == false) return;
 
             await ValidateLifetimesAsync(context);
@@ -76,6 +82,63 @@ public class DefaultClientConfigurationValidator : IClientConfigurationValidator
         if (context.Client.AllowedGrantTypes.Contains(GrantType.ResourceOwnerPassword) && !context.Client.AllowResourceOwnerPasswordFlow)
         {
             context.SetError("The password grant is deprecated: set AllowResourceOwnerPasswordFlow to enable it for this client.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Validates that a client of OAuth has nothing of OpenID Connect.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <returns></returns>
+    protected virtual Task ValidateProtocolAsync(ClientConfigurationValidationContext context)
+    {
+        if (context.Client.ProtocolType != OidcServerConstants.ProtocolTypes.OAuth)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (context.Client.AllowedScopes?.Contains(OidcServerConstants.StandardScopes.OpenId) == true)
+        {
+            context.SetError("The openid scope is of OpenID Connect: an OAuth client cannot have it.");
+        }
+        else if (context.Client.AllowedGrantTypes.Contains(GrantType.Hybrid))
+        {
+            context.SetError("The hybrid flow is of OpenID Connect: an OAuth client cannot have it.");
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Validates what OAuth 2.1 asks of a client with <see cref="Client.RequireOAuth21"/>.
+    /// </summary>
+    /// <param name="context">The context.</param>
+    /// <returns></returns>
+    protected virtual Task ValidateOAuth21Async(ClientConfigurationValidationContext context)
+    {
+        var client = context.Client;
+        if (!client.RequireOAuth21)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (client.AllowedGrantTypes.Contains(GrantType.Implicit) || client.AllowedGrantTypes.Contains(GrantType.ResourceOwnerPassword))
+        {
+            context.SetError("OAuth 2.1 does not have the implicit and password flows.");
+        }
+        else if (client.AllowAccessTokensViaBrowser)
+        {
+            context.SetError("OAuth 2.1 does not allow access tokens through the browser.");
+        }
+        else if (!client.RequirePkce || client.AllowPlainTextPkce)
+        {
+            context.SetError("OAuth 2.1 requires PKCE with S256.");
+        }
+        else if (client.AllowOfflineAccess && !client.RequireClientSecret && !client.RequireDPoP && client.RefreshTokenUsage == TokenUsage.ReUse)
+        {
+            context.SetError("OAuth 2.1 requires the refresh tokens of a public client to be for one use or bound to a key with DPoP.");
         }
 
         return Task.CompletedTask;
