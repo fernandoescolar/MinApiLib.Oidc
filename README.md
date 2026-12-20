@@ -117,6 +117,8 @@ dotnet pack MinApiLib.Oidc.slnx --configuration Release --output artifacts
 ```
 
 The MongoDB, PostgreSQL and Redis tests run against them in Docker (Testcontainers), so they need Docker.
+`tests/IdP.IntegrationTests` also builds the Docker image of `apps/IdP` and tests it installed with each database and an
+OpenLDAP server.
 
 Build settings shared by every project live in `Directory.Build.props`; package versions are managed
 centrally in `Directory.Packages.props`. Warnings are errors, code style is enforced in the build and

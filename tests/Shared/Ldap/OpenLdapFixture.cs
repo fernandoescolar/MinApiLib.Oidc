@@ -1,8 +1,6 @@
 // Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-[assembly: AssemblyFixture(typeof(MinApiLib.Ldap.Testing.OpenLdapFixture))]
-
 namespace MinApiLib.Ldap.Testing;
 
 /// <summary>
@@ -18,6 +16,11 @@ public sealed class OpenLdapFixture : IAsyncLifetime
 
     private readonly RSA _key = RSA.Create(2048);
     private IContainer? _container;
+
+    /// <summary>The network where other containers find the server as <see cref="NetworkAlias"/>, if any.</summary>
+    public INetwork? Network { get; init; }
+
+    public const string NetworkAlias = "openldap";
 
     /// <summary>The certificate of the server, which signs itself.</summary>
     public X509Certificate2 Certificate { get; private set; } = default!;
@@ -36,11 +39,12 @@ public sealed class OpenLdapFixture : IAsyncLifetime
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         var names = new SubjectAlternativeNameBuilder();
         names.AddDnsName("localhost");
+        names.AddDnsName(NetworkAlias);
         request.CertificateExtensions.Add(names.Build());
         Certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
 
         const string Certificates = "/container/service/slapd/assets/certs/";
-        _container = new ContainerBuilder("osixia/openldap:1.5.0")
+        var builder = new ContainerBuilder("osixia/openldap:1.5.0")
             .WithEnvironment(new Dictionary<string, string>
             {
                 ["LDAP_ORGANISATION"] = "Example",
@@ -56,8 +60,8 @@ public sealed class OpenLdapFixture : IAsyncLifetime
             .WithResourceMapping(Encoding.ASCII.GetBytes(Certificate.ExportCertificatePem()), Certificates + "server.crt")
             .WithResourceMapping(Encoding.ASCII.GetBytes(_key.ExportPkcs8PrivateKeyPem()), Certificates + "server.key")
             .WithResourceMapping(Encoding.UTF8.GetBytes(Ldif()), "/tmp/data.ldif")
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("ldapsearch", "-x", "-H", "ldaps://localhost", "-b", string.Empty, "-s", "base"))
-            .Build();
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilCommandIsCompleted("ldapsearch", "-x", "-H", "ldaps://localhost", "-b", string.Empty, "-s", "base"));
+        _container = (Network == null ? builder : builder.WithNetwork(Network).WithNetworkAliases(NetworkAlias)).Build();
         await _container.StartAsync();
         await RunAsync("ldapadd", "-f", "/tmp/data.ldif");
     }
@@ -69,6 +73,12 @@ public sealed class OpenLdapFixture : IAsyncLifetime
         await _container!.CopyAsync(Encoding.UTF8.GetBytes(ldif.ReplaceLineEndings("\n")), file);
         await RunAsync("ldapmodify", "-f", file);
     }
+
+    /// <summary>Puts a file in the container, for its tools.</summary>
+    public Task CopyAsync(string content, string path) => _container!.CopyAsync(Encoding.UTF8.GetBytes(content), path);
+
+    /// <summary>Runs one of the tools of OpenLDAP in the container.</summary>
+    public Task<ExecResult> ExecAsync(params string[] command) => _container!.ExecAsync(command, TestContext.Current.CancellationToken);
 
     public async ValueTask DisposeAsync()
     {

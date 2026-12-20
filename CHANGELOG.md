@@ -11,14 +11,14 @@ so every change is listed under *Unreleased*.
 ### Applications
 
 - **`apps/IdP`.** A complete identity provider built on the packages, in the style of Keycloak, published as the
-  Docker image `ghcr.io/fernandoescolar/minapilib-oidc-idp`: users in MongoDB with ASP.NET Core Identity (passwords,
+  Docker image `ghcr.io/fernandoescolar/minapilib-oidc-idp`: users with ASP.NET Core Identity (passwords,
   lockout, e-mail verification, authenticator apps with recovery codes, passkeys, external logins), sign-in through
   external OpenID Connect providers configured at run time, self-registration, forgotten password, consent and device
   verification pages, an account console, an administration console and a JSON administration API (clients,
   resources, users, roles, groups, identity providers, sessions and tokens, signing keys, audit events). The pages are
   React + TypeScript + Tailwind. See [its README](apps/IdP/README.md).
 - **SCIM 2.0 provisioning in `apps/IdP`.** `/scim/v2` for Microsoft Entra ID, Okta and other provisioning systems,
-  built on `MinApiLib.Scim` and `MinApiLib.Scim.MongoDB`. Provisioning systems authenticate with SCIM tokens, created
+  built on `MinApiLib.Scim`. Provisioning systems authenticate with SCIM tokens, created
   and revoked in the administration console and stored hashed; the provisioned attributes become claims of the user.
 - **Redis in `apps/IdP`.** With `ConnectionStrings__Redis`, the IdP keeps its distributed cache in Redis and uses
   `MinApiLib.Oidc.Redis` for the replay cache, so several instances accept each DPoP proof and client assertion once.
@@ -44,8 +44,14 @@ so every change is listed under *Unreleased*.
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
   Protection. Clients can also use `private_key_jwt`.
 
+- **.NET 11 in `apps/IdP`.** The application, its Docker image and the samples run on .NET 11. The packages still target
+  `net10.0` and `net11.0`.
+
 ### Protocol
 
+- **`sid` in the identity tokens.** The identity and access tokens of a user always carry the `sid` of the session, as
+  front- and back-channel logout need. Before, they only did with `Endpoints.EnableCheckSessionEndpoint`, which is off
+  by default. `session_state` still depends on it.
 - **JWT bearer grant (RFC 7523).** `urn:ietf:params:oauth:grant-type:jwt-bearer` with JWTs of `TrustedIssuer`s, off by
   default: `AddInMemoryTrustedIssuers()` or `AddTrustedIssuerStore<T>()`. See
   [docs/topics/jwt_bearer_grant.md](docs/topics/jwt_bearer_grant.md).

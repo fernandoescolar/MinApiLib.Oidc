@@ -50,6 +50,7 @@
     <Project Path="samples/Worker/Worker.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/IdP.IntegrationTests/IdP.IntegrationTests.csproj" />
     <Project Path="tests/IdP.PostgreSql.Tests/IdP.PostgreSql.Tests.csproj" />
     <Project Path="tests/IdP.Sqlite.Tests/IdP.Sqlite.Tests.csproj" />
     <Project Path="tests/IdP.Tests/IdP.Tests.csproj" />

@@ -50,3 +50,4 @@ global using MinApiLib.Ldap.Testing;
 global using IdP.Directories;
 global using IdP.Ldap;
 global using MinApiLib.Ldap.Server;
+global using DotNet.Testcontainers.Networks;

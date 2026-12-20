@@ -13,3 +13,4 @@ global using System.Security.Cryptography;
 global using System.Security.Cryptography.X509Certificates;
 global using DotNet.Testcontainers.Builders;
 global using DotNet.Testcontainers.Containers;
+global using DotNet.Testcontainers.Networks;
