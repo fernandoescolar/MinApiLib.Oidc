@@ -73,4 +73,30 @@ public class CheckSessionDefaultTests : IDisposable
         Assert.Null(response.SessionState);
         Assert.Null(_pipeline.GetSessionCookie());
     }
+
+    [Fact]
+    [Trait("Category", Category)]
+    public async Task The_identity_token_has_the_session_that_a_logout_notification_names()
+    {
+        await _pipeline.LoginAsync("bob");
+        _pipeline.BrowserClient.AllowAutoRedirect = false;
+        var response = await _pipeline.RequestAuthorizationEndpointAsync(
+            clientId: "client1",
+            responseType: "code",
+            scope: "openid",
+            redirectUri: "https://client1/callback",
+            state: "123_state",
+            nonce: "123_nonce");
+
+        var tokens = await _pipeline.BackChannelClient.RequestAuthorizationCodeTokenAsync(new AuthorizationCodeTokenRequest
+        {
+            Address = OidcServerPipeline.TokenEndpoint,
+            ClientId = "client1",
+            Code = response.Code!,
+            RedirectUri = "https://client1/callback"
+        }, TestContext.Current.CancellationToken);
+
+        Assert.False(tokens.IsError, tokens.Error);
+        Assert.NotEmpty(new JwtSecurityToken(tokens.IdentityToken).Claims.Single(c => c.Type == "sid").Value);
+    }
 }

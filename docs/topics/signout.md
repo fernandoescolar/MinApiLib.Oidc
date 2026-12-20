@@ -42,7 +42,8 @@ It is `null` when no client needs it.
 **Back-channel**
 
 When the logout page removes the session cookie with `SignOutAsync`, the server sends a logout token to the
-`Client.BackChannelLogoutUri` of each client of the session, through `IBackChannelLogoutService`. By default it
+`Client.BackChannelLogoutUri` of each client of the session, through `IBackChannelLogoutService`. Its `sid` is the one in the
+identity token of the client. By default it
 sends them in the background (`Authentication.SendBackChannelLogoutNotificationsInBackground`), so the page does not
 wait for the clients.
 

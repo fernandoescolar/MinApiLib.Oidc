@@ -108,7 +108,7 @@ public static class ValidatedAuthorizeRequestExtensions
         if (request == null) return null;
         if (!request.IsOpenIdRequest) return null;
 
-        if (request.SessionId == null) return null;
+        if (request.SessionId == null || !request.Options.Endpoints.EnableCheckSessionEndpoint) return null;
 
         if (request.ClientId.IsMissing()) return null;
         if (request.RedirectUri.IsMissing()) return null;

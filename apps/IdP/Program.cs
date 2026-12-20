@@ -36,6 +36,7 @@ var oidc = builder.Services.AddOidcServer(options =>
         options.UserInteraction.ConsentUrl = PageRoutes.Consent;
         options.UserInteraction.ErrorUrl = PageRoutes.Error;
         options.UserInteraction.DeviceVerificationUrl = PageRoutes.Device;
+        options.UserInteraction.DeviceVerificationUserCodeParameter = "user_code";
     })
     // The users of ASP.NET Core Identity in the tokens, and sessions that end when the user is disabled or the
     // security stamp changes.

@@ -897,27 +897,25 @@ internal class AuthorizeRequestValidator : IAuthorizeRequestValidator
         }
     }
 
-    // The session id goes to the authorize response when the check session endpoint is enabled.
+    // The session id goes to the tokens: the clients find in it the session that a logout notification ends. It also goes to
+    // the session state of the response when the check session endpoint is enabled.
     private async Task SetSessionIdAsync(ValidatedAuthorizeRequest request)
     {
-        if (_options.Endpoints.EnableCheckSessionEndpoint)
+        if (request.Subject.IsAuthenticated())
         {
-            if (request.Subject.IsAuthenticated())
+            var sessionId = await _userSession.GetSessionIdAsync();
+            if (sessionId.IsPresent())
             {
-                var sessionId = await _userSession.GetSessionIdAsync();
-                if (sessionId.IsPresent())
-                {
-                    request.SessionId = sessionId;
-                }
-                else
-                {
-                    LogError("Check session endpoint enabled, but SessionId is missing", request);
-                }
+                request.SessionId = sessionId;
             }
-            else
+            else if (_options.Endpoints.EnableCheckSessionEndpoint)
             {
-                request.SessionId = "";
+                LogError("Check session endpoint enabled, but SessionId is missing", request);
             }
+        }
+        else if (_options.Endpoints.EnableCheckSessionEndpoint)
+        {
+            request.SessionId = "";
         }
     }
 
