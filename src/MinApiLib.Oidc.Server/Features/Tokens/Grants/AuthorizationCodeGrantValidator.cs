@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -36,7 +37,7 @@ internal sealed class AuthorizationCodeGrantValidator : ITokenRequestGrantValida
     {
         var request = context.Request;
 
-        RequestValidationLog.StartAuthorizationCodeValidation(context.Logger);
+        context.Logger.StartAuthorizationCodeValidation();
 
         if (!request.Client.AllowedGrantTypes.ToList().Contains(GrantType.AuthorizationCode) &&
             !request.Client.AllowedGrantTypes.ToList().Contains(GrantType.Hybrid))
@@ -127,7 +128,7 @@ internal sealed class AuthorizationCodeGrantValidator : ITokenRequestGrantValida
         var codeVerifier = context.Parameters.Get(OidcConstants.TokenRequest.CodeVerifier);
         if (request.Client.RequirePkce || request.AuthorizationCode.CodeChallenge.IsPresent())
         {
-            RequestValidationLog.StartPkceValidation(context.Logger);
+            context.Logger.StartPkceValidation();
 
             var proofKeyResult = ValidateProofKey(context, codeVerifier, request.AuthorizationCode);
             if (proofKeyResult.IsError)
@@ -169,7 +170,7 @@ internal sealed class AuthorizationCodeGrantValidator : ITokenRequestGrantValida
             return context.Invalid(OidcConstants.TokenErrors.InvalidGrant);
         }
 
-        RequestValidationLog.AuthorizationCodeValidationSuccess(context.Logger);
+        context.Logger.AuthorizationCodeValidationSuccess();
 
         return context.Valid();
     }

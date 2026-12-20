@@ -23,9 +23,10 @@ sliding expiration (`CookieSlidingExpiration`) and `SameSite` mode (`CookieSameS
 the front-channel logout iframes and `prompt=none` requests from other sites need).
 
 #### NOTE
-The server also writes a second cookie, `idsrv.session` (`Authentication.CheckSessionCookieName`). It holds the
-session id for the check session endpoint, which [browser-based clients](signout.md) use to notice that the user
-signed out. It follows the session cookie and is removed when the user signs out.
+With `Endpoints.EnableCheckSessionEndpoint` on, the server also writes a second cookie, `idsrv.session`
+(`Authentication.CheckSessionCookieName`). It holds the session id for the check session endpoint, which
+[browser-based clients](signout.md) use to notice that the user signed out. It follows the session cookie and is
+removed when the user signs out.
 
 ### Using your own cookie handler
 

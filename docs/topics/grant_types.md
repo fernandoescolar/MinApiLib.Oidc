@@ -129,6 +129,15 @@ It is typically used by devices that don’t have proper keyboards (e.g. TVs, ga
 Use `GrantTypes.DeviceFlow`; the device authorization endpoint is `/connect/deviceauthorization`, and your pages
 complete the user's part with `IDeviceFlowInteractionService`.
 
+## Token exchange
+
+This grant type is detailed in [RFC 8693](https://www.rfc-editor.org/rfc/rfc8693).
+
+A client that holds a token, typically an API that was called with a user's access token, presents it as
+`subject_token` and gets a new access token for the same user with the scopes and audience of the API it needs to
+call. With an `actor_token`, the new token records who acts for the user in an `act` claim. Use
+`GrantTypes.TokenExchange`; see [Token Exchange](token_exchange.md).
+
 ## Deprecated flows
 
 OAuth 2.1 and RFC 9700 (OAuth 2.0 Security Best Current Practice) deprecate the implicit flow, access tokens issued

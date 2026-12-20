@@ -75,7 +75,7 @@ var context = await interaction.GetAuthorizationContextAsync(returnUrl);
 ```
 
 By default the interaction service only understands OpenID Connect protocol messages. To extend it, write your own
-`IReturnUrlParser` (namespace `MinApiLib.Oidc.Server.Features.Interaction`):
+`IReturnUrlParser` (namespace `MinApiLib.Oidc.Server.Core.Interaction`):
 
 ```csharp
 public interface IReturnUrlParser

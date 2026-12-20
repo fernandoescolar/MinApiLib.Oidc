@@ -3,7 +3,8 @@
 # Token Endpoint
 
 The token endpoint issues tokens to clients. It supports the `authorization_code`, `client_credentials`,
-`refresh_token` and `urn:ietf:params:oauth:grant-type:device_code` grant types, and
+`refresh_token`, `urn:ietf:params:oauth:grant-type:device_code` and
+`urn:ietf:params:oauth:grant-type:token-exchange` grant types, and
 [extension grants](../topics/extension_grants.md) registered with `AddExtensionGrantValidator<T>()`. The `password`
 grant is deprecated by OAuth 2.1: it works only for clients with `Client.AllowResourceOwnerPasswordFlow` and an
 `IResourceOwnerPasswordValidator` registered with `AddResourceOwnerValidator<T>()`.
@@ -37,7 +38,7 @@ Public clients (`RequireClientSecret = false`) send only `client_id`.
 
 `grant_type`
 : `authorization_code`, `client_credentials`, `refresh_token`, `urn:ietf:params:oauth:grant-type:device_code`,
-  `password` or an extension grant type (required).
+  `urn:ietf:params:oauth:grant-type:token-exchange`, `password` or an extension grant type (required).
 
 `client_id`
 : client identifier, in the body or in the `Authorization` header (required).
@@ -68,11 +69,26 @@ Public clients (`RequireClientSecret = false`) send only `client_id`.
 `username`, `password`
 : the resource owner's credentials (required for `password`).
 
+`subject_token`, `subject_token_type`
+: the token to exchange and its type ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693); required for
+  `urn:ietf:params:oauth:grant-type:token-exchange`). Access tokens, JWTs and identity tokens of this server are
+  accepted. See [token exchange](../topics/token_exchange.md).
+
+`actor_token`, `actor_token_type`
+: the token of the party that acts for the subject; the issued token then has an `act` claim. Optional, and they
+  come together.
+
+`audience`
+: the API resources the exchanged token is for, repeatable; each must be an API resource of the requested scopes.
+
+`requested_token_type`
+: the type of token to issue; only `urn:ietf:params:oauth:token-type:access_token` is supported.
+
 `resource`
 : a resource indicator ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)), at most one. It selects the audience of
   the access token. With `authorization_code` and `refresh_token` it must be one of the resources of the original
-  grant (or, when it had none, an API resource of its scopes); with `client_credentials` it must be an API resource of
-  the requested scopes.
+  grant (or, when it had none, an API resource of its scopes); with `client_credentials` and token exchange it must
+  be an API resource of the requested scopes.
 
 The request can also carry a `DPoP` header with a proof ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449)). The
 server validates it and binds the access token to its key: the token carries `cnf.jkt` and the response says
@@ -138,7 +154,8 @@ Pragma: no-cache
 }
 ```
 
-The response has a `refresh_token` when the client has `AllowOfflineAccess` and asked for `offline_access`.
+The response has a `refresh_token` when the client has `AllowOfflineAccess` and asked for `offline_access`. A token
+exchange response also has `issued_token_type`; see [token exchange](../topics/token_exchange.md) for an example.
 
 ## Errors
 

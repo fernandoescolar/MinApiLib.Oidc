@@ -63,21 +63,25 @@ instead of failing on the first request that reads them. The checks:
 
 ## Endpoints
 
-`EndpointsOptions`. Every endpoint is enabled by default. A disabled endpoint answers 404, and discovery no longer
-lists it.
+`EndpointsOptions`. Every endpoint but check session is enabled by default. A disabled endpoint answers 404, and
+discovery no longer lists it.
 
 * `EnableAuthorizeEndpoint`, `EnableTokenEndpoint`, `EnableUserInfoEndpoint`, `EnableDiscoveryEndpoint`,
   `EnableEndSessionEndpoint`, `EnableCheckSessionEndpoint`, `EnableTokenRevocationEndpoint`,
   `EnableIntrospectionEndpoint`, `EnableDeviceAuthorizationEndpoint`, `EnableNonceEndpoint`,
   `EnablePushedAuthorizationEndpoint`
-  : Enable or disable each endpoint. Default to `true`.
+  : Enable or disable each endpoint. Default to `true`, except `EnableCheckSessionEndpoint`.
+* `EnableCheckSessionEndpoint`
+  : Turns on OpenID Connect Session Management: the check session endpoint, `check_session_iframe` in discovery, the
+  `idsrv.session` cookie and `session_state` in authorize responses. Defaults to `false`, because browsers that
+  block third-party cookies break the check session iframe; prefer back-channel logout.
 * `EnableJwtRequestUri`
   : Enables `request_uri` processing on the authorize endpoint (request objects fetched by URL). Only the URLs a
     client lists in `Client.RequestUris` are accepted. Defaults to `false`.
 
 ## Discovery
 
-`DiscoveryOptions` (namespace `MinApiLib.Oidc.Server.Features.Discovery`). The `Show*` settings default to `true`.
+`DiscoveryOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`). The `Show*` settings default to `true`.
 
 * `ShowEndpoints`, `ShowKeySet`, `ShowIdentityScopes`, `ShowApiScopes`, `ShowClaims`, `ShowResponseTypes`,
   `ShowResponseModes`, `ShowGrantTypes`, `ShowExtensionGrantTypes`, `ShowTokenEndpointAuthenticationMethods`
@@ -171,7 +175,7 @@ The PKCE limits are read-only: `CodeChallengeMinLength` and `CodeVerifierMinLeng
 
 ## UserInteraction
 
-`UserInteractionOptions` (namespace `MinApiLib.Oidc.Server.Features.Interaction`). Where the host's UI pages are and
+`UserInteractionOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`). Where the host's UI pages are and
 which parameters they receive. Local URLs must start with a slash.
 
 * `LoginUrl`, `LogoutUrl`
@@ -256,7 +260,7 @@ endpoints, with ASP.NET Core's CORS implementation. See [CORS](../topics/cors.md
 
 ## Device Flow
 
-`DeviceFlowOptions` (namespace `MinApiLib.Oidc.Server.Features.DeviceFlow`).
+`DeviceFlowOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`).
 
 * `DefaultUserCodeType`
   : The user code type, unless the client sets `UserCodeType`. Defaults to `Numeric`, a 9-digit code.
@@ -268,6 +272,24 @@ endpoints, with ASP.NET Core's CORS implementation. See [CORS](../topics/cors.md
     forcing of user codes (RFC 8628 section 5.1). `0` disables the limit. Defaults to `5`.
 * `UserCodeFailedAttemptsWindow`
   : The window in which failed user code lookups are counted. Defaults to 5 minutes.
+
+## Token Exchange
+
+`TokenExchangeOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`). See
+[Token Exchange](../topics/token_exchange.md).
+
+* `Enabled`
+  : Enables the `urn:ietf:params:oauth:grant-type:token-exchange` grant (RFC 8693) and lists it in the discovery
+    document. Defaults to `true`. A client still needs the grant type in its `AllowedGrantTypes`.
+* `SubjectTokenTypes`
+  : The accepted `subject_token_type` values. Defaults to `urn:ietf:params:oauth:token-type:access_token`,
+    `urn:ietf:params:oauth:token-type:jwt` and `urn:ietf:params:oauth:token-type:id_token`.
+* `ActorTokenTypes`
+  : The accepted `actor_token_type` values. Defaults to `urn:ietf:params:oauth:token-type:access_token` and
+    `urn:ietf:params:oauth:token-type:jwt`.
+* `RequireActorToken`
+  : Requires an `actor_token` in every request, so that only delegation is possible and no impersonation. Defaults
+    to `false`.
 
 ## Logging
 
@@ -308,7 +330,7 @@ tokens it receives (at the userinfo, introspection and nonce endpoints, for exam
 
 ## Pushed Authorization
 
-`PushedAuthorizationOptions` (namespace `MinApiLib.Oidc.Server.Features.PushedAuthorization`). See
+`PushedAuthorizationOptions` (namespace `MinApiLib.Oidc.Server.Core.Configuration`). See
 [Pushed Authorization Requests](../topics/par.md).
 
 * `Required`

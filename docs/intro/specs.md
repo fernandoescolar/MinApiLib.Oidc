@@ -47,6 +47,8 @@ IdentityServer4 4.1.2 did not implement these. See [CHANGELOG.md](../../CHANGELO
   `Client.RequireDPoP`. The userinfo endpoint and the local API handler enforce the binding. The server does not issue
   DPoP nonces; `MinApiLib.Oidc.JwtBearer` can, for APIs (`RequireNonce`). See
   [Proof-of-Possession Access Tokens](../topics/pop.md).
+* OAuth 2.0 Token Exchange ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)): the
+  `urn:ietf:params:oauth:grant-type:token-exchange` grant, with `act` and `may_act`
 * Resource Indicators for OAuth 2.0 ([RFC 8707](https://www.rfc-editor.org/rfc/rfc8707)): the `resource` parameter
   at the authorize and token endpoints narrows the access token's audience; `ApiResource.RequireResourceIndicator`.
 * OAuth 2.0 Authorization Server Issuer Identification ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)): `iss`

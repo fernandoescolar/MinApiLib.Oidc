@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -43,23 +44,23 @@ internal class CorsPolicyProvider : ICorsPolicyProvider
             var path = context.Request.Path;
             if (IsPathAllowed(path))
             {
-                ResponseAndHostingLog.CorsRequest(_logger, path, origin);
+                _logger.CorsRequest(path, origin);
 
                 var corsPolicyService = _httpContext.HttpContext!.RequestServices.GetRequiredService<ICorsPolicyService>();
 
                 if (await corsPolicyService.IsOriginAllowedAsync(origin))
                 {
-                    ResponseAndHostingLog.CorsOriginAllowed(_logger, origin);
+                    _logger.CorsOriginAllowed(origin);
                     return Allow(origin);
                 }
                 else
                 {
-                    ResponseAndHostingLog.CorsOriginNotAllowed(_logger, origin);
+                    _logger.CorsOriginNotAllowed(origin);
                 }
             }
             else
             {
-                ResponseAndHostingLog.CorsRequestIgnored(_logger, path, origin);
+                _logger.CorsRequestIgnored(path, origin);
             }
         }
 

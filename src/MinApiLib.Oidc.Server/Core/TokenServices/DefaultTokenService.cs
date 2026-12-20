@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -98,7 +99,7 @@ public class DefaultTokenService : ITokenService
     /// </returns>
     public virtual async Task<Token> CreateIdentityTokenAsync(TokenCreationRequest request)
     {
-        ServicesLog.CreatingIdentityToken(Logger);
+        Logger.CreatingIdentityToken();
         request.Validate();
 
         var credential = await KeyMaterialService.GetSigningCredentialsAsync(request.ValidatedRequest.Client.AllowedIdentityTokenSigningAlgorithms);
@@ -170,7 +171,7 @@ public class DefaultTokenService : ITokenService
     /// </returns>
     public virtual async Task<Token> CreateAccessTokenAsync(TokenCreationRequest request)
     {
-        ServicesLog.CreatingAccessToken(Logger);
+        Logger.CreatingAccessToken();
         request.Validate();
 
         var claims = new List<Claim>();
@@ -187,6 +188,12 @@ public class DefaultTokenService : ITokenService
         if (request.ValidatedRequest.SessionId.IsPresent())
         {
             claims.Add(new Claim(JwtClaimTypes.SessionId, request.ValidatedRequest.SessionId));
+        }
+
+        // RFC 8693 section 4.1: a delegated token names its actor.
+        if (request.Actor is { } actor)
+        {
+            claims.Add(new Claim(JwtClaimTypes.Actor, actor.ToJsonString(), OidcServerConstants.ClaimValueTypes.Json));
         }
 
         claims.Add(new Claim(JwtClaimTypes.IssuedAt, Clock.GetUtcNow().ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
@@ -252,13 +259,13 @@ public class DefaultTokenService : ITokenService
         {
             if (token.AccessTokenType == AccessTokenType.Jwt)
             {
-                ServicesLog.CreatingJwtAccessToken(Logger);
+                Logger.CreatingJwtAccessToken();
 
                 tokenResult = await CreationService.CreateTokenAsync(token);
             }
             else
             {
-                ServicesLog.CreatingReferenceAccessToken(Logger);
+                Logger.CreatingReferenceAccessToken();
 
                 var handle = await ReferenceTokenStore.StoreReferenceTokenAsync(token);
 
@@ -267,7 +274,7 @@ public class DefaultTokenService : ITokenService
         }
         else if (token.Type == OidcConstants.TokenTypes.IdentityToken)
         {
-            ServicesLog.CreatingJwtIdentityToken(Logger);
+            Logger.CreatingJwtIdentityToken();
 
             tokenResult = await CreationService.CreateTokenAsync(token);
         }

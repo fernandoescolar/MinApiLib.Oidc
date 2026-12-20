@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -80,6 +81,24 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
             { OidcConstants.Discovery.Issuer, issuerUri }
         };
 
+        await AddKeySetAsync(entries, baseUrl);
+        AddEndpoints(entries, baseUrl);
+        AddLogoutSupport(entries);
+        await AddScopesAndClaimsAsync(entries);
+        AddGrantTypes(entries);
+        AddResponseTypesAndModes(entries);
+        AddClientAuthenticationMethods(entries);
+        await AddTokenSupportAsync(entries);
+        AddAuthorizeRequestSupport(entries);
+        AddProofOfPossessionSupport(entries);
+        AddCustomEntries(entries, baseUrl);
+
+        return entries;
+    }
+
+    // jwks_uri, when there are keys to publish.
+    private async Task AddKeySetAsync(Dictionary<string, object> entries, string baseUrl)
+    {
         if (Options.Discovery.ShowKeySet)
         {
             if ((await Keys.GetValidationKeysAsync()).Any())
@@ -87,7 +106,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 entries.Add(OidcConstants.Discovery.JwksUri, baseUrl + Constants.ProtocolRoutePaths.DiscoveryWebKeys);
             }
         }
+    }
 
+    // The URLs of the enabled endpoints, and their mutual TLS aliases.
+    private void AddEndpoints(Dictionary<string, object> entries, string baseUrl)
+    {
         if (Options.Discovery.ShowEndpoints)
         {
             if (Options.Endpoints.EnableAuthorizeEndpoint)
@@ -189,7 +212,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 }
             }
         }
+    }
 
+    // Front- and back-channel logout come with the end session endpoint.
+    private void AddLogoutSupport(Dictionary<string, object> entries)
+    {
         if (Options.Endpoints.EnableEndSessionEndpoint)
         {
             entries.Add(OidcConstants.Discovery.FrontChannelLogoutSupported, true);
@@ -197,7 +224,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
             entries.Add(OidcConstants.Discovery.BackChannelLogoutSupported, true);
             entries.Add(OidcConstants.Discovery.BackChannelLogoutSessionSupported, true);
         }
+    }
 
+    // scopes_supported and claims_supported, from the resources shown in discovery.
+    private async Task AddScopesAndClaimsAsync(Dictionary<string, object> entries)
+    {
         if (Options.Discovery.ShowIdentityScopes ||
             Options.Discovery.ShowApiScopes ||
             Options.Discovery.ShowClaims)
@@ -236,7 +267,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 entries.Add(OidcConstants.Discovery.ClaimsSupported, claims.Distinct().ToArray());
             }
         }
+    }
 
+    // grant_types_supported.
+    private void AddGrantTypes(Dictionary<string, object> entries)
+    {
         if (Options.Discovery.ShowGrantTypes)
         {
             var standardGrantTypes = new List<string>
@@ -251,6 +286,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 standardGrantTypes.Add(OidcConstants.GrantTypes.DeviceCode);
             }
 
+            if (Options.TokenExchange.Enabled)
+            {
+                standardGrantTypes.Add(OidcConstants.GrantTypes.TokenExchange);
+            }
+
             var showGrantTypes = new List<string>(standardGrantTypes);
 
             if (Options.Discovery.ShowExtensionGrantTypes)
@@ -260,7 +300,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
 
             entries.Add(OidcConstants.Discovery.GrantTypesSupported, showGrantTypes.ToArray());
         }
+    }
 
+    // response_types_supported and response_modes_supported.
+    private void AddResponseTypesAndModes(Dictionary<string, object> entries)
+    {
         if (Options.Discovery.ShowResponseTypes)
         {
             // The deprecated response types work only for clients that opt in, so they are not published.
@@ -271,7 +315,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
         {
             entries.Add(OidcConstants.Discovery.ResponseModesSupported, Constants.SupportedResponseModes.ToArray());
         }
+    }
 
+    // token_endpoint_auth_methods_supported and, for private_key_jwt, its signing algorithms.
+    private void AddClientAuthenticationMethods(Dictionary<string, object> entries)
+    {
         if (Options.Discovery.ShowTokenEndpointAuthenticationMethods)
         {
             var types = SecretParsers.GetAvailableAuthenticationMethods().ToList();
@@ -288,7 +336,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 entries.Add("token_endpoint_auth_signing_alg_values_supported", OidcServerConstants.SupportedSigningAlgorithms.ToArray());
             }
         }
+    }
 
+    // The signing algorithms of the identity tokens, the subject types and the PKCE methods.
+    private async Task AddTokenSupportAsync(Dictionary<string, object> entries)
+    {
         var signingCredentials = await Keys.GetAllSigningCredentialsAsync();
         if (signingCredentials.Any())
         {
@@ -299,7 +351,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
         entries.Add(OidcConstants.Discovery.SubjectTypesSupported, SubjectTypesSupported);
         // Only S256 is advertised: plain is rejected unless a client explicitly allows it (OAuth 2.1).
         entries.Add(OidcConstants.Discovery.CodeChallengeMethodsSupported, new[] { OidcConstants.CodeChallengeMethods.Sha256 });
+    }
 
+    // What the authorize endpoint accepts: request objects, prompt values, PAR.
+    private void AddAuthorizeRequestSupport(Dictionary<string, object> entries)
+    {
         if (Options.Endpoints.EnableAuthorizeEndpoint)
         {
             entries.Add(OidcConstants.Discovery.RequestParameterSupported, true);
@@ -321,7 +377,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 entries.Add(OidcConstants.Discovery.RequirePushedAuthorizationRequests, true);
             }
         }
+    }
 
+    // DPoP and mutual TLS bound tokens.
+    private void AddProofOfPossessionSupport(Dictionary<string, object> entries)
+    {
         if (Options.Endpoints.EnableTokenEndpoint)
         {
             entries.Add(OidcConstants.Discovery.DPoPSigningAlgorithmsSupported, Options.DPoP.SupportedSigningAlgorithms.ToArray());
@@ -331,7 +391,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
         {
             entries.Add(OidcConstants.Discovery.TlsClientCertificateBoundAccessTokens, true);
         }
+    }
 
+    // The host's own entries, which never replace a standard one.
+    private void AddCustomEntries(Dictionary<string, object> entries, string baseUrl)
+    {
         if (Options.Discovery.CustomEntries != null && Options.Discovery.CustomEntries.Count > 0)
         {
             foreach ((string key, object value) in Options.Discovery.CustomEntries)
@@ -339,7 +403,7 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
 #pragma warning disable CA1864 // The value added depends on the branch below, so TryAdd does not fit.
                 if (entries.ContainsKey(key))
                 {
-                    ResponseAndHostingLog.DiscoveryCustomEntryExists(Logger, key);
+                    Logger.DiscoveryCustomEntryExists(key);
                 }
 #pragma warning restore CA1864
                 else
@@ -357,8 +421,6 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 }
             }
         }
-
-        return entries;
     }
 
     /// <summary>

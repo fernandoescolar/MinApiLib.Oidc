@@ -1,8 +1,5 @@
-using MinApiLib.Oidc.Server.Core.Cors;
-using MinApiLib.Oidc.Server.Core.DPoP;
-using MinApiLib.Oidc.Server.Core.Hosting;
-using MinApiLib.Oidc.Server.Features.Session;
-using Microsoft.AspNetCore.Routing;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.Hosting;
 
@@ -143,9 +140,9 @@ public class EndpointRoutingTests : IDisposable
 
     [Fact]
     [Trait("Category", Category)]
-    public async Task Missing_MapOidcServer_fails_with_a_clear_error()
+    public void Missing_MapOidcServer_fails_the_start_with_a_clear_error()
     {
-        using var host = new HostBuilder()
+        var builder = new HostBuilder()
             .ConfigureWebHost(webHost =>
             {
                 webHost.UseTestServer();
@@ -160,13 +157,35 @@ public class EndpointRoutingTests : IDisposable
                     app.UseRouting();
                     app.UseOidcServer();
                 });
+            });
+
+        var ex = Assert.Throws<InvalidOperationException>(() => builder.Start());
+
+        Assert.Contains("MapOidcServer", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", Category)]
+    public async Task A_host_without_UseOidcServer_starts()
+    {
+        // Registering the services alone, as a host that only issues tokens with OidcServerTools does, is valid.
+        using var host = new HostBuilder()
+            .ConfigureWebHost(webHost =>
+            {
+                webHost.UseTestServer();
+                webHost.ConfigureServices(services => services.AddOidcServer()
+                    .AddInMemoryClients([])
+                    .AddInMemoryIdentityResources([])
+                    .AddInMemoryApiResources([])
+                    .AddInMemoryApiScopes([])
+                    .AddInMemoryPersistedGrants());
+                webHost.Configure(app => app.Run(context => context.Response.WriteAsync("ok")));
             })
             .Start();
         using var client = host.GetTestClient();
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => client.GetAsync(OidcServerPipeline.DiscoveryEndpoint, TestContext.Current.CancellationToken));
+        var response = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
-        Assert.Contains("MapOidcServer", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

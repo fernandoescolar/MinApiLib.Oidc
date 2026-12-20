@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -13,81 +14,7 @@ public class TokenIssuedSuccessEvent : Event
     /// <summary>
     /// Initializes a new instance of the <see cref="TokenIssuedSuccessEvent"/> class.
     /// </summary>
-    /// <param name="response">The response.</param>
-    public TokenIssuedSuccessEvent(AuthorizeResponse response)
-        : this()
-    {
-        ClientId = response.Request.ClientId;
-        ClientName = response.Request.Client.ClientName;
-        RedirectUri = response.RedirectUri;
-        Endpoint = EndpointNames.Authorize;
-        SubjectId = response.Request.Subject.GetSubjectId();
-        Scopes = response.Scope;
-        GrantType = response.Request.GrantType;
-
-        var tokens = new List<Token>();
-        if (response.IdentityToken != null)
-        {
-            tokens.Add(new Token(OidcConstants.TokenTypes.IdentityToken, response.IdentityToken));
-        }
-        if (response.Code != null)
-        {
-            tokens.Add(new Token(OidcConstants.ResponseTypes.Code, response.Code));
-        }
-        if (response.AccessToken != null)
-        {
-            tokens.Add(new Token(OidcConstants.TokenTypes.AccessToken, response.AccessToken));
-        }
-        Tokens = tokens;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TokenIssuedSuccessEvent"/> class.
-    /// </summary>
-    /// <param name="response">The response.</param>
-    /// <param name="request">The request.</param>
-    public TokenIssuedSuccessEvent(TokenResponse response, TokenRequestValidationResult request)
-        : this()
-    {
-        ClientId = request.ValidatedRequest.Client.ClientId;
-        ClientName = request.ValidatedRequest.Client.ClientName;
-        Endpoint = EndpointNames.Token;
-        SubjectId = request.ValidatedRequest.Subject?.GetSubjectId();
-        GrantType = request.ValidatedRequest.GrantType;
-
-        if (GrantType == OidcConstants.GrantTypes.RefreshToken)
-        {
-            Scopes = request.ValidatedRequest.RefreshToken?.AccessToken.Scopes.ToSpaceSeparatedString();
-        }
-        else if (GrantType == OidcConstants.GrantTypes.AuthorizationCode)
-        {
-            Scopes = request.ValidatedRequest.AuthorizationCode?.RequestedScopes.ToSpaceSeparatedString();
-        }
-        else
-        {
-            Scopes = request.ValidatedRequest.ValidatedResources?.RawScopeValues.ToSpaceSeparatedString();
-        }
-
-        var tokens = new List<Token>();
-        if (response.IdentityToken != null)
-        {
-            tokens.Add(new Token(OidcConstants.TokenTypes.IdentityToken, response.IdentityToken));
-        }
-        if (response.RefreshToken != null)
-        {
-            tokens.Add(new Token(OidcConstants.TokenTypes.RefreshToken, response.RefreshToken));
-        }
-        if (response.AccessToken != null)
-        {
-            tokens.Add(new Token(OidcConstants.TokenTypes.AccessToken, response.AccessToken));
-        }
-        Tokens = tokens;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TokenIssuedSuccessEvent"/> class.
-    /// </summary>
-    protected TokenIssuedSuccessEvent()
+    public TokenIssuedSuccessEvent()
         : base(EventCategories.Token,
             "Token Issued Success",
             EventTypes.Success,

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -23,4 +24,19 @@ internal static partial class LoggerExtensions
 
     [LoggerMessage(0x2F05, LogLevel.Error, "Device authorization error: {error}:{errorDescriptions}")]
     public static partial void DeviceAuthorizationError(this ILogger logger, string error, string errorDescriptions);
+
+    [LoggerMessage(0x6039, LogLevel.Debug, "Start device authorization request validation")]
+    public static partial void StartDeviceAuthorizationValidation(this ILogger logger);
+
+    [LoggerMessage(0x603A, LogLevel.Debug, "{clientId} device authorization request validation success")]
+    public static partial void DeviceAuthorizationValidationSuccess(this ILogger logger, string clientId);
+
+    [LoggerMessage(0x603B, LogLevel.Error, "{message}\n{requestDetails}")]
+    public static partial void DeviceAuthorizationRequestError(this ILogger logger, string message, object requestDetails);
+
+    [LoggerMessage(0x603C, LogLevel.Error, "{message}: {detail}\n{requestDetails}")]
+    public static partial void DeviceAuthorizationRequestErrorWithDetail(this ILogger logger, string message, string detail, object requestDetails);
+
+    [LoggerMessage(0x660F, LogLevel.Trace, "Creating response for device authorization request")]
+    public static partial void CreatingDeviceAuthorizationResponse(this ILogger logger);
 }

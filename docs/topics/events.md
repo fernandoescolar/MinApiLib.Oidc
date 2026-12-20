@@ -11,7 +11,7 @@ and details. This makes them easy to query and analyze in event stores like
 [Splunk](https://www.splunk.com/).
 
 The types live in `MinApiLib.Oidc.Server.Core.Events`; each built-in event lives in the namespace of the feature that
-raises it (for example `UserLoginSuccessEvent` in `MinApiLib.Oidc.Server.Features.Interaction`).
+raises it (for example `UserLoginSuccessEvent` in `MinApiLib.Oidc.Server.Core.Interaction`).
 
 ## Emitting events
 

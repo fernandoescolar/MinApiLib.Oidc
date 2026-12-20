@@ -103,7 +103,7 @@ For refresh tokens, this sort of custom logic would be performed in the `IRefres
 ## Persisted Grant Service
 
 Working with the grants store directly might be too low level.
-As such, a higher level service called `IPersistedGrantService` (namespace `MinApiLib.Oidc.Server.Features.Interaction`) is provided.
+As such, a higher level service called `IPersistedGrantService` (namespace `MinApiLib.Oidc.Server.Core.Interaction`) is provided.
 It abstracts and aggregates the different grant types into one concept, and allows querying and revoking the persisted grants for a user.
 
 It contains these APIs:

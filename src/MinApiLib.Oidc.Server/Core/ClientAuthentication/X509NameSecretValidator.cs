@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -27,7 +28,7 @@ public class X509NameSecretValidator : ISecretValidator
 
         if (parsedSecret.Type != ParsedSecretTypes.X509Certificate)
         {
-            SecretLog.X509NameCannotProcess(_logger, parsedSecret.Type ?? "null");
+            _logger.X509NameCannotProcess(parsedSecret.Type ?? "null");
             return fail;
         }
 
@@ -39,14 +40,14 @@ public class X509NameSecretValidator : ISecretValidator
         var name = cert.Subject;
         if (name == null)
         {
-            SecretLog.NoX509SubjectName(_logger);
+            _logger.NoX509SubjectName();
             return fail;
         }
 
         var nameSecrets = secrets.Where(s => s.Type == SecretTypes.X509CertificateName).ToList();
         if (nameSecrets.Count == 0)
         {
-            SecretLog.NoX509NameSecretsConfigured(_logger);
+            _logger.NoX509NameSecretsConfigured();
             return fail;
         }
 
@@ -64,7 +65,7 @@ public class X509NameSecretValidator : ISecretValidator
             }
         }
 
-        SecretLog.NoMatchingX509NameSecret(_logger);
+        _logger.NoMatchingX509NameSecret();
         return fail;
     }
 }

@@ -1,9 +1,7 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel); modified for MinApiLib.Oidc.Server.
-
-using System.Security.Claims;
-using System.Security.Cryptography.X509Certificates;
 
 namespace MinApiLib.Oidc.Server.Core.IdentityModel;
 
@@ -106,4 +104,4 @@ public static class Identity
 
         return new ClaimsIdentity(claims, authenticationType);
     }
-}
+}

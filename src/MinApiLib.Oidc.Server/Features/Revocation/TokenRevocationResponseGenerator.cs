@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -63,17 +64,17 @@ public class TokenRevocationResponseGenerator : ITokenRevocationResponseGenerato
 
         if (validationResult.TokenTypeHint == Constants.TokenTypeHints.AccessToken)
         {
-            ResponseAndHostingLog.RevocationHintAccessToken(Logger);
+            Logger.RevocationHintAccessToken();
             response.Success = await RevokeAccessTokenAsync(validationResult);
         }
         else if (validationResult.TokenTypeHint == Constants.TokenTypeHints.RefreshToken)
         {
-            ResponseAndHostingLog.RevocationHintRefreshToken(Logger);
+            Logger.RevocationHintRefreshToken();
             response.Success = await RevokeRefreshTokenAsync(validationResult);
         }
         else
         {
-            ResponseAndHostingLog.RevocationNoHint(Logger);
+            Logger.RevocationNoHint();
 
             response.Success = await RevokeAccessTokenAsync(validationResult);
 
@@ -102,12 +103,12 @@ public class TokenRevocationResponseGenerator : ITokenRevocationResponseGenerato
         {
             if (token.ClientId == validationResult.Client.ClientId)
             {
-                ResponseAndHostingLog.AccessTokenRevoked(Logger);
+                Logger.AccessTokenRevoked();
                 await ReferenceTokenStore.RemoveReferenceTokenAsync(validationResult.Token);
             }
             else
             {
-                ResponseAndHostingLog.AccessTokenRevocationDenied(Logger, validationResult.Client.ClientId, token.ClientId);
+                Logger.AccessTokenRevocationDenied(validationResult.Client.ClientId, token.ClientId);
             }
 
             return true;
@@ -127,13 +128,13 @@ public class TokenRevocationResponseGenerator : ITokenRevocationResponseGenerato
         {
             if (token.ClientId == validationResult.Client.ClientId)
             {
-                ResponseAndHostingLog.RefreshTokenRevoked(Logger);
+                Logger.RefreshTokenRevoked();
                 await RefreshTokenStore.RemoveRefreshTokenAsync(validationResult.Token);
                 await ReferenceTokenStore.RemoveReferenceTokensAsync(token.SubjectId!, token.ClientId);
             }
             else
             {
-                ResponseAndHostingLog.RefreshTokenRevocationDenied(Logger, validationResult.Client.ClientId, token.ClientId);
+                Logger.RefreshTokenRevocationDenied(validationResult.Client.ClientId, token.ClientId);
             }
 
             return true;

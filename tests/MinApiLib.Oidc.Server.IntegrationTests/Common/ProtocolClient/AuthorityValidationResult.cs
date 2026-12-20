@@ -1,9 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using System;
 
 #pragma warning disable 1591
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
@@ -37,4 +37,4 @@ public struct AuthorityValidationResult
         return Success ? "success" : ErrorMessage;
     }
 }
-#pragma warning restore 1591
+#pragma warning restore 1591

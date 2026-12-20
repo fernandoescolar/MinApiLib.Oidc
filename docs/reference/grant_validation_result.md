@@ -4,7 +4,7 @@
 
 # GrantValidationResult
 
-The `GrantValidationResult` class (namespace `MinApiLib.Oidc.Server.Features.Tokens`) models the outcome of grant
+The `GrantValidationResult` class (namespace `MinApiLib.Oidc.Server.Core.Validation`) models the outcome of grant
 validation for [extension grants](../topics/extension_grants.md) (`IExtensionGrantValidator`) and
 [resource owner password grants](../topics/resource_owner.md) (`IResourceOwnerPasswordValidator`). The validator
 assigns it to `context.Result`.

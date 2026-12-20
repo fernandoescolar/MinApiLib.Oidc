@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -39,6 +40,10 @@ public class GrantTypes
 
     public static ICollection<string> DeviceFlow =>
         new[] { GrantType.DeviceFlow };
+
+    /// <summary>The token exchange grant (RFC 8693).</summary>
+    public static ICollection<string> TokenExchange =>
+        new[] { GrantType.TokenExchange };
 
     public static ICollection<string> CodeAndNonce =>
         new[] { GrantType.AuthorizationCode, GrantType.NoncePattern };

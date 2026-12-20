@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>ASP.NET Core Identity stores on MongoDB: users with passwords, lockout, e-mail and phone, TOTP, recovery codes, passkeys, external logins, roles and claims. Use the base models as they are or derive your own from them.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>ASP.NET Core Identity;Identity;MongoDB;Passkeys;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MongoDB.Driver" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

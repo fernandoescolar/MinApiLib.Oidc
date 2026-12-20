@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -69,22 +70,22 @@ internal sealed class TokenRequestValidationContext
             {
                 if (values == null)
                 {
-                    RequestValidationLog.TokenRequestValidationMessage(_logger, logLevel, message, details);
+                    _logger.TokenRequestValidationMessage(logLevel, message, details);
                 }
                 else
                 {
-                    RequestValidationLog.TokenRequestValidationMessageWithValues(_logger, logLevel, message, values, details);
+                    _logger.TokenRequestValidationMessageWithValues(logLevel, message, values, details);
                 }
 
             }
             catch (Exception ex)
             {
-                RequestValidationLog.TokenRequestLoggingFailed(_logger, ex.Message, details);
+                _logger.TokenRequestLoggingFailed(ex.Message, details);
             }
         }
         else
         {
-            RequestValidationLog.TokenRequestValidationDetails(_logger, logLevel, details);
+            _logger.TokenRequestValidationDetails(logLevel, details);
         }
     }
 }

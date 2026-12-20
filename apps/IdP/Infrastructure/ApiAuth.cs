@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace IdP.Infrastructure;
 
 /// <summary>
@@ -10,9 +13,16 @@ public static class ApiAuth
 {
     public const string AdminRole = "admin";
 
-    public static RouteHandlerBuilder RequireUser(this RouteHandlerBuilder builder) => builder.AddEndpointFilter(Filter(requireAdmin: false));
+    /// <summary>Call it first in <c>Configure</c>: the filters run in order, and this one must answer before validation.</summary>
+    public static RouteHandlerBuilder RequireUser(this RouteHandlerBuilder builder)
+        => builder.AddEndpointFilter(Filter(requireAdmin: false))
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
-    public static RouteHandlerBuilder RequireAdmin(this RouteHandlerBuilder builder) => builder.AddEndpointFilter(Filter(requireAdmin: true));
+    /// <inheritdoc cref="RequireUser"/>
+    public static RouteHandlerBuilder RequireAdmin(this RouteHandlerBuilder builder)
+        => builder.AddEndpointFilter(Filter(requireAdmin: true))
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
     public static bool IsAdmin(this ClaimsPrincipal principal) => principal.HasClaim(JwtClaimTypes.Role, AdminRole);
 
@@ -23,7 +33,7 @@ public static class ApiAuth
             var result = await AuthenticateAsync(http);
             if (result is not { Succeeded: true, Principal: var principal })
             {
-                return Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Sign in to use this API.");
+                return ApiErrors.Unauthorized();
             }
 
             if (requireAdmin && !principal.IsAdmin())
@@ -37,7 +47,7 @@ public static class ApiAuth
             // An account operation may have renewed the security stamp: keep this session.
             if (!http.Request.Headers.ContainsKey("Authorization"))
             {
-                await SecurityStampValidation.RefreshAsync(http);
+                await http.RefreshIdentitySessionAsync<IdPUser>();
             }
 
             return response;

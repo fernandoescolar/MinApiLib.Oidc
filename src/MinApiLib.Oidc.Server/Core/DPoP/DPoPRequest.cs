@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace MinApiLib.Oidc.Server.Core.DPoP;
 
 /// <summary>
@@ -13,6 +16,39 @@ internal static class DPoPRequest
         var values = context.Request.Headers[OidcConstants.HttpHeaders.DPoP];
         proof = values.Count == 1 ? values[0] : null;
         return values.Count <= 1;
+    }
+
+    /// <summary>
+    /// Validates the DPoP proof of a request to the token or the pushed authorization endpoint.
+    /// </summary>
+    /// <returns>
+    /// <c>null</c> when the request has no proof; otherwise the validation result, which is an
+    /// <c>invalid_dpop_proof</c> error when the header is repeated.
+    /// </returns>
+    public static async Task<DPoPProofValidationResult?> ValidateProofAsync(HttpContext context, IDPoPProofValidator validator)
+    {
+        if (!TryGetProof(context, out var proof))
+        {
+            return new DPoPProofValidationResult
+            {
+                IsError = true,
+                Error = OidcConstants.TokenErrors.InvalidDPoPProof,
+                ErrorDescription = "The DPoP header must not be repeated"
+            };
+        }
+
+        if (proof == null)
+        {
+            return null;
+        }
+
+        var result = await validator.ValidateAsync(new DPoPProofValidationContext
+        {
+            ProofToken = proof,
+            Method = HttpMethods.Post,
+            Url = GetRequestUrl(context)
+        });
+        return result;
     }
 
     /// <summary>

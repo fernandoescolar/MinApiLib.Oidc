@@ -1,16 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using System;
-using System.Collections.Generic;
-#if NET6_0_OR_GREATER
-using System.Diagnostics.CodeAnalysis;
-#endif
-using System.Linq;
-using System.Reflection;
-using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
 

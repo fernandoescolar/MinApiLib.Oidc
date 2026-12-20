@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -26,4 +27,7 @@ internal static partial class LoggerExtensions
 
     [LoggerMessage(0x2F17, LogLevel.Information, "Key discovery disabled. 404.")]
     public static partial void KeyDiscoveryDisabled(this ILogger logger);
+
+    [LoggerMessage(0x6642, LogLevel.Error, "Discovery custom entry {key} cannot be added, because it already exists.")]
+    public static partial void DiscoveryCustomEntryExists(this ILogger logger, string key);
 }

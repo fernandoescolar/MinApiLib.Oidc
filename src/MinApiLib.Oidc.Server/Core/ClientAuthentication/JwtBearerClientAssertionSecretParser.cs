@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -41,15 +42,15 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
     /// </returns>
     public async Task<ParsedSecret?> ParseAsync(HttpContext context)
     {
-        SecretLog.StartParsingJwtClientAssertion(_logger);
+        _logger.StartParsingJwtClientAssertion();
 
         if (!context.Request.HasApplicationFormContentType())
         {
-            SecretLog.ContentTypeNotForm(_logger);
+            _logger.ContentTypeNotForm();
             return null;
         }
 
-        var body = await context.Request.ReadFormAsync();
+        var body = await context.Request.ReadFormAsync(context.RequestAborted);
 
         if (body != null)
         {
@@ -61,7 +62,7 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
             {
                 if (clientAssertion.Length > _options.InputLengthRestrictions.Jwt)
                 {
-                    SecretLog.ClientAssertionTooLong(_logger);
+                    _logger.ClientAssertionTooLong();
                     return null;
                 }
 
@@ -73,7 +74,7 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
 
                 if (clientId.Length > _options.InputLengthRestrictions.ClientId)
                 {
-                    SecretLog.ClientIdTooLong(_logger);
+                    _logger.ClientIdTooLong();
                     return null;
                 }
 
@@ -88,7 +89,7 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
             }
         }
 
-        SecretLog.NoJwtClientAssertionFound(_logger);
+        _logger.NoJwtClientAssertionFound();
         return null;
     }
 
@@ -101,7 +102,7 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
         }
         catch (Exception e)
         {
-            SecretLog.CouldNotParseClientAssertion(_logger, e);
+            _logger.CouldNotParseClientAssertion(e);
             return null;
         }
     }

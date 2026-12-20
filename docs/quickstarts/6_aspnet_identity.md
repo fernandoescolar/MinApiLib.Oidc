@@ -9,8 +9,10 @@ The server works with any user store: the host checks the credentials on its log
 signed in. ASP.NET Core Identity is a good choice for a new user database. It hashes passwords, handles lockout and,
 since .NET 10, passkeys (WebAuthn).
 
-MinApiLib.Oidc has no ASP.NET Core Identity integration package (the IdentityServer `AddAspNetIdentity<TUser>()` was
-not ported). None is needed; you write three small pieces:
+[MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) does most of this for you:
+`AddAspNetIdentity<TUser>()` registers the profile service, the session check and the password grant, and
+[MinApiLib.Oidc.Identity.MongoDB](../../src/MinApiLib.Oidc.Identity.MongoDB/README.md) stores the users in MongoDB.
+This quickstart writes the pieces by hand, as the sample does, to show what they are:
 
 1. the login page checks the user with `UserManager<TUser>` and signs the user in to the server's session, with the
    user's id as subject id;

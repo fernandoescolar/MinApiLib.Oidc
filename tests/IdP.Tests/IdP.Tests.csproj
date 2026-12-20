@@ -22,4 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\apps\IdP\IdP.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -43,7 +44,7 @@ public class DefaultClaimsService : IClaimsService
     /// </returns>
     public virtual async Task<IEnumerable<Claim>> GetIdentityTokenClaimsAsync(ClaimsPrincipal subject, ResourceValidationResult resources, bool includeAllIdentityClaims, ValidatedRequest request)
     {
-        ServicesLog.GettingIdentityTokenClaims(Logger,
+        Logger.GettingIdentityTokenClaims(
             subject.GetSubjectId(),
             request.Client.ClientId);
 
@@ -84,7 +85,7 @@ public class DefaultClaimsService : IClaimsService
         }
         else
         {
-            ServicesLog.IdTokenUserClaimsOmitted(Logger);
+            Logger.IdTokenUserClaimsOmitted();
         }
 
         return outputClaims;
@@ -101,7 +102,7 @@ public class DefaultClaimsService : IClaimsService
     /// </returns>
     public virtual async Task<IEnumerable<Claim>> GetAccessTokenClaimsAsync(ClaimsPrincipal? subject, ResourceValidationResult resources, ValidatedRequest request)
     {
-        ServicesLog.GettingAccessTokenClaimsForClient(Logger, request.Client.ClientId);
+        Logger.GettingAccessTokenClaimsForClient(request.Client.ClientId);
 
         var outputClaims = new List<Claim>
         {
@@ -110,7 +111,7 @@ public class DefaultClaimsService : IClaimsService
 
         if (!string.Equals(request.ClientId, request.Client.ClientId, StringComparison.Ordinal))
         {
-            ServicesLog.ClientImpersonating(Logger, request.Client.ClientId, request.ClientId);
+            Logger.ClientImpersonating(request.Client.ClientId, request.ClientId);
         }
 
         if (request.ClientClaims != null && request.ClientClaims.Count > 0)
@@ -143,7 +144,7 @@ public class DefaultClaimsService : IClaimsService
                 outputClaims.Add(new Claim(JwtClaimTypes.Scope, OidcServerConstants.StandardScopes.OfflineAccess));
             }
 
-            ServicesLog.GettingAccessTokenClaimsForSubject(Logger, subject.GetSubjectId());
+            Logger.GettingAccessTokenClaimsForSubject(subject.GetSubjectId());
 
             outputClaims.AddRange(GetStandardSubjectClaims(subject));
             outputClaims.AddRange(GetOptionalClaims(subject));
@@ -240,7 +241,7 @@ public class DefaultClaimsService : IClaimsService
         if (claimsToFilter.Any())
         {
             var types = claimsToFilter.Select(x => x.Type);
-            ServicesLog.ProfileClaimTypesFiltered(Logger, types);
+            Logger.ProfileClaimTypesFiltered(types);
         }
         return claims.Except(claimsToFilter);
     }

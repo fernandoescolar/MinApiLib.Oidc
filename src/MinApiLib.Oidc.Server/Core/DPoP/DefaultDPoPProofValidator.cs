@@ -1,6 +1,5 @@
-using IDPoPReplayCache = MinApiLib.Oidc.DPoP.IDPoPReplayCache;
-using SharedDPoPProofValidator = MinApiLib.Oidc.DPoP.DPoPProofValidator;
-using SharedDPoPProofValidationOptions = MinApiLib.Oidc.DPoP.DPoPProofValidationOptions;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace MinApiLib.Oidc.Server.Core.DPoP;
 
@@ -60,7 +59,7 @@ public class DefaultDPoPProofValidator : IDPoPProofValidator
         {
             if (result.Exception != null)
             {
-                RequestValidationLog.DPoPProofException(_logger, result.Error!, result.Exception);
+                _logger.DPoPProofException(result.Error!, result.Exception);
             }
 
             return Invalid(result.Error!);
@@ -75,7 +74,7 @@ public class DefaultDPoPProofValidator : IDPoPProofValidator
 
     private DPoPProofValidationResult Invalid(string description)
     {
-        RequestValidationLog.DPoPValidationFailed(_logger, description);
+        _logger.DPoPValidationFailed(description);
         return new DPoPProofValidationResult
         {
             IsError = true,
@@ -90,15 +89,7 @@ public class DefaultDPoPProofValidator : IDPoPProofValidator
     /// </summary>
     private sealed class ReplayCache(IReplayCache cache) : IDPoPReplayCache
     {
-        public async ValueTask<bool> TryAddAsync(string key, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
-        {
-            if (await cache.ExistsAsync(ReplayCachePurpose, key))
-            {
-                return false;
-            }
-
-            await cache.AddAsync(ReplayCachePurpose, key, expiresAt);
-            return true;
-        }
+        public ValueTask<bool> TryAddAsync(string key, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
+            => new(cache.TryAddAsync(ReplayCachePurpose, key, expiresAt, cancellationToken));
     }
 }

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -12,8 +13,6 @@ internal static partial class LoggerExtensions
     [LoggerMessage(0x0F22, LogLevel.Trace, "Access token issued for {clientId} / {subjectId}: {token}")]
     public static partial void AccessTokenIssued(this ILogger logger, string clientId, string subjectId, string token);
 
-    [LoggerMessage(0x2F35, LogLevel.Error, "Malformed request body. aborting.")]
-    public static partial void MalformedRequestBody(this ILogger logger);
 
     [LoggerMessage(0x0F11, LogLevel.Information, "Starting OidcServer version {version}")]
     public static partial void StartingOidcServer(this ILogger logger, string version);
@@ -62,4 +61,19 @@ internal static partial class LoggerExtensions
 
     [LoggerMessage(0x0F1E, LogLevel.Debug, "Using {scheme} as default ASP.NET Core scheme for forbid")]
     public static partial void DefaultForbidScheme(this ILogger logger, string? scheme);
+
+    [LoggerMessage(0x6005, LogLevel.Trace, "Client provided no scopes - checking allowed scopes list")]
+    public static partial void NoScopesProvided(this ILogger logger);
+
+    [LoggerMessage(0x6006, LogLevel.Trace, "Defaulting to: {scopes}")]
+    public static partial void DefaultingToScopes(this ILogger logger, string scopes);
+
+    [LoggerMessage(0x6404, LogLevel.Trace, "AuthorizationRequest being returned")]
+    public static partial void AuthorizationRequestReturned(this ILogger logger);
+
+    [LoggerMessage(0x6405, LogLevel.Trace, "No AuthorizationRequest being returned")]
+    public static partial void NoAuthorizationRequestReturned(this ILogger logger);
+
+    [LoggerMessage(0x663C, LogLevel.Information, "Interaction error: User denied consent to required scopes")]
+    public static partial void UserDeniedRequiredScopes(this ILogger logger);
 }

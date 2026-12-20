@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>ASP.NET Core Identity for MinApiLib.Oidc.Server: the users' claims in the tokens, sessions that end when the security stamp changes, and the resource owner password grant, for any Identity store.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>OAuth2;OAuth 2.0;OpenID Connect;OIDC;ASP.NET Core Identity;Identity;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinApiLib.Oidc.Server\MinApiLib.Oidc.Server.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

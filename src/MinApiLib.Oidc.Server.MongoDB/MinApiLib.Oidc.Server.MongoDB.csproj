@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>MongoDB stores for MinApiLib.Oidc.Server: clients, resources, CORS origins, persisted grants, device codes and signing keys, with TTL indexes that expire grants and device codes.</Description>
+    <Description>MongoDB stores for MinApiLib.Oidc.Server: clients, resources, CORS origins, persisted grants, device codes and signing keys, with TTL indexes that expire grants and device codes, and optional batched writes of grants.</Description>
     <Product>MinApiLib.Oidc</Product>
     <PackageTags>OAuth2;OAuth 2.0;OpenID Connect;OIDC;MongoDB;MinApiLib</PackageTags>
     <Nullable>enable</Nullable>
@@ -8,10 +8,16 @@
   <ItemGroup>
     <ProjectReference Include="..\MinApiLib.Oidc.Server\MinApiLib.Oidc.Server.csproj" />
     <PackageReference Include="MongoDB.Driver" />
+    <PackageReference Include="System.Reactive" />
   </ItemGroup>
   <ItemGroup>
     <!-- The package ships its own README instead of the repository's. -->
     <None Remove="$(RepoRoot)README.md" />
     <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>MinApiLib.Oidc.Server.MongoDB.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

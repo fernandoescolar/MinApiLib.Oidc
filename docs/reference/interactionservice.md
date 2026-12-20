@@ -4,7 +4,7 @@
 
 # Interaction Service
 
-The `IOidcServerInteractionService` interface (namespace `MinApiLib.Oidc.Server.Features.Interaction`) provides the
+The `IOidcServerInteractionService` interface (namespace `MinApiLib.Oidc.Server.Core.Interaction`) provides the
 services the host's UI pages (login, consent, logout, error) use to communicate with the server. It is available
 from the dependency injection system. In a MinApiLib endpoint, add it to the request with `[FromServices]`, as the
 login, logout and error pages of [samples/Server](../../samples/Server) do.
@@ -167,7 +167,7 @@ The data for the error page.
 
 ## LogoutRequest
 
-The request from a client to sign the user out (namespace `MinApiLib.Oidc.Server.Features.Session`).
+The request from a client to sign the user out (namespace `MinApiLib.Oidc.Server.Core.Sessions`).
 
 `ClientId`
 : The client that initiated the request.

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -47,18 +48,18 @@ public class ValidatingClientStore<T> : IClientStore
 
         if (client != null)
         {
-            SecretLog.CallingClientConfigurationValidator(_logger, _validatorType);
+            _logger.CallingClientConfigurationValidator(_validatorType);
 
             var context = new ClientConfigurationValidationContext(client);
             await _validator.ValidateAsync(context);
 
             if (context.IsValid)
             {
-                SecretLog.ClientConfigurationValidationSucceeded(_logger, client.ClientId);
+                _logger.ClientConfigurationValidationSucceeded(client.ClientId);
                 return client;
             }
 
-            SecretLog.InvalidClientConfiguration(_logger, client.ClientId, context.ErrorMessage);
+            _logger.InvalidClientConfiguration(client.ClientId, context.ErrorMessage);
             await _events.RaiseAsync(new InvalidClientConfigurationEvent(client, context.ErrorMessage));
 
             return null;

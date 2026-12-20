@@ -15,7 +15,9 @@ and [MinApiLib.Oidc.Http](../src/MinApiLib.Oidc.Http/README.md).
 | [Worker](Worker) | | Console application: calls the API with its own token (client credentials) and prints each request |
 
 The web applications are built with [MinApiLib](https://github.com/fernandoescolar/MinApiLib) endpoint records, and
-their pages with React (see [The frontend](#the-frontend)).
+their pages with React (see [The frontend](#the-frontend)). Their code is flat on purpose, with a few folders and each
+endpoint's request next to it, so that each application reads in one sitting. [`apps/IdP`](../apps/IdP/README.md)
+shows the vertical slice layout of a complete application.
 
 ## Run
 
@@ -198,7 +200,8 @@ and counter included. The server keeps the state of each ceremony in an encrypte
    passkey says `swk` instead of `hwk`. The access token carries the same claims, for the API.
 
 The normal login page offers the passkey too, as a button and in the user name field's autofill. The sign-in with
-the key happens in [PasskeyEndpoints.cs](Server/Pages/PasskeyEndpoints.cs), and [Login.cs](Server/Login.cs) decides
+the key happens in [PasskeyRequestOptions.cs](Server/Pages/PasskeyRequestOptions.cs) and
+[PasskeyLoginForm.cs](Server/Pages/PasskeyLoginForm.cs), and [Login.cs](Server/Login.cs) decides
 `amr` and `acr`. The web client keeps `acr` with `options.ClaimActions.Remove("acr")`, because the OpenID Connect
 handler drops it by default.
 

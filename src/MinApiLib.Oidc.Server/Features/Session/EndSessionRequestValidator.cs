@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -92,7 +93,7 @@ public class EndSessionRequestValidator : IEndSessionRequestValidator
     /// <inheritdoc />
     public async Task<EndSessionValidationResult> ValidateAsync(NameValueCollection parameters, ClaimsPrincipal? subject)
     {
-        RequestValidationLog.StartEndSessionValidation(Logger);
+        Logger.StartEndSessionValidation();
 
         var isAuthenticated = subject.IsAuthenticated();
 
@@ -197,7 +198,7 @@ public class EndSessionRequestValidator : IEndSessionRequestValidator
             }
             else
             {
-                RequestValidationLog.InvalidPostLogoutRedirectUri(Logger, redirectUri);
+                Logger.InvalidPostLogoutRedirectUri(redirectUri);
             }
         }
 
@@ -225,12 +226,12 @@ public class EndSessionRequestValidator : IEndSessionRequestValidator
             if (Logger.IsEnabled(LogLevel.Information))
             {
                 var log = new EndSessionRequestValidationLog(request);
-                RequestValidationLog.EndSessionValidationFailureWithDetails(Logger, message, log);
+                Logger.EndSessionValidationFailureWithDetails(message, log);
             }
         }
         else
         {
-            RequestValidationLog.EndSessionValidationFailure(Logger, message);
+            Logger.EndSessionValidationFailure(message);
         }
 
         return new EndSessionValidationResult
@@ -250,7 +251,7 @@ public class EndSessionRequestValidator : IEndSessionRequestValidator
         if (Logger.IsEnabled(LogLevel.Information))
         {
             var log = new EndSessionRequestValidationLog(request);
-            RequestValidationLog.EndSessionValidationSuccess(Logger, log);
+            Logger.EndSessionValidationSuccess(log);
         }
     }
 

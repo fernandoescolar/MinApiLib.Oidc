@@ -1,9 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using System.Collections.Generic;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
 
@@ -44,4 +44,4 @@ public class AuthorizationCodeTokenRequest : TokenRequest
     /// The code verifier.
     /// </value>
     public string? CodeVerifier { get; set; }
-}
+}

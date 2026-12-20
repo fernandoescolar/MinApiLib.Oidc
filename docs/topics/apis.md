@@ -117,7 +117,7 @@ over the request above. Otherwise, use JWT access tokens, which `AddJwtBearer` v
 
 APIs hosted in the server's own application can validate the server's access tokens in process, JWT or reference,
 with the local API authentication handler of `MinApiLib.Oidc.Server` (namespace
-`MinApiLib.Oidc.Server.Features.LocalApi`):
+`MinApiLib.Oidc.Server.LocalApi`):
 
 ```csharp
 builder.Services.AddLocalApiAuthentication();

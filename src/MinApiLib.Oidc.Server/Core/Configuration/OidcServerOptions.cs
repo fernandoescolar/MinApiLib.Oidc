@@ -1,8 +1,7 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
-
-using CorsOptions = MinApiLib.Oidc.Server.Core.Cors.CorsOptions;
 
 namespace MinApiLib.Oidc.Server.Core.Configuration;
 
@@ -143,6 +142,11 @@ public class OidcServerOptions
     /// Gets or sets the device flow options.
     /// </summary>
     public DeviceFlowOptions DeviceFlow { get; set; } = new DeviceFlowOptions();
+
+    /// <summary>
+    /// Gets or sets the token exchange options (RFC 8693).
+    /// </summary>
+    public TokenExchangeOptions TokenExchange { get; set; } = new TokenExchangeOptions();
 
     /// <summary>
     /// Gets or sets the logging options

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -55,7 +56,7 @@ internal class UserInfoRequestValidator : IUserInfoRequestValidator
         var subClaim = tokenResult.Claims.SingleOrDefault(c => c.Type == JwtClaimTypes.Subject);
         if (subClaim == null)
         {
-            RequestValidationLog.UserInfoNoSubClaim(_logger);
+            _logger.UserInfoNoSubClaim();
 
             return new UserInfoRequestValidationResult
             {
@@ -72,7 +73,7 @@ internal class UserInfoRequestValidator : IUserInfoRequestValidator
 
         if (isActiveContext.IsActive == false)
         {
-            RequestValidationLog.UserInfoUserNotActive(_logger, subject.GetSubjectId());
+            _logger.UserInfoUserNotActive(subject.GetSubjectId());
 
             return new UserInfoRequestValidationResult
             {

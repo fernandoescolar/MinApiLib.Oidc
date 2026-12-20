@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -41,7 +42,7 @@ public class SecretParser : ISecretsListParser
                 continue;
             }
 
-            SecretLog.ParserFoundSecret(_logger, parser.GetType().Name);
+            _logger.ParserFoundSecret(parser.GetType().Name);
 
             if (parsedSecret.Type == OidcServerConstants.ParsedSecretTypes.NoSecret)
             {
@@ -55,7 +56,7 @@ public class SecretParser : ISecretsListParser
                 credential.Type != OidcServerConstants.ParsedSecretTypes.X509Certificate &&
                 parsedSecret.Type != OidcServerConstants.ParsedSecretTypes.X509Certificate)
             {
-                SecretLog.MultipleAuthenticationMethods(_logger);
+                _logger.MultipleAuthenticationMethods();
                 return null;
             }
 
@@ -69,11 +70,11 @@ public class SecretParser : ISecretsListParser
 
         if (bestSecret != null)
         {
-            SecretLog.SecretIdFound(_logger, bestSecret.Id);
+            _logger.SecretIdFound(bestSecret.Id);
             return bestSecret;
         }
 
-        SecretLog.ParserFoundNoSecret(_logger);
+        _logger.ParserFoundNoSecret();
         return null;
     }
 

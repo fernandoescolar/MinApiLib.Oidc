@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -40,7 +41,7 @@ public class BasicAuthenticationSecretParser : ISecretParser
     /// </returns>
     public Task<ParsedSecret?> ParseAsync(HttpContext context)
     {
-        SecretLog.StartParsingBasicAuthentication(_logger);
+        _logger.StartParsingBasicAuthentication();
 
         var notfound = Task.FromResult<ParsedSecret?>(null);
         var authorizationHeader = context.Request.Headers["Authorization"].FirstOrDefault();
@@ -65,19 +66,19 @@ public class BasicAuthenticationSecretParser : ISecretParser
         }
         catch (FormatException)
         {
-            SecretLog.MalformedBasicAuthenticationCredential(_logger);
+            _logger.MalformedBasicAuthenticationCredential();
             return notfound;
         }
         catch (ArgumentException)
         {
-            SecretLog.MalformedBasicAuthenticationCredential(_logger);
+            _logger.MalformedBasicAuthenticationCredential();
             return notfound;
         }
 
         var ix = pair.IndexOf(':');
         if (ix == -1)
         {
-            SecretLog.MalformedBasicAuthenticationCredential(_logger);
+            _logger.MalformedBasicAuthenticationCredential();
             return notfound;
         }
 
@@ -88,7 +89,7 @@ public class BasicAuthenticationSecretParser : ISecretParser
         {
             if (clientId.Length > _options.InputLengthRestrictions.ClientId)
             {
-                SecretLog.ClientIdTooLong(_logger);
+                _logger.ClientIdTooLong();
                 return notfound;
             }
 
@@ -96,7 +97,7 @@ public class BasicAuthenticationSecretParser : ISecretParser
             {
                 if (secret.Length > _options.InputLengthRestrictions.ClientSecret)
                 {
-                    SecretLog.ClientSecretTooLong(_logger);
+                    _logger.ClientSecretTooLong();
                     return notfound;
                 }
 
@@ -111,7 +112,7 @@ public class BasicAuthenticationSecretParser : ISecretParser
             }
             else
             {
-                SecretLog.ClientIdWithoutSecretFound(_logger);
+                _logger.ClientIdWithoutSecretFound();
 
                 var parsedSecret = new ParsedSecret
                 {
@@ -123,7 +124,7 @@ public class BasicAuthenticationSecretParser : ISecretParser
             }
         }
 
-        SecretLog.NoBasicAuthenticationSecretFound(_logger);
+        _logger.NoBasicAuthenticationSecretFound();
         return notfound;
     }
 

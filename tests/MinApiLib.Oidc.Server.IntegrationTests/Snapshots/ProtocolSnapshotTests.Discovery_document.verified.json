@@ -5,7 +5,6 @@
   "token_endpoint": "https://server/connect/token",
   "userinfo_endpoint": "https://server/connect/userinfo",
   "end_session_endpoint": "https://server/connect/endsession",
-  "check_session_iframe": "https://server/connect/checksession",
   "revocation_endpoint": "https://server/connect/revocation",
   "introspection_endpoint": "https://server/connect/introspect",
   "device_authorization_endpoint": "https://server/connect/deviceauthorization",
@@ -42,7 +41,8 @@
     "authorization_code",
     "client_credentials",
     "refresh_token",
-    "urn:ietf:params:oauth:grant-type:device_code"
+    "urn:ietf:params:oauth:grant-type:device_code",
+    "urn:ietf:params:oauth:grant-type:token-exchange"
   ],
   "response_types_supported": [
     "code",

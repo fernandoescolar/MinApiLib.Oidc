@@ -68,7 +68,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using MinApiLib.Oidc.Server.Core.Models;
-using MinApiLib.Oidc.Server.Features.Interaction;
+using MinApiLib.Oidc.Server.Core.Interaction;
 
 var builder = WebApplication.CreateBuilder(args);
 

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -42,7 +43,7 @@ public class IntrospectionResponseGenerator : IIntrospectionResponseGenerator
     /// <returns></returns>
     public virtual async Task<Dictionary<string, object>> ProcessAsync(IntrospectionRequestValidationResult validationResult)
     {
-        ResponseAndHostingLog.CreatingIntrospectionResponse(Logger);
+        Logger.CreatingIntrospectionResponse();
 
         var response = new Dictionary<string, object>
         {
@@ -51,7 +52,7 @@ public class IntrospectionResponseGenerator : IIntrospectionResponseGenerator
 
         if (validationResult.IsActive == false)
         {
-            ResponseAndHostingLog.CreatingInactiveIntrospectionResponse(Logger);
+            Logger.CreatingInactiveIntrospectionResponse();
             await Events.RaiseAsync(new TokenIntrospectionSuccessEvent(validationResult));
 
             return response;
@@ -62,7 +63,7 @@ public class IntrospectionResponseGenerator : IIntrospectionResponseGenerator
             return response;
         }
 
-        ResponseAndHostingLog.CreatingActiveIntrospectionResponse(Logger);
+        Logger.CreatingActiveIntrospectionResponse();
 
         response = (validationResult.Claims ?? []).Where(c => c.Type != JwtClaimTypes.Scope).ToClaimsDictionary();
 
@@ -97,7 +98,7 @@ public class IntrospectionResponseGenerator : IIntrospectionResponseGenerator
         }
         else
         {
-            ResponseAndHostingLog.ExpectedScopeMissing(Logger, apiScopes);
+            Logger.ExpectedScopeMissing(apiScopes);
             await Events.RaiseAsync(new TokenIntrospectionFailureEvent(validationResult.Api.Name, "Expected scopes are missing", validationResult.Token, apiScopes, tokenScopes.Select(s => s.Value)));
         }
 

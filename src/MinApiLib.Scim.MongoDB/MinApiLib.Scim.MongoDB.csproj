@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>MongoDB for MinApiLib.Scim: translates SCIM 2.0 filters and sorts into MongoDB queries over your own documents, through a map of the attributes a resource supports.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>SCIM;SCIM 2.0;Provisioning;MongoDB;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MinApiLib.Scim\MinApiLib.Scim.csproj" />
+    <PackageReference Include="MongoDB.Driver" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

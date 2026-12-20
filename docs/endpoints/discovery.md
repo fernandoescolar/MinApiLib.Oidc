@@ -34,7 +34,6 @@ Content-Type: application/json; charset=UTF-8
   "token_endpoint": "https://login.example.com/connect/token",
   "userinfo_endpoint": "https://login.example.com/connect/userinfo",
   "end_session_endpoint": "https://login.example.com/connect/endsession",
-  "check_session_iframe": "https://login.example.com/connect/checksession",
   "revocation_endpoint": "https://login.example.com/connect/revocation",
   "introspection_endpoint": "https://login.example.com/connect/introspect",
   "device_authorization_endpoint": "https://login.example.com/connect/deviceauthorization",
@@ -66,7 +65,8 @@ Content-Type: application/json; charset=UTF-8
 }
 ```
 
-The values follow the configuration: the registered extension grant types are added to `grant_types_supported`,
+The values follow the configuration: `urn:ietf:params:oauth:grant-type:token-exchange` is in `grant_types_supported`
+unless `TokenExchange.Enabled` is `false`, the registered extension grant types are added to it,
 `mtls_endpoint_aliases` appears when mutual TLS is enabled and `require_pushed_authorization_requests` when
 `PushedAuthorization.Required` is set. The deprecated response types (implicit, and those that return an access token
 from the authorize endpoint) and the `password` grant are never published, although clients that opt in can use them.

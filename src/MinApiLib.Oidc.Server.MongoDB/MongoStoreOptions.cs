@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace MinApiLib.Oidc.Server.MongoDB;
 
 /// <summary>
@@ -45,4 +48,9 @@ public sealed class MongoStoreOptions
     /// about once a minute, and the server rejects expired entries until then.
     /// </remarks>
     public bool CreateIndexes { get; set; } = true;
+
+    /// <summary>
+    /// Writing persisted grants in batches, one bulk write per batch. Off by default.
+    /// </summary>
+    public GrantWriteBatchingOptions GrantWriteBatching { get; } = new();
 }

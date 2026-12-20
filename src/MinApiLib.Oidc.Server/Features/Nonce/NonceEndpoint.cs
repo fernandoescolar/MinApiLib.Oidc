@@ -1,4 +1,5 @@
-using MinApiLib.Endpoints;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace MinApiLib.Oidc.Server.Features.Nonce;
 
@@ -43,7 +44,7 @@ internal abstract record NonceEndpoint(string Path) : PostHandlerAsync<NonceEndp
             return Error(OidcConstants.TokenErrors.InvalidGrant, $"client should be allowed to use grant type {GrantType.NoncePattern}");
         }
 
-        var form = (await context.Request.ReadFormAsync(cancellationToken)).AsNameValueCollection();
+        var form = await context.Request.ReadFormParametersAsync(cancellationToken);
         logger.CallingIntoNonceRequestValidator(request.RequestValidator.GetType().FullName);
 
         var requestResult = await request.RequestValidator.ValidateRequestAsync(form, clientResult);

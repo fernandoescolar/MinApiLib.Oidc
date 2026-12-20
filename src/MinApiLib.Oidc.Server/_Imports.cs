@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 global using MinApiLib.Oidc.Server.Core.ClientAuthentication;
 global using MinApiLib.Oidc.Server.Core.Clients;
 global using MinApiLib.Oidc.Server.Core.Configuration;
@@ -18,17 +21,18 @@ global using MinApiLib.Oidc.Server.Core.Stores.Serialization;
 global using MinApiLib.Oidc.Server.Core.TokenServices;
 global using MinApiLib.Oidc.Server.Core.Users;
 global using MinApiLib.Oidc.Server.Core.Validation;
+global using MinApiLib.Oidc.Server.Core.DeviceFlow;
+global using MinApiLib.Oidc.Server.Core.Interaction;
+global using MinApiLib.Oidc.Server.Core.Sessions;
+global using MinApiLib.Oidc.Server.Core.Sessions.FederatedSignOut;
 global using MinApiLib.Oidc.Server.Features.Authorize;
 global using MinApiLib.Oidc.Server.Features.DeviceFlow;
 global using MinApiLib.Oidc.Server.Features.Discovery;
-global using MinApiLib.Oidc.Server.Features.Interaction;
 global using MinApiLib.Oidc.Server.Features.Introspection;
-global using MinApiLib.Oidc.Server.Features.LocalApi;
+global using MinApiLib.Oidc.Server.LocalApi;
 global using MinApiLib.Oidc.Server.Features.Nonce;
-global using MinApiLib.Oidc.Server.Features.PushedAuthorization;
 global using MinApiLib.Oidc.Server.Features.Revocation;
 global using MinApiLib.Oidc.Server.Features.Session;
-global using MinApiLib.Oidc.Server.Features.Session.FederatedSignOut;
 global using MinApiLib.Oidc.Server.Features.Tokens;
 global using MinApiLib.Oidc.Server.Features.Tokens.Grants;
 global using MinApiLib.Oidc.Server.Features.UserInfo;
@@ -46,6 +50,7 @@ global using Microsoft.AspNetCore.Authentication;
 global using Microsoft.AspNetCore.Authentication.Cookies;
 global using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 global using Microsoft.AspNetCore.Builder;
+global using Microsoft.AspNetCore.Hosting;
 global using Microsoft.AspNetCore.Cors.Infrastructure;
 global using Microsoft.AspNetCore.DataProtection;
 global using Microsoft.AspNetCore.Http;
@@ -86,3 +91,16 @@ global using static MinApiLib.Oidc.Server.OidcServerConstants;
 global using Base64Url = System.Buffers.Text.Base64Url;
 global using MinApiLib.DependencyInjection;
 global using FromServicesAttribute = Microsoft.AspNetCore.Mvc.FromServicesAttribute;
+
+global using System.Diagnostics.CodeAnalysis;
+global using System.Net.Sockets;
+global using System.Text.Json.Serialization.Metadata;
+global using System.Text.RegularExpressions;
+global using System.Threading.Channels;
+global using Microsoft.AspNetCore.Routing;
+global using Microsoft.Extensions.Hosting;
+global using MinApiLib.Endpoints;
+global using CorsOptions = MinApiLib.Oidc.Server.Core.Cors.CorsOptions;
+global using IDPoPReplayCache = MinApiLib.Oidc.DPoP.IDPoPReplayCache;
+global using SharedDPoPProofValidationOptions = MinApiLib.Oidc.DPoP.DPoPProofValidationOptions;
+global using SharedDPoPProofValidator = MinApiLib.Oidc.DPoP.DPoPProofValidator;

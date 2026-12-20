@@ -1,7 +1,7 @@
-namespace IdP.Infrastructure;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
-/// <summary>A page of results of a list API.</summary>
-public sealed record Page<T>(IReadOnlyList<T> Items, long Total, int PageNumber, int PageSize);
+namespace IdP.Infrastructure;
 
 public static class Paging
 {
@@ -10,14 +10,8 @@ public static class Paging
     public static int Number(int? page) => Math.Max(page ?? 1, 1);
 
     public static int Skip(int? page, int? pageSize) => (Number(page) - 1) * Size(pageSize);
-}
 
-/// <summary>Validation errors of an API body, as RFC 9457 problem details.</summary>
-public static class ApiErrors
-{
-    public static IResult Validation(string message, string? field = null)
-        => Results.ValidationProblem(new Dictionary<string, string[]> { [field ?? string.Empty] = [message] });
-
-    public static IResult Identity(IdentityResult result)
-        => Results.ValidationProblem(result.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
+    /// <summary>The documents of page <paramref name="page"/>, of <paramref name="pageSize"/> documents each.</summary>
+    public static IFindFluent<TDocument, TDocument> Page<TDocument>(this IFindFluent<TDocument, TDocument> find, int? page, int? pageSize)
+        => find.Skip(Skip(page, pageSize)).Limit(Size(pageSize));
 }

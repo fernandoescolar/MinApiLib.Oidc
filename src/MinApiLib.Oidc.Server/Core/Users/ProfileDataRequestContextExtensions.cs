@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -43,7 +44,7 @@ public static class ProfileDataRequestContextExtensions
     /// <param name="logger">The logger.</param>
     public static void LogProfileRequest(this ProfileDataRequestContext context, ILogger logger)
     {
-        SecretLog.ProfileRequested(logger,
+        logger.ProfileRequested(
             context.Subject.GetSubjectId(),
             context.Client.ClientName ?? context.Client.ClientId,
             context.RequestedClaimTypes,
@@ -57,6 +58,6 @@ public static class ProfileDataRequestContextExtensions
     /// <param name="logger">The logger.</param>
     public static void LogIssuedClaims(this ProfileDataRequestContext context, ILogger logger)
     {
-        SecretLog.IssuedClaims(logger, context.IssuedClaims.Select(c => c.Type));
+        logger.IssuedClaims(context.IssuedClaims.Select(c => c.Type));
     }
 }

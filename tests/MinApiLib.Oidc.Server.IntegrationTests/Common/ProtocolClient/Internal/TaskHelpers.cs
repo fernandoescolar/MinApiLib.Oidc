@@ -1,10 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using System.Threading.Tasks;
-using System.Runtime.CompilerServices;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
 
@@ -28,4 +27,4 @@ public static class TaskHelpers
 
 	internal static ConfiguredTaskAwaitable<TResult> ConfigureAwait<TResult>(this Task<TResult> task)
 		=> task.ConfigureAwait(!CanConfigureAwaitFalse);
-}
+}

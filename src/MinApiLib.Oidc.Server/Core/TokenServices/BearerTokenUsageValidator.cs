@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -31,7 +32,7 @@ internal class BearerTokenUsageValidator
         var result = ValidateAuthorizationHeader(context);
         if (result.TokenFound)
         {
-            RequestValidationLog.BearerTokenFoundInHeader(_logger);
+            _logger.BearerTokenFoundInHeader();
             return result;
         }
 
@@ -40,12 +41,12 @@ internal class BearerTokenUsageValidator
             result = await ValidatePostBodyAsync(context);
             if (result.TokenFound)
             {
-                RequestValidationLog.BearerTokenFoundInBody(_logger);
+                _logger.BearerTokenFoundInBody();
                 return result;
             }
         }
 
-        RequestValidationLog.BearerTokenNotFound(_logger);
+        _logger.BearerTokenNotFound();
         return new BearerTokenUsageValidationResult();
     }
 
@@ -88,7 +89,7 @@ internal class BearerTokenUsageValidator
             }
             else
             {
-                RequestValidationLog.UnexpectedAuthorizationHeaderFormat(_logger, header);
+                _logger.UnexpectedAuthorizationHeaderFormat(header);
             }
         }
 
@@ -102,7 +103,7 @@ internal class BearerTokenUsageValidator
     /// <returns></returns>
     public async Task<BearerTokenUsageValidationResult> ValidatePostBodyAsync(HttpContext context)
     {
-        var token = (await context.Request.ReadFormAsync())["access_token"].FirstOrDefault();
+        var token = (await context.Request.ReadFormAsync(context.RequestAborted))["access_token"].FirstOrDefault();
         if (token.IsPresent())
         {
             return new BearerTokenUsageValidationResult

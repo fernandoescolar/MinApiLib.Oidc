@@ -1,13 +1,35 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 global using System.Net;
 global using System.Net.Http.Json;
+global using System.Reflection;
+global using System.Reflection.Emit;
 global using System.Text.Json;
 global using System.Text.RegularExpressions;
 
 global using Microsoft.AspNetCore.Hosting;
 global using Microsoft.AspNetCore.Mvc.Testing;
+global using Microsoft.Extensions.Caching.Distributed;
+global using Microsoft.Extensions.Caching.StackExchangeRedis;
 global using Microsoft.Extensions.Configuration;
 global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.DependencyInjection.Extensions;
+
+global using MinApiLib.Oidc.Redis;
+global using MinApiLib.Oidc.Server.Core.DPoP;
+global using MinApiLib.Oidc.Server.Core.Stores;
+global using MinApiLib.Oidc.Identity.MongoDB;
 
 global using MongoDB.Driver;
 
 global using Testcontainers.MongoDb;
+
+global using System.Net.Http.Headers;
+global using System.Security.Cryptography;
+global using System.Text;
+global using IdP.Data;
+global using Microsoft.AspNetCore.Http.Metadata;
+global using Microsoft.AspNetCore.Identity;
+global using Microsoft.AspNetCore.Routing;
+global using MinApiLib.Testing.Architecture;

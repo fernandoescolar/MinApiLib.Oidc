@@ -1,0 +1,69 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
+namespace IdP.Features.UpdateProfile;
+
+/// <summary>Saves the user's own profile. A new e-mail is not saved: a link to confirm it is sent there.</summary>
+public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile")
+{
+    protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
+        => builder
+            .RequireUser()
+            .Produces<Response>()
+            .ProducesValidationProblem()
+            .WithName("UpdateProfile")
+            .WithTags("Account");
+
+    protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await CurrentUser.FindAsync(request.HttpContext, request.Users);
+        if (user == null)
+        {
+            return ApiErrors.Unauthorized();
+        }
+
+        var body = request.Body;
+        user.FirstName = body.FirstName?.Trim();
+        user.LastName = body.LastName?.Trim();
+        user.PhoneNumber = string.IsNullOrWhiteSpace(body.PhoneNumber) ? null : body.PhoneNumber.Trim();
+        if (body.Attributes != null)
+        {
+            // Only the user's own free attributes; the identity claims have their own fields.
+            foreach (var (key, value) in body.Attributes.Where(a => a.Key is not (JwtClaimTypes.Role or IdPClaimTypes.Groups or JwtClaimTypes.Subject)))
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    user.Attributes.Remove(key);
+                }
+                else
+                {
+                    user.Attributes[key] = value.Trim();
+                }
+            }
+        }
+
+        // The e-mail is checked before anything is saved, so a 400 means nothing changed.
+        var newEmail = body.Email?.Trim();
+        var emailChangePending = !string.IsNullOrEmpty(newEmail) && !string.Equals(newEmail, user.Email, StringComparison.OrdinalIgnoreCase);
+        if (emailChangePending && await request.Users.FindByEmailAsync(newEmail!) != null)
+        {
+            return ApiErrors.Validation("Another account uses that e-mail.", "email");
+        }
+
+        var result = await request.Users.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            return ApiErrors.Identity(result);
+        }
+
+        if (emailChangePending)
+        {
+            await request.Emails.SendEmailChangeAsync(request.HttpContext, user, newEmail!);
+        }
+
+        await request.Events.RaiseAsync(new AuditEvent("Profile updated", user.Id, user.UserName, user.Id, "By the user"));
+        return Results.Ok(new Response(await ResponseProfile.FromAsync(user, request.Db, request.Users, cancellationToken), emailChangePending, emailChangePending ? newEmail : null));
+    }
+}

@@ -61,7 +61,7 @@ secrets. A client that fails the check is treated as unknown, and an `InvalidCli
 `AllowedGrantTypes`
 : Specifies the grant types the client is allowed to use. Use the `GrantTypes` class for the common combinations:
   `Code`, `CodeAndClientCredentials`, `Hybrid`, `HybridAndClientCredentials`, `ClientCredentials`, `DeviceFlow`,
-  `CodeAndNonce`, and the deprecated `Implicit`, `ImplicitAndClientCredentials`, `ResourceOwnerPassword` and
+  `TokenExchange`, `CodeAndNonce`, and the deprecated `Implicit`, `ImplicitAndClientCredentials`, `ResourceOwnerPassword` and
   `ResourceOwnerPasswordAndClientCredentials`. Grant types cannot contain spaces or repeat, and implicit,
   authorization code and hybrid cannot be combined with each other; setting such a list throws an
   `InvalidOperationException`. See [Grant Types](../topics/grant_types.md).

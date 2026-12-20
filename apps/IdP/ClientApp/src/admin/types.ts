@@ -42,7 +42,7 @@ export interface Dashboard {
   recentEvents: EventModel[];
 }
 
-export type GrantType = 'authorization_code' | 'client_credentials' | 'hybrid' | 'implicit' | 'password' | 'urn:ietf:params:oauth:grant-type:device_code';
+export type GrantType = 'authorization_code' | 'client_credentials' | 'hybrid' | 'implicit' | 'password' | 'urn:ietf:params:oauth:grant-type:device_code' | 'urn:ietf:params:oauth:grant-type:token-exchange';
 
 export const grantTypes: { value: GrantType; label: string; hint: string }[] = [
   { value: 'authorization_code', label: 'Authorization code', hint: 'Interactive sign-in with PKCE. Web, mobile and desktop apps.' },
@@ -51,6 +51,7 @@ export const grantTypes: { value: GrantType; label: string; hint: string }[] = [
   { value: 'implicit', label: 'Implicit', hint: 'Deprecated by OAuth 2.1; needs "Allow implicit flow".' },
   { value: 'password', label: 'Resource owner password', hint: 'Deprecated by OAuth 2.1; needs "Allow resource owner password flow".' },
   { value: 'urn:ietf:params:oauth:grant-type:device_code', label: 'Device code', hint: 'Input-constrained devices (TVs, CLIs).' },
+  { value: 'urn:ietf:params:oauth:grant-type:token-exchange', label: 'Token exchange', hint: 'Exchanges a token it holds for one with other scopes (RFC 8693). APIs calling APIs for a user.' },
 ];
 
 export interface ClientClaim {
@@ -377,4 +378,24 @@ export interface IdentityProviderInput {
   trustEmail: boolean;
   showOnLoginPage: boolean;
   order: number;
+}
+
+export interface ScimTokenModel {
+  id: string;
+  name: string;
+  createdAt: string;
+  createdBy: string | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  expired: boolean;
+}
+
+export interface ScimSettings {
+  baseUrl: string;
+  tokens: ScimTokenModel[];
+}
+
+export interface NewScimTokenResult {
+  token: ScimTokenModel;
+  value: string;
 }

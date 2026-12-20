@@ -1,5 +1,6 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
@@ -30,10 +31,6 @@
 //
 //------------------------------------------------------------------------------
 
-using System.Collections.Generic;
-using System;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 
 #pragma warning disable 1591
 #nullable disable
@@ -288,4 +285,4 @@ public class JsonWebKey
                 return false;
         }
     }
-}
+}

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -58,7 +59,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task valid_request_to_federated_signout_endpoint_should_render_page_with_iframe()
+    public async Task Valid_request_to_federated_signout_endpoint_should_render_page_with_iframe()
     {
         await _pipeline.LoginAsync(_user);
 
@@ -79,7 +80,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task valid_POST_request_to_federated_signout_endpoint_should_render_page_with_iframe()
+    public async Task Valid_POST_request_to_federated_signout_endpoint_should_render_page_with_iframe()
     {
         await _pipeline.LoginAsync(_user);
 
@@ -100,7 +101,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task no_clients_signed_into_should_not_render_page_with_iframe()
+    public async Task No_clients_signed_into_should_not_render_page_with_iframe()
     {
         await _pipeline.LoginAsync(_user);
 
@@ -113,7 +114,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task no_authenticated_user_should_not_render_page_with_iframe()
+    public async Task No_authenticated_user_should_not_render_page_with_iframe()
     {
         var response = await _pipeline.BrowserClient.GetAsync(OidcServerPipeline.FederatedSignOutUrl + "?sid=123", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -124,7 +125,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task user_not_signed_out_should_not_render_page_with_iframe()
+    public async Task User_not_signed_out_should_not_render_page_with_iframe()
     {
         _pipeline.OnFederatedSignout = ctx =>
         {
@@ -150,7 +151,7 @@ public class FederatedSignoutTests : IDisposable
     }
 
     [Fact]
-    public async Task non_200_should_not_render_page_with_iframe()
+    public async Task Non_200_should_not_render_page_with_iframe()
     {
         _pipeline.OnFederatedSignout = async ctx =>
         {

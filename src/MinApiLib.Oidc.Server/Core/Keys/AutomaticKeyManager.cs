@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace MinApiLib.Oidc.Server.Core.Keys;
 
 /// <summary>
@@ -133,7 +136,7 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
             {
                 if (_options.DeleteRetiredKeys)
                 {
-                    ServicesLog.DeletingRetiredSigningKey(_logger, stored.Id);
+                    _logger.DeletingRetiredSigningKey(stored.Id);
                     await _store.DeleteKeyAsync(stored.Id);
                 }
 
@@ -193,7 +196,7 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
         };
 
         await _store.StoreKeyAsync(stored);
-        ServicesLog.CreatedSigningKey(_logger, id, algorithm);
+        _logger.CreatedSigningKey(id, algorithm);
 
         return new LoadedKey(stored, key);
     }
@@ -219,7 +222,7 @@ internal sealed class AutomaticKeyManager : ISigningKeyManager, IDisposable
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
             // Typically a key protected by another data protection key ring: the instances do not share one.
-            ServicesLog.SigningKeyLoadFailed(_logger, ex, stored.Id);
+            _logger.SigningKeyLoadFailed(ex, stored.Id);
             return null;
         }
     }

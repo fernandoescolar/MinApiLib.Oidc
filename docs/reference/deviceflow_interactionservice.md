@@ -2,7 +2,7 @@
 
 # Device Flow Interaction Service
 
-The `IDeviceFlowInteractionService` interface (namespace `MinApiLib.Oidc.Server.Features.DeviceFlow`) provides the
+The `IDeviceFlowInteractionService` interface (namespace `MinApiLib.Oidc.Server.Core.Interaction`) provides the
 services the host's device verification page uses to communicate with the server during device flow authorization
 (RFC 8628). It is available from the dependency injection system.
 

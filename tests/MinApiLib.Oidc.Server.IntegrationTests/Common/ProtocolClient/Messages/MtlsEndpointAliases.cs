@@ -1,9 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using System.Text.Json;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
 
@@ -46,4 +46,4 @@ public class MtlsEndpointAliases
     /// </summary>
     public string? IntrospectionEndpoint => Json?.TryGetString(OidcConstants.Discovery.IntrospectionEndpoint);
         
-}
+}

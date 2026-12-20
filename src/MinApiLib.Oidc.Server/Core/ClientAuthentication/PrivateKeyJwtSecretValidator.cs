@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -46,7 +47,7 @@ public class PrivateKeyJwtSecretValidator : ISecretValidator
 
         if (!(parsedSecret.Credential is string jwtTokenString))
         {
-            SecretLog.CredentialNotString(_logger);
+            _logger.CredentialNotString();
             return fail;
         }
 
@@ -57,13 +58,13 @@ public class PrivateKeyJwtSecretValidator : ISecretValidator
         }
         catch (Exception e)
         {
-            SecretLog.CouldNotParseSecrets(_logger, e);
+            _logger.CouldNotParseSecrets(e);
             return fail;
         }
 
         if (trustedKeys.Count == 0)
         {
-            SecretLog.NoKeysToValidateClientAssertion(_logger);
+            _logger.NoKeysToValidateClientAssertion();
             return fail;
         }
 
@@ -100,38 +101,34 @@ public class PrivateKeyJwtSecretValidator : ISecretValidator
             var jwtToken = (JwtSecurityToken)token;
             if (jwtToken.Subject != jwtToken.Issuer)
             {
-                SecretLog.InvalidSubOrIss(_logger);
+                _logger.InvalidSubOrIss();
                 return fail;
             }
             var exp = jwtToken.Payload.Expiration;
             if (!exp.HasValue)
             {
-                SecretLog.ExpMissing(_logger);
+                _logger.ExpMissing();
                 return fail;
             }
 
             var jti = jwtToken.Payload.Jti;
             if (jti.IsMissing())
             {
-                SecretLog.JtiMissing(_logger);
+                _logger.JtiMissing();
                 return fail;
             }
 
-            if (await _replayCache.ExistsAsync(Purpose, jti))
+            if (!await _replayCache.TryAddAsync(Purpose, jti, DateTimeOffset.FromUnixTimeSeconds(exp.Value).AddMinutes(5)))
             {
-                SecretLog.JtiReplayDetected(_logger);
+                _logger.JtiReplayDetected();
                 return fail;
-            }
-            else
-            {
-                await _replayCache.AddAsync(Purpose, jti, DateTimeOffset.FromUnixTimeSeconds(exp.Value).AddMinutes(5));
             }
 
             return success;
         }
         catch (Exception e)
         {
-            SecretLog.JwtTokenValidationError(_logger, e);
+            _logger.JwtTokenValidationError(e);
             return fail;
         }
     }

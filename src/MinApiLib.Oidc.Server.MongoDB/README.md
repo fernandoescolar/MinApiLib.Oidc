@@ -31,6 +31,7 @@ builder.Services.AddOidcServer(options => options.KeyManagement.Enabled = true)
 | `UseForOperationalData` | `true` | Persisted grants and device codes |
 | `UseForSigningKeys` | `true` | Keys of automatic key management (`KeyManagement.Enabled`) |
 | `CreateIndexes` | `true` | Creates the indexes when the host starts |
+| `GrantWriteBatching` | off | Writes persisted grants in batches: see [Batched grant writes](#batched-grant-writes) |
 
 Turn off a group to keep it elsewhere: for example, `UseForConfiguration = false` with `AddInMemoryClients(...)`
 keeps the clients in code and only the grants in MongoDB. The registered stores are the usual ones, so
@@ -51,6 +52,38 @@ Enums are stored as strings, and unknown fields are ignored, so documents writte
 `persistedGrants` and `deviceCodes` have a TTL index on `Expiration`: MongoDB deletes expired documents, so the
 server needs no clean-up job. MongoDB checks TTL indexes about once a minute; until then the server rejects the
 expired entries itself.
+
+## Batched grant writes
+
+Each sign-in and each token refresh stores a grant. Under load, that is one MongoDB round trip per request. With
+`GrantWriteBatching`, the store groups those writes and sends one bulk write per batch:
+
+```csharp
+.AddMongoStores(options =>
+{
+    options.GrantWriteBatching.Enabled = true;
+    options.GrantWriteBatching.MaxDelay = TimeSpan.FromMilliseconds(500); // default: 1 second
+    options.GrantWriteBatching.MaxBatchSize = 200;                       // default: 100
+});
+```
+
+A batch is written when it is full or when `MaxDelay` has passed, whichever comes first, and batches are written one
+at a time, in order. The buffer is built with [System.Reactive](https://github.com/dotnet/reactive) (MIT).
+
+What it changes:
+
+- **Other instances see a batched grant later.** The instance that stored it reads it from memory until its batch is
+  written; the others don't find it until then, at most `MaxDelay` later. That is why only `refresh_token` and
+  `user_consent` are batched by default (`GrantTypes`): they are read again minutes later. An authorization code or
+  a reference token is usually read at once by whichever instance gets the next request, so add them only with
+  sticky sessions or a single instance.
+- **A used refresh token is marked as consumed with the same delay**, so with `OneTimeOnly` refresh tokens another
+  instance may accept it again during that window.
+- **Removing grants is never batched.** A grant removed while its batch waits is not written afterwards.
+- **A failed batch is logged and dropped.** The request that stored the grant has already answered, so the user
+  will have to sign in again when that refresh token is used.
+- **The queued batches are written when the host stops**, within its shutdown timeout. A process that is killed
+  loses them.
 
 ## Managing the configuration
 

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -26,4 +27,19 @@ internal static partial class LoggerExtensions
 
     [LoggerMessage(0x2F25, LogLevel.Debug, "Success validating end session request from {clientId}")]
     public static partial void SuccessValidatingEndSessionRequest(this ILogger logger, string? clientId);
+
+    [LoggerMessage(0x6047, LogLevel.Debug, "Start end session request validation")]
+    public static partial void StartEndSessionValidation(this ILogger logger);
+
+    [LoggerMessage(0x6048, LogLevel.Warning, "Invalid PostLogoutRedirectUri: {postLogoutRedirectUri}")]
+    public static partial void InvalidPostLogoutRedirectUri(this ILogger logger, string postLogoutRedirectUri);
+
+    [LoggerMessage(0x6049, LogLevel.Information, "{Message}\n{@details}")]
+    public static partial void EndSessionValidationFailureWithDetails(this ILogger logger, string message, object details);
+
+    [LoggerMessage(0x604A, LogLevel.Information, "{Message}")]
+    public static partial void EndSessionValidationFailure(this ILogger logger, string message);
+
+    [LoggerMessage(0x604B, LogLevel.Information, "End session request validation success\n{@details}")]
+    public static partial void EndSessionValidationSuccess(this ILogger logger, object details);
 }

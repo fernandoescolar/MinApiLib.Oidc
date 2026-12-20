@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -33,12 +34,12 @@ internal class IntrospectionRequestValidator : IIntrospectionRequestValidator
     /// <returns></returns>
     public async Task<IntrospectionRequestValidationResult> ValidateAsync(NameValueCollection parameters, ApiResource api)
     {
-        RequestValidationLog.IntrospectionValidationStarted(_logger);
+        _logger.IntrospectionValidationStarted();
 
         var token = parameters.Get("token");
         if (token == null)
         {
-            RequestValidationLog.IntrospectionTokenMissing(_logger);
+            _logger.IntrospectionTokenMissing();
 
             return new IntrospectionRequestValidationResult
             {
@@ -53,7 +54,7 @@ internal class IntrospectionRequestValidator : IIntrospectionRequestValidator
 
         if (tokenValidationResult.IsError)
         {
-            RequestValidationLog.IntrospectionTokenInvalid(_logger);
+            _logger.IntrospectionTokenInvalid();
 
             return new IntrospectionRequestValidationResult
             {
@@ -65,7 +66,7 @@ internal class IntrospectionRequestValidator : IIntrospectionRequestValidator
             };
         }
 
-        RequestValidationLog.IntrospectionValidationSuccess(_logger);
+        _logger.IntrospectionValidationSuccess();
 
         return new IntrospectionRequestValidationResult
         {

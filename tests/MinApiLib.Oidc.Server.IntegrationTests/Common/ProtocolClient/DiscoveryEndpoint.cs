@@ -1,10 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
-using System;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
 
@@ -132,4 +131,4 @@ public class DiscoveryEndpoint
     /// The discovery endpoint.
     /// </value>
     public string Url { get; }
-}
+}

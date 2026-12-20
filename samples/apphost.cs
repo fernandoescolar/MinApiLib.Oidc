@@ -4,6 +4,10 @@
 #:project Api/Api.csproj
 #:project WebClient/WebClient.csproj
 #:project Worker/Worker.csproj
+
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 // The dashboard and the orchestrator come as NuGet packages, so it runs with dotnet run, without the Aspire CLI.
 #:property NoWarn=$(NoWarn);ASPIRE010
 

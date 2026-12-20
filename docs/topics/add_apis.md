@@ -6,7 +6,7 @@ It's a common scenario to add API endpoints to the application that hosts the se
 the server itself issues.
 
 The server comes with a helper for that, the local API authentication handler (namespace
-`MinApiLib.Oidc.Server.Features.LocalApi`). It validates tokens with the server's own token validation, in process, so
+`MinApiLib.Oidc.Server.LocalApi`). It validates tokens with the server's own token validation, in process, so
 it needs no discovery document or HTTP calls, and it accepts reference tokens as well as JWTs. See the advanced
 section to understand more of the internal plumbing.
 

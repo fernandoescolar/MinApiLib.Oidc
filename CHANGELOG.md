@@ -17,6 +17,40 @@ so every change is listed under *Unreleased*.
   verification pages, an account console, an administration console and a JSON administration API (clients,
   resources, users, roles, groups, identity providers, sessions and tokens, signing keys, audit events). The pages are
   React + TypeScript + Tailwind. See [its README](apps/IdP/README.md).
+- **SCIM 2.0 provisioning in `apps/IdP`.** `/scim/v2` for Microsoft Entra ID, Okta and other provisioning systems,
+  built on `MinApiLib.Scim` and `MinApiLib.Scim.MongoDB`. Provisioning systems authenticate with SCIM tokens, created
+  and revoked in the administration console and stored hashed; the provisioned attributes become claims of the user.
+- **Redis in `apps/IdP`.** With `ConnectionStrings__Redis`, the IdP keeps its distributed cache in Redis and uses
+  `MinApiLib.Oidc.Redis` for the replay cache, so several instances accept each DPoP proof and client assertion once.
+  The Aspire AppHost (`apps/apphost.cs`) starts a Redis container for it.
+- **Batched grant writes in `apps/IdP`.** The IdP turns on `GrantWriteBatching` of `MinApiLib.Oidc.Server.MongoDB`:
+  refresh tokens and consents go to MongoDB in bulk writes, at most a second later.
+- **`apps/IdP` on the Identity packages.** Its users and roles derive from `MongoIdentityUser` and
+  `MongoIdentityRole`, and its Identity store, profile service and session check come from
+  `MinApiLib.Oidc.Identity.MongoDB` and `MinApiLib.Oidc.Identity`. The documents in MongoDB keep their shape, and the
+  TOTP secrets and recovery codes stored before still work.
+
+### New packages
+
+- **`MinApiLib.Scim`.** SCIM 2.0 (RFC 7643, RFC 7644) server endpoints for ASP.NET Core over your own user and group
+  store: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension,
+  discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`) and SCIM errors. The host implements
+  `IScimUserProvider`, `IScimGroupProvider` and `IScimAuthenticator`; the package parses the filters, applies the
+  PATCH operations and projects the attributes. See [its README](src/MinApiLib.Scim/README.md).
+- **`MinApiLib.Scim.MongoDB`.** Translates SCIM filters and sorts into MongoDB queries through a map of the supported
+  attributes. See [its README](src/MinApiLib.Scim.MongoDB/README.md).
+- **`MinApiLib.Oidc.Identity`.** ASP.NET Core Identity for the server, over any Identity store:
+  `AddAspNetIdentity<TUser>()` registers a profile service with the users' claims, a factory for the server session,
+  a check of the session cookie against the security stamp, and the resource owner password grant. The profile
+  service is meant to be derived from. See [its README](src/MinApiLib.Oidc.Identity/README.md).
+- **`MinApiLib.Oidc.Identity.MongoDB`.** ASP.NET Core Identity stores on MongoDB (`AddMongoStores<TUser, TRole>()`):
+  passwords, lockout, e-mail and phone, TOTP, recovery codes, passkeys, external logins, roles and claims, in one
+  document per user. `MongoIdentityUser` and `MongoIdentityRole` are used as they are or derived from. See
+  [its README](src/MinApiLib.Oidc.Identity.MongoDB/README.md).
+- **`MinApiLib.Oidc.Redis`.** Redis replay caches: `AddRedisReplayCache()` for the server and
+  `AddRedisDPoPReplayCache()` for APIs that use `MinApiLib.Oidc.JwtBearer`. Each DPoP proof and client assertion is
+  recorded with one `SET NX`, so it is accepted once across every instance. They share the connection of the Redis
+  distributed cache (`AddStackExchangeRedisCache`). See [its README](src/MinApiLib.Oidc.Redis/README.md).
 
 ### Moving from IdentityServer4
 
@@ -25,16 +59,24 @@ Read this before you move a host from IdentityServer4 4.1.2 to `MinApiLib.Oidc.S
 - Rename the API. `AddIdentityServer()`, `UseIdentityServer()` and `IdentityServerOptions` become `AddOidcServer()`,
   `UseOidcServer()` and `OidcServerOptions`, and the `IdentityServer4.*` namespaces become
   `MinApiLib.Oidc.Server.Features.*` and `MinApiLib.Oidc.Server.Core.*`, by feature. The
-  [server README](src/MinApiLib.Oidc.Server/README.md#coming-from-identityserver) maps every name.
+  [server README](src/MinApiLib.Oidc.Server/README.md#coming-from-identityserver) maps every name. The types a host
+  most often uses or replaces are in `Core`, because more than one protocol area needs them:
+  - `IOidcServerInteractionService`, `IDeviceFlowInteractionService`, `IPersistedGrantService`, `ConsentResponse`
+    and the login and consent events in `MinApiLib.Oidc.Server.Core.Interaction`;
+  - `IUserSession`, `LogoutRequest` and the back-channel logout services in `MinApiLib.Oidc.Server.Core.Sessions`;
+  - `IExtensionGrantValidator`, `GrantValidationResult`, `ValidatedTokenRequest` and `IRedirectUriValidator` in
+    `MinApiLib.Oidc.Server.Core.Validation`;
+  - the device flow store and code services in `MinApiLib.Oidc.Server.Core.DeviceFlow`;
+  - the local API authentication handler in `MinApiLib.Oidc.Server.LocalApi`.
 - Replace `using IdentityModel;` with `using MinApiLib.Oidc.Server.Core.IdentityModel;`. The server does not depend
   on the `IdentityModel` package.
 - Rename the local API scope. A client that calls the server's own APIs with the `IdentityServerApi` scope needs
   `OidcServerApi`; the other values that carried the product name are listed in the server README.
 - Map the endpoints. Call `app.MapOidcServer()` as well as `app.UseOidcServer()`. Custom endpoints are MinApiLib
   endpoint records instead of `IEndpointHandler`.
-- Bring your own ASP.NET Core Identity integration. There is no `AddAspNetIdentity<TUser>()`: implement
-  `IProfileService` (and `IResourceOwnerPasswordValidator`, if a client still uses the password grant) over your user
-  store. The sample server signs users in with ASP.NET Core Identity.
+- Move to `MinApiLib.Oidc.Identity` for ASP.NET Core Identity. Its `AddAspNetIdentity<TUser>()` takes the place of
+  IdentityServer's, with a profile service, the password grant and a session check against the security stamp; it is
+  not a port of `IdentityServer4.AspNetIdentity` and does not use `SignInManager`.
 - Opt in to deprecated flows. Clients that use the implicit flow, access tokens from the authorize endpoint, or the
   password grant need the new client flags (see [Deprecated flows](#deprecated-flows)).
 - Replace `ISystemClock` with `TimeProvider`.
@@ -76,6 +118,9 @@ Read this before you move a host from IdentityServer4 4.1.2 to `MinApiLib.Oidc.S
 - **`MinApiLib.Oidc.Server.MongoDB`.** MongoDB stores for clients, resources, CORS origins, persisted
   grants, device codes and the signing keys of automatic key management, with TTL indexes that expire grants and
   device codes. Its tests run against MongoDB in Docker (Testcontainers).
+  - `GrantWriteBatching`, off by default, writes refresh tokens and consents in batches, one bulk write per batch,
+    with System.Reactive. The instance that stored a grant reads it from memory until its batch is written; removing
+    grants is never batched, and the queued batches are written when the host stops.
 - **Client packages.** `HttpClient` handlers that send access tokens, for any OpenID Connect server, as bearer
   tokens or DPoP-bound, handling `DPoP-Nonce`:
   - `MinApiLib.Oidc.Http`, without ASP.NET Core: client credentials tokens (`AddClientCredentialsTokens`,
@@ -102,9 +147,10 @@ Read this before you move a host from IdentityServer4 4.1.2 to `MinApiLib.Oidc.S
 
 - **Endpoint routing.** Every protocol endpoint is a MinApiLib endpoint record for the HTTP methods it supports,
   mapped by `MapOidcServer()` with its `/connect/mtls/...` alias. Other methods get a routing 405.
-  - `UseOidcServer()` adds the middleware: session cookie, CORS, authentication, mutual TLS and logout
-    notifications.
-  - A host that forgets `MapOidcServer()` fails with a clear `InvalidOperationException`.
+  - `UseOidcServer()` adds the middleware: base URL, CORS, authentication and mutual TLS. `IdentityServerMiddleware`
+    is gone: the authentication service ends the session and sends the back-channel logout notifications when the
+    host signs out, once per request, and the protocol endpoints keep the check session cookie in sync.
+  - A host that forgets `MapOidcServer()` fails to start with a clear `InvalidOperationException`.
 - **Per-endpoint policies.** `MapOidcServer()` returns a conventions builder, with `ForEndpoint(name)` for one
   endpoint, so you can apply ASP.NET Core policies such as rate limiting or output caching.
   `OidcServerConstants.EndpointNames` is public.
@@ -132,6 +178,13 @@ Read this before you move a host from IdentityServer4 4.1.2 to `MinApiLib.Oidc.S
   - The `resource` parameter is accepted at the authorize and token endpoints.
   - The access token audience is narrowed to the requested APIs.
   - `ApiResource.RequireResourceIndicator`.
+- **Token exchange (RFC 8693).**
+  - The `urn:ietf:params:oauth:grant-type:token-exchange` grant is built in: `GrantTypes.TokenExchange`.
+  - Access tokens, JWTs and identity tokens of the server are accepted as `subject_token`; an `actor_token` turns
+    the impersonation into a delegation with an `act` claim, nested for chains, and `may_act` is enforced.
+  - `audience` and `resource` select the API resources; `issued_token_type` is in the response. No refresh tokens.
+  - `OidcServerOptions.TokenExchange` (`Enabled`, `SubjectTokenTypes`, `ActorTokenTypes`, `RequireActorToken`);
+    `ValidatedTokenRequest.TokenExchange` for custom validators.
 - **Automatic signing key rotation.**
   - Keys are created, announced, rotated, retired and deleted on a schedule.
   - Private keys are protected with ASP.NET Core data protection.
@@ -188,6 +241,13 @@ password grant answers `unsupported_grant_type`. The `password` parameter is rem
   - The authorization parameters message store now deletes its entries.
 - **Mutual TLS.** The certificate is trusted only on the mTLS endpoints, after the certificate scheme authenticated
   it.
+- **Replay of DPoP proofs and client assertions.** The replay check read the cache and then wrote to it, so
+  concurrent requests with the same DPoP proof or the same `private_key_jwt` assertion could all be accepted.
+  `IReplayCache.TryAddAsync` checks and records in one operation. `DefaultReplayCache` and
+  `DistributedDPoPReplayCache` make it atomic within a process. `IDistributedCache` has no atomic add, so servers
+  and APIs on several instances need an `IReplayCache` or `IDPoPReplayCache` built on an atomic operation of their
+  store: `MinApiLib.Oidc.Redis` provides both for Redis. Custom `IReplayCache` implementations keep compiling: the new member has a default
+  implementation, which is not atomic.
 - **Refresh tokens.**
   - Reusing a rotated refresh token revokes the subject's refresh tokens for that client.
   - Scopes are revalidated on refresh.
@@ -212,6 +272,13 @@ password grant answers `unsupported_grant_type`. The `password` parameter is rem
 
 ### Changed behaviour
 
+- **Session Management is opt-in.** `Endpoints.EnableCheckSessionEndpoint` defaults to `false`: no check session
+  endpoint, no `check_session_iframe` in discovery, no `idsrv.session` cookie and no `session_state` in authorize
+  responses. Browsers that block third-party cookies break the check session iframe; set it to `true` for clients
+  that still use it.
+- **Check session iframe and CSP.** The `Content-Security-Policy` header of the check session page carries the hash
+  of the page's script, computed when the page is loaded. The hash written in the code did not match the script, so
+  browsers that apply CSP level 2 blocked the iframe.
 - **Unknown `prompt` values.** They return `invalid_request` unless registered as custom prompt values.
 - **Redirects after POST.** They use HTTP 303 instead of 302.
 - **Authorization responses.** They include `iss`.
@@ -276,6 +343,17 @@ Beyond the renames in the [server README](src/MinApiLib.Oidc.Server/README.md#co
   - `IEndpointRouter`, `IEndpointHandler` and `AddEndpoint<T>()`: endpoints are MinApiLib endpoint records.
   - `Client.PairWiseSubjectSalt` and `SubjectTypes`, because pairwise subjects were never implemented.
   - The obsolete `PrincipalExtensions.GetName`.
+  - The CIBA, dynamic client registration and `Algorithms` constants of `OidcConstants`, which nothing used:
+    `BackchannelAuthenticationRequest`, `BackchannelAuthenticationRequestErrors`,
+    `BackchannelAuthenticationResponse`, `BackchannelTokenDeliveryModes`, `RegistrationResponse`, `ClientMetadata`,
+    `Algorithms`, `GrantTypes.Ciba`, `TokenRequest.AuthenticationRequestId` and the CIBA entries of `Discovery`.
+- **Renamed.**
+  - The builder extension classes: `OidcServerBuilderExtensionsCore`, `...Additional`, `...Crypto` and
+    `...InMemory` are `OidcServerBuilderCoreExtensions`, `OidcServerBuilderCustomServiceExtensions`,
+    `OidcServerBuilderSigningKeyExtensions` and `OidcServerBuilderInMemoryExtensions`. Only code that calls the
+    methods as static methods of the class needs the change.
+  - `CspLevel` moved from `MinApiLib.Oidc.Server.Core.Models` to `MinApiLib.Oidc.Server.Core.Configuration`, next
+    to `CspOptions`.
 - **Constructors.**
   - Several constructors take `IIssuerNameService` instead of `IHttpContextAccessor`: `OidcServerTools`,
     `JwtRequestValidator`, `PrivateKeyJwtSecretValidator`, `LogoutNotificationService` and `DefaultTokenService`.
@@ -292,12 +370,14 @@ Beyond the renames in the [server README](src/MinApiLib.Oidc.Server/README.md#co
 
 ### Internal changes
 
-- **Vertical slices.** The code is organized by feature (`Features/Tokens`, `Features/Authorize`, ...) with a shared
-  `Core`, and the default services are registered with MinApiLib's `[RegisterInIServiceCollection]` attribute.
+- **Feature folders.** The code is organized by protocol area (`Features/Tokens`, `Features/Authorize`, ...) with a
+  shared `Core`, and the default services are registered with MinApiLib's `[RegisterInIServiceCollection]`
+  attribute. Tests check that `Core` uses no feature and that no feature uses another.
 - **Token request validation.** `TokenRequestValidator` is split into one validator per grant, with no per-request
   state in fields.
 - **Decorators.** Keyed services replace the reflection-based decorators.
-- **Logging.** All library logging uses source-generated `[LoggerMessage]` methods.
+- **Logging.** All library logging uses source-generated `[LoggerMessage]` methods, declared as `ILogger` extension
+  methods in the `LoggerExtensions` class of the folder that logs them.
 - **Serialization.** Persisted grants use source-generated System.Text.Json contracts. A test checks that the output
   matches the reflection serializer.
 - **Collections and cryptography.**
@@ -319,6 +399,9 @@ Beyond the renames in the [server README](src/MinApiLib.Oidc.Server/README.md#co
 - **Hosting tests.** The integration suite runs through endpoint routing, and the hosts are disposed after each
   test.
 - **Snapshots.** Snapshot tests pin the discovery document and the shape of the access token.
+- **Transitive security fixes.** Central package management pins transitive packages too
+  (`CentralPackageTransitivePinningEnabled`). `Microsoft.Bcl.Cryptography`, which `Microsoft.IdentityModel.Tokens`
+  brings in, is pinned to 10.0.16 and 11.0.1 for CVE-2026-128145.
 - **Mutation testing.** Stryker.NET is installed as a local tool and configured in `stryker-config.json`.
 - **New tests.** New tests cover every security fix and new feature. Each fix was checked by reverting it and seeing
   a test fail.

@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 global using System.Net;
 global using System.Security.Cryptography;
 global using System.Text;
@@ -21,3 +24,5 @@ global using MinApiLib.Oidc.Server;
 global using MinApiLib.Oidc.Server.Core.ClientAuthentication;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Testing;
+
+global using System.Collections.Concurrent;

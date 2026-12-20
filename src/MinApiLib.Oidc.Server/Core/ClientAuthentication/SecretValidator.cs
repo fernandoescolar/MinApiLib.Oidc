@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -41,7 +42,7 @@ public class SecretValidator : ISecretsListValidator
         if (expiredSecrets.Count > 0)
         {
             expiredSecrets.ForEach(
-                ex => SecretLog.SecretExpired(_logger, ex.Description ?? "no description"));
+                ex => _logger.SecretExpired(ex.Description ?? "no description"));
         }
 
         var currentSecrets = secretsArray.Where(s => !s.Expiration.HasExpired(_clock.GetUtcNow().UtcDateTime)).ToArray();
@@ -52,12 +53,12 @@ public class SecretValidator : ISecretsListValidator
 
             if (secretValidationResult.Success)
             {
-                SecretLog.SecretValidatorSuccess(_logger, validator.GetType().Name);
+                _logger.SecretValidatorSuccess(validator.GetType().Name);
                 return secretValidationResult;
             }
         }
 
-        SecretLog.SecretValidatorsFailed(_logger);
+        _logger.SecretValidatorsFailed();
         return new SecretValidationResult { Success = false };
     }
 }

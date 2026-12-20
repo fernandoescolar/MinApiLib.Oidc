@@ -1,5 +1,5 @@
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Samples.Server;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 var builder = WebApplication.CreateBuilder(args);
 var webClientUrl = builder.Configuration["WebClientUrl"] ?? "https://localhost:5002";
@@ -68,3 +68,4 @@ app.MapOidcServer();  // the protocol endpoints
 app.MapEndpoints();   // the login, passkeys, logout, error and home pages of this sample (MinApiLib records in Pages/)
 
 app.Run();
+

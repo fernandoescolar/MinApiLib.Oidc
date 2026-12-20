@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -80,6 +81,12 @@ public class TokenCreationRequest
     /// The description.
     /// </value>
     public string? Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the actor of a delegated token (RFC 8693 section 4.1), issued as the <c>act</c> claim of the
+    /// access token. Set by a token exchange that delegates.
+    /// </summary>
+    public JsonObject? Actor { get; set; }
 
     /// <summary>
     /// Called to validate the <see cref="TokenCreationRequest"/> before it is processed.

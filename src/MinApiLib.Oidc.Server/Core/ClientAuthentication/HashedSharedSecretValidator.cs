@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -37,14 +38,14 @@ public class HashedSharedSecretValidator : ISecretValidator
 
         if (parsedSecret.Type != OidcServerConstants.ParsedSecretTypes.SharedSecret)
         {
-            SecretLog.HashedSharedSecretCannotProcess(_logger, parsedSecret.Type ?? "null");
+            _logger.HashedSharedSecretCannotProcess(parsedSecret.Type ?? "null");
             return fail;
         }
 
         var sharedSecrets = secrets.Where(s => s.Type == OidcServerConstants.SecretTypes.SharedSecret);
         if (!sharedSecrets.Any())
         {
-            SecretLog.NoSharedSecretConfigured(_logger);
+            _logger.NoSharedSecretConfigured();
             return fail;
         }
 
@@ -71,12 +72,12 @@ public class HashedSharedSecretValidator : ISecretValidator
             }
             catch (FormatException)
             {
-                SecretLog.SecretInvalidHashingAlgorithm(_logger, secretDescription);
+                _logger.SecretInvalidHashingAlgorithm(secretDescription);
                 return fail;
             }
             catch (ArgumentNullException)
             {
-                SecretLog.SecretIsNull(_logger, secretDescription);
+                _logger.SecretIsNull(secretDescription);
                 return fail;
             }
 
@@ -90,7 +91,7 @@ public class HashedSharedSecretValidator : ISecretValidator
             }
             else
             {
-                SecretLog.SecretInvalidHashingAlgorithm(_logger, secretDescription);
+                _logger.SecretInvalidHashingAlgorithm(secretDescription);
                 return fail;
             }
 
@@ -100,7 +101,7 @@ public class HashedSharedSecretValidator : ISecretValidator
             }
         }
 
-        SecretLog.NoMatchingHashedSecret(_logger);
+        _logger.NoMatchingHashedSecret();
         return fail;
     }
 }

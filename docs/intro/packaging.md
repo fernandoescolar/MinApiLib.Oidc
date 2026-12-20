@@ -2,7 +2,7 @@
 
 # Packaging and Builds
 
-MinApiLib.Oidc consists of six NuGet packages. They target `net10.0` and `net11.0`. No version has been published
+MinApiLib.Oidc consists of eight NuGet packages. They target `net10.0` and `net11.0`. No version has been published
 to NuGet yet: build the packages from source (see [Building from source](#building-from-source)).
 
 ## Packages
@@ -15,9 +15,11 @@ to NuGet yet: build the packages from source (see [Building from source](#buildi
 | `MinApiLib.Oidc.Http` | Access tokens for `HttpClient`, without ASP.NET Core: client credentials tokens, as bearer or DPoP-bound tokens, with caching, renewal and DPoP nonces. See [its README](../../src/MinApiLib.Oidc.Http/README.md) | `MinApiLib.Oidc.DPoP` |
 | `MinApiLib.Oidc.Authentication` | The signed-in user's OpenID Connect tokens for `HttpClient` in ASP.NET Core, as bearer or DPoP-bound tokens, refreshed and kept in the session. See [its README](../../src/MinApiLib.Oidc.Authentication/README.md) | `MinApiLib.Oidc.Http` |
 | `MinApiLib.Oidc.JwtBearer` | DPoP for ASP.NET Core JWT bearer authentication: `AddJwtBearer().AddDPoP()` validates the proofs of DPoP-bound tokens, rejects them as bearer tokens, issues nonces and announces both schemes. See [its README](../../src/MinApiLib.Oidc.JwtBearer/README.md) | `MinApiLib.Oidc.DPoP` |
+| `MinApiLib.Scim` | SCIM 2.0 (RFC 7643, RFC 7644) server endpoints over your own user and group store: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, and discovery. See [its README](../../src/MinApiLib.Scim/README.md) | `MinApiLib.Endpoints` |
+| `MinApiLib.Scim.MongoDB` | Translates SCIM filters and sorts into MongoDB queries over your own documents. See [its README](../../src/MinApiLib.Scim.MongoDB/README.md) | `MinApiLib.Scim` |
 
-So the chains are `Server.MongoDB` → `Server` → `DPoP`, `Authentication` → `Http` → `DPoP`, and `JwtBearer` →
-`DPoP`.
+So the chains are `Server.MongoDB` → `Server` → `DPoP`, `Authentication` → `Http` → `DPoP`, `JwtBearer` →
+`DPoP`, and `Scim.MongoDB` → `Scim`. The SCIM packages do not depend on the OpenID Connect ones.
 
 Which ones you need:
 
@@ -28,6 +30,8 @@ Which ones you need:
 * **An ASP.NET Core web application that signs users in** and calls APIs with their tokens:
   `MinApiLib.Oidc.Authentication`, with the ASP.NET Core OpenID Connect handler, which it brings.
 * **Requests you build yourself** (proofs, keys, thumbprints): `MinApiLib.Oidc.DPoP`.
+* **Provisioning of users and groups from Entra ID, Okta or another directory** (SCIM 2.0): `MinApiLib.Scim`, and
+  `MinApiLib.Scim.MongoDB` when the users are in MongoDB.
 
 The client packages and `MinApiLib.Oidc.JwtBearer` work with any OpenID Connect server, not only
 `MinApiLib.Oidc.Server`.
@@ -49,7 +53,7 @@ Clone the repository and build the solution:
 dotnet build MinApiLib.Oidc.slnx
 ```
 
-Pack the six packages into a local folder:
+Pack the eight packages into a local folder:
 
 ```bash
 dotnet pack MinApiLib.Oidc.slnx --configuration Release --output artifacts

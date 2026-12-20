@@ -69,7 +69,9 @@ between instances; with several instances, register a distributed one (see the
 These components use `IDistributedCache`:
 
 * `DefaultReplayCache` (`IReplayCache`), which remembers the DPoP proofs and client assertions already used, so each
-  is accepted once;
+  is accepted once. Two instances that get the same one at the same moment may both accept it, because
+  `IDistributedCache` cannot add a key only if it is missing. On Redis, `AddRedisReplayCache()` from
+  [MinApiLib.Oidc.Redis](../../src/MinApiLib.Oidc.Redis/README.md) closes that gap with an atomic `SET NX`;
 * `DistributedDeviceFlowThrottlingService`, which throttles device flow polling, and the device flow interaction
   service, which counts failed user code attempts;
 * `DistributedCacheAuthorizationParametersMessageStore`, if you register it with

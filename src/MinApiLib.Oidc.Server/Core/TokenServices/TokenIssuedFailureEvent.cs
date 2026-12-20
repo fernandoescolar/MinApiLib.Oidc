@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -13,60 +14,7 @@ public class TokenIssuedFailureEvent : Event
     /// <summary>
     /// Initializes a new instance of the <see cref="TokenIssuedFailureEvent"/> class.
     /// </summary>
-    /// <param name="request">The request.</param>
-    /// <param name="error">The error.</param>
-    /// <param name="description">The description.</param>
-    public TokenIssuedFailureEvent(ValidatedAuthorizeRequest? request, string error, string? description)
-        : this()
-    {
-        if (request != null)
-        {
-            ClientId = request.ClientId;
-            ClientName = request.Client?.ClientName;
-            RedirectUri = request.RedirectUri;
-            Scopes = request.RequestedScopes?.ToSpaceSeparatedString();
-            GrantType = request.GrantType;
-
-            if (request.Subject != null && request.Subject.Identity?.IsAuthenticated == true)
-            {
-                SubjectId = request.Subject?.GetSubjectId();
-            }
-        }
-
-        Endpoint = EndpointNames.Authorize;
-        Error = error;
-        ErrorDescription = description;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TokenIssuedFailureEvent"/> class.
-    /// </summary>
-    /// <param name="result">The result.</param>
-    public TokenIssuedFailureEvent(TokenRequestValidationResult result)
-        : this()
-    {
-        if (result.ValidatedRequest != null)
-        {
-            ClientId = result.ValidatedRequest.Client.ClientId;
-            ClientName = result.ValidatedRequest.Client.ClientName;
-            GrantType = result.ValidatedRequest.GrantType;
-            Scopes = result.ValidatedRequest.RequestedScopes?.ToSpaceSeparatedString();
-
-            if (result.ValidatedRequest.Subject != null && result.ValidatedRequest.Subject.Identity?.IsAuthenticated == true)
-            {
-                SubjectId = result.ValidatedRequest.Subject.GetSubjectId();
-            }
-        }
-
-        Endpoint = EndpointNames.Token;
-        Error = result.Error;
-        ErrorDescription = result.ErrorDescription;
-    }
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="TokenIssuedFailureEvent"/> class.
-    /// </summary>
-    protected TokenIssuedFailureEvent()
+    public TokenIssuedFailureEvent()
         : base(EventCategories.Token,
             "Token Issued Failure",
             EventTypes.Failure,

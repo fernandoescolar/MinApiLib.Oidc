@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -62,30 +63,30 @@ public class DefaultRefreshTokenService : IRefreshTokenService
             Error = OidcConstants.TokenErrors.InvalidGrant
         };
 
-        ServicesLog.StartRefreshTokenValidation(Logger);
+        Logger.StartRefreshTokenServiceValidation();
 
         var refreshToken = await RefreshTokenStore.GetRefreshTokenAsync(token);
         if (refreshToken == null)
         {
-            ServicesLog.InvalidRefreshToken(Logger);
+            Logger.InvalidRefreshToken();
             return invalidGrant;
         }
 
         if (refreshToken.CreationTime.HasExceeded(refreshToken.Lifetime, Clock.GetUtcNow().DateTime))
         {
-            ServicesLog.RefreshTokenExpired(Logger);
+            Logger.RefreshTokenExpired();
             return invalidGrant;
         }
 
         if (client.ClientId != refreshToken.ClientId)
         {
-            ServicesLog.RefreshTokenClientMismatch(Logger, client.ClientId, refreshToken.ClientId);
+            Logger.RefreshTokenClientMismatch(client.ClientId, refreshToken.ClientId);
             return invalidGrant;
         }
 
         if (!client.AllowOfflineAccess)
         {
-            ServicesLog.OfflineAccessNoLongerAllowed(Logger, client.ClientId);
+            Logger.OfflineAccessNoLongerAllowed(client.ClientId);
             return invalidGrant;
         }
 
@@ -93,7 +94,7 @@ public class DefaultRefreshTokenService : IRefreshTokenService
         {
             if ((await AcceptConsumedTokenAsync(refreshToken)) == false)
             {
-                ServicesLog.RefreshTokenAlreadyConsumed(Logger);
+                Logger.RefreshTokenAlreadyConsumed();
                 await OnConsumedTokenReusedAsync(refreshToken);
                 return invalidGrant;
             }
@@ -108,7 +109,7 @@ public class DefaultRefreshTokenService : IRefreshTokenService
 
         if (isActiveCtx.IsActive == false)
         {
-            ServicesLog.SubjectDisabled(Logger, refreshToken.Subject.GetSubjectId());
+            Logger.SubjectDisabled(refreshToken.Subject.GetSubjectId());
             return invalidGrant;
         }
 
@@ -140,7 +141,7 @@ public class DefaultRefreshTokenService : IRefreshTokenService
     /// <returns></returns>
     protected virtual Task OnConsumedTokenReusedAsync(RefreshToken refreshToken)
     {
-        ServicesLog.RefreshTokenReuseDetected(Logger, refreshToken.SubjectId, refreshToken.ClientId);
+        Logger.RefreshTokenReuseDetected(refreshToken.SubjectId, refreshToken.ClientId);
 
         // Refresh tokens are only issued for grants with a user.
         var subjectId = refreshToken.SubjectId ?? throw new InvalidOperationException("The refresh token has no subject.");
@@ -160,12 +161,12 @@ public class DefaultRefreshTokenService : IRefreshTokenService
     public virtual async Task<string> CreateRefreshTokenAsync(ClaimsPrincipal subject, Token accessToken,
         Client client, IEnumerable<string>? authorizedResourceIndicators = null)
     {
-        ServicesLog.CreatingRefreshToken(Logger);
+        Logger.CreatingRefreshToken();
 
         int lifetime;
         if (client.RefreshTokenExpiration == TokenExpiration.Absolute)
         {
-            ServicesLog.SettingAbsoluteLifetime(Logger, client.AbsoluteRefreshTokenLifetime);
+            Logger.SettingAbsoluteLifetime(client.AbsoluteRefreshTokenLifetime);
             lifetime = client.AbsoluteRefreshTokenLifetime;
         }
         else
@@ -173,11 +174,11 @@ public class DefaultRefreshTokenService : IRefreshTokenService
             lifetime = client.SlidingRefreshTokenLifetime;
             if (client.AbsoluteRefreshTokenLifetime > 0 && lifetime > client.AbsoluteRefreshTokenLifetime)
             {
-                ServicesLog.SlidingLifetimeExceedsAbsoluteLifetime(Logger, client.ClientId, lifetime, client.AbsoluteRefreshTokenLifetime);
+                Logger.SlidingLifetimeExceedsAbsoluteLifetime(client.ClientId, lifetime, client.AbsoluteRefreshTokenLifetime);
                 lifetime = client.AbsoluteRefreshTokenLifetime;
             }
 
-            ServicesLog.SettingSlidingLifetime(Logger, lifetime);
+            Logger.SettingSlidingLifetime(lifetime);
         }
 
         var refreshToken = new RefreshToken
@@ -205,14 +206,14 @@ public class DefaultRefreshTokenService : IRefreshTokenService
     public virtual async Task<string> UpdateRefreshTokenAsync(string handle, RefreshToken refreshToken,
         Client client, Token? newAccessToken = null)
     {
-        ServicesLog.UpdatingRefreshToken(Logger);
+        Logger.UpdatingRefreshToken();
 
         bool needsCreate = false;
         bool needsUpdate = false;
 
         if (client.RefreshTokenUsage == TokenUsage.OneTimeOnly)
         {
-            ServicesLog.OneTimeOnlyTokenUsage(Logger);
+            Logger.OneTimeOnlyTokenUsage();
 
             if (refreshToken.ConsumedTime == null)
             {
@@ -225,18 +226,18 @@ public class DefaultRefreshTokenService : IRefreshTokenService
 
         if (client.RefreshTokenExpiration == TokenExpiration.Sliding)
         {
-            ServicesLog.ExtendingSlidingLifetime(Logger);
+            Logger.ExtendingSlidingLifetime();
 
             var currentLifetime = refreshToken.CreationTime.GetLifetimeInSeconds(Clock.GetUtcNow().UtcDateTime);
-            ServicesLog.CurrentLifetime(Logger, currentLifetime);
+            Logger.CurrentLifetime(currentLifetime);
 
             var newLifetime = currentLifetime + client.SlidingRefreshTokenLifetime;
-            ServicesLog.NewLifetime(Logger, newLifetime);
+            Logger.NewLifetime(newLifetime);
 
             if (client.AbsoluteRefreshTokenLifetime > 0 && newLifetime > client.AbsoluteRefreshTokenLifetime)
             {
                 newLifetime = client.AbsoluteRefreshTokenLifetime;
-                ServicesLog.NewLifetimeCapped(Logger, newLifetime);
+                Logger.NewLifetimeCapped(newLifetime);
             }
 
             refreshToken.Lifetime = newLifetime;
@@ -249,7 +250,7 @@ public class DefaultRefreshTokenService : IRefreshTokenService
             if (newAccessToken != null)
                 refreshToken.AccessToken = newAccessToken;
             handle = await RefreshTokenStore.StoreRefreshTokenAsync(refreshToken);
-            ServicesLog.CreatedRefreshTokenInStore(Logger);
+            Logger.CreatedRefreshTokenInStore();
         }
         else if (needsUpdate)
         {
@@ -257,11 +258,11 @@ public class DefaultRefreshTokenService : IRefreshTokenService
                 refreshToken.AccessToken = newAccessToken;
 
             await RefreshTokenStore.UpdateRefreshTokenAsync(handle, refreshToken);
-            ServicesLog.UpdatedRefreshTokenInStore(Logger);
+            Logger.UpdatedRefreshTokenInStore();
         }
         else
         {
-            ServicesLog.NoRefreshTokenUpdates(Logger);
+            Logger.NoRefreshTokenUpdates();
         }
 
         return handle;

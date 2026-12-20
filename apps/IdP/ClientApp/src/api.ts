@@ -1,6 +1,9 @@
 import type { Antiforgery } from './spa';
 
-/** A failed API call: the HTTP status and the problem details the server answered with (RFC 9457). */
+/**
+ * A failed API call: the HTTP status and the problem details the server answered with (RFC 9457), or the messages
+ * per field when the input was not valid.
+ */
 export class ApiError extends Error {
   status: number;
   errors: Record<string, string[]>;
@@ -67,6 +70,7 @@ export class Api {
         const problem = await response.json();
         if (problem.title) message = problem.detail ? `${problem.title} ${problem.detail}` : problem.title;
         if (problem.errors) errors = problem.errors;
+        else if (isErrorDictionary(problem)) errors = fieldKeys(problem);
       } catch {
         // not a problem details body
       }
@@ -76,6 +80,24 @@ export class Api {
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
+}
+
+/** The body of a failed input validation: the messages per property (`{ "Body.Name": ["..."] }`), not problem details. */
+function isErrorDictionary(body: unknown): body is Record<string, string[]> {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return false;
+  const values = Object.values(body);
+  return values.length > 0 && values.every(value => Array.isArray(value) && value.every(message => typeof message === 'string'));
+}
+
+/** Keys by field, as the problem details do: `Body.Name` is the field `name`. */
+function fieldKeys(errors: Record<string, string[]>): Record<string, string[]> {
+  const fields: Record<string, string[]> = {};
+  for (const [key, messages] of Object.entries(errors)) {
+    const name = key.slice(key.lastIndexOf('.') + 1);
+    const field = name.charAt(0).toLowerCase() + name.slice(1);
+    fields[field] = [...(fields[field] ?? []), ...messages];
+  }
+  return fields;
 }
 
 /** Builds a query string from the defined values. */

@@ -1,10 +1,5 @@
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-using MinApiLib.Oidc.Http.ClientCredentials;
-
-using Samples.Worker;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 // A background service that calls the orders API with its own access token (client credentials, no user): once with
 // a bearer token, once with a DPoP-bound token.
@@ -48,3 +43,4 @@ foreach (var name in new[] { "bearer", "dpop" })
         using var response = await http.GetAsync("/orders");
     }
 }
+

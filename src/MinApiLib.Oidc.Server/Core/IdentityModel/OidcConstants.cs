@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel); modified for MinApiLib.Oidc.Server.
 
@@ -125,39 +126,6 @@ public static class OidcConstants
         public const string ActorTokenType = "actor_token_type";
         
         // ciba
-        public const string AuthenticationRequestId = "auth_req_id";
-    }
-
-    public static class BackchannelAuthenticationRequest
-    {
-        public const string Scope = "scope";
-        public const string ClientNotificationToken = "client_notification_token";
-        public const string AcrValues = "acr_values";
-        public const string LoginHintToken = "login_hint_token";
-        public const string IdTokenHint = "id_token_hint";
-        public const string LoginHint = "login_hint";
-        public const string BindingMessage = "binding_message";
-        public const string UserCode = "user_code";
-        public const string RequestedExpiry = "requested_expiry";
-        public const string Request = "request";
-        public const string Resource = "resource";
-        public const string DPoPKeyThumbprint = DPoPConstants.KeyThumbprintParameter;
-    }
-
-    public static class BackchannelAuthenticationRequestErrors
-    {
-        public const string InvalidRequestObject = "invalid_request_object";
-        public const string InvalidRequest = "invalid_request";
-        public const string InvalidScope = "invalid_scope";
-        public const string ExpiredLoginHintToken = "expired_login_hint_token";
-        public const string UnknownUserId = "unknown_user_id";
-        public const string UnauthorizedClient = "unauthorized_client";
-        public const string MissingUserCode = "missing_user_code";
-        public const string InvalidUserCode = "invalid_user_code";
-        public const string InvalidBindingMessage = "invalid_binding_message";
-        public const string InvalidClient = "invalid_client";
-        public const string AccessDenied = "access_denied";
-        public const string InvalidTarget = "invalid_target";
     }
 
     public static class TokenRequestTypes
@@ -199,13 +167,6 @@ public static class OidcConstants
         public const string Scope = "scope";
     }
 
-    public static class BackchannelAuthenticationResponse
-    {
-        public const string AuthenticationRequestId = "auth_req_id";
-        public const string ExpiresIn = "expires_in";
-        public const string Interval = "interval";
-    }
-
     public static class PushedAuthorizationRequestResponse
     {
         public const string ExpiresIn = "expires_in";
@@ -216,64 +177,6 @@ public static class OidcConstants
     {
         public const string Token = "token";
         public const string TokenTypeHint = "token_type_hint";
-    }
-
-    public static class RegistrationResponse
-    {
-        public const string Error = "error";
-        public const string ErrorDescription = "error_description";
-        public const string ClientId = "client_id";
-        public const string ClientSecret = "client_secret";
-        public const string RegistrationAccessToken = "registration_access_token";
-        public const string RegistrationClientUri = "registration_client_uri";
-        public const string ClientIdIssuedAt = "client_id_issued_at";
-        public const string ClientSecretExpiresAt = "client_secret_expires_at";
-        public const string SoftwareStatement = "software_statement";
-    }
-
-    public static class ClientMetadata
-    {
-        public const string RedirectUris = "redirect_uris";
-        public const string ResponseTypes = "response_types";
-        public const string GrantTypes = "grant_types";
-        public const string ApplicationType = "application_type";
-        public const string Contacts = "contacts";
-        public const string ClientName = "client_name";
-        public const string LogoUri = "logo_uri";
-        public const string ClientUri = "client_uri";
-        public const string PolicyUri = "policy_uri";
-        public const string TosUri = "tos_uri";
-        public const string JwksUri = "jwks_uri";
-        public const string Jwks = "jwks";
-        public const string SectorIdentifierUri = "sector_identifier_uri";
-        public const string Scope = "scope";
-        public const string PostLogoutRedirectUris = "post_logout_redirect_uris";
-        public const string FrontChannelLogoutUri = "frontchannel_logout_uri";
-        public const string FrontChannelLogoutSessionRequired = "frontchannel_logout_session_required";
-        public const string BackchannelLogoutUri = "backchannel_logout_uri";
-        public const string BackchannelLogoutSessionRequired = "backchannel_logout_session_required";
-        public const string SoftwareId = "software_id";
-        public const string SoftwareStatement = "software_statement";
-        public const string SoftwareVersion = "software_version";
-        public const string SubjectType = "subject_type";
-        public const string TokenEndpointAuthenticationMethod = "token_endpoint_auth_method";
-        public const string TokenEndpointAuthenticationSigningAlgorithm = "token_endpoint_auth_signing_alg";
-        public const string DefaultMaxAge = "default_max_age";
-        public const string RequireAuthenticationTime = "require_auth_time";
-        public const string DefaultAcrValues = "default_acr_values";
-        public const string InitiateLoginUri = "initiate_login_uri";
-        public const string RequestUris = "request_uris";
-        public const string IdentityTokenSignedResponseAlgorithm = "id_token_signed_response_alg";
-        public const string IdentityTokenEncryptedResponseAlgorithm = "id_token_encrypted_response_alg";
-        public const string IdentityTokenEncryptedResponseEncryption = "id_token_encrypted_response_enc";
-        public const string UserinfoSignedResponseAlgorithm = "userinfo_signed_response_alg";
-        public const string UserInfoEncryptedResponseAlgorithm = "userinfo_encrypted_response_alg";
-        public const string UserinfoEncryptedResponseEncryption = "userinfo_encrypted_response_enc";
-        public const string RequestObjectSigningAlgorithm = "request_object_signing_alg";
-        public const string RequestObjectEncryptionAlgorithm = "request_object_encryption_alg";
-        public const string RequestObjectEncryptionEncryption = "request_object_encryption_enc";
-        public const string RequireSignedRequestObject = "require_signed_request_object";
-        public const string AlwaysUseDPoPBoundAccessTokens = "dpop_bound_access_tokens";
     }
 
     public static class TokenTypes
@@ -317,7 +220,6 @@ public static class OidcConstants
         public const string JwtBearer = "urn:ietf:params:oauth:grant-type:jwt-bearer";
         public const string DeviceCode = "urn:ietf:params:oauth:grant-type:device_code";
         public const string TokenExchange = "urn:ietf:params:oauth:grant-type:token-exchange";
-        public const string Ciba = "urn:openid:params:grant-type:ciba";
     }
 
     public static class ClientAssertionTypes
@@ -408,34 +310,6 @@ public static class OidcConstants
         public const string WindowsIntegratedAuthentication = "wia";
     }
 
-    public static class Algorithms
-    {
-        public const string None = "none";
-
-        public static class Symmetric
-        {
-            public const string HS256 = "HS256";
-            public const string HS384 = "HS284";
-            public const string HS512 = "HS512";
-        }
-
-        public static class Asymmetric
-        {
-            public const string RS256 = "RS256";
-            public const string RS384 = "RS384";
-            public const string RS512 = "RS512";
-
-            public const string ES256 = "ES256";
-            public const string ES384 = "ES384";
-            public const string ES512 = "ES512";
-
-            public const string PS256 = "PS256";
-            public const string PS384 = "PS384";
-            public const string PS512 = "PS512";
-
-        }
-    }
-
     public static class Discovery
     {
         public const string Issuer = "issuer";
@@ -497,23 +371,12 @@ public static class OidcConstants
         public const string PromptValuesSupported = "prompt_values_supported";
 
         // CIBA
-        public const string BackchannelTokenDeliveryModesSupported = "backchannel_token_delivery_modes_supported";
-        public const string BackchannelAuthenticationEndpoint = "backchannel_authentication_endpoint";
-        public const string BackchannelAuthenticationRequestSigningAlgValuesSupported = "backchannel_authentication_request_signing_alg_values_supported";
-        public const string BackchannelUserCodeParameterSupported = "backchannel_user_code_parameter_supported";
         
         // DPoP
         public const string DPoPSigningAlgorithmsSupported = DPoPConstants.SigningAlgorithmsSupported;
 
         // PAR
         public const string RequirePushedAuthorizationRequests = "require_pushed_authorization_requests";
-    }
-
-    public static class BackchannelTokenDeliveryModes
-    {
-        public const string Poll = "poll";
-        public const string Ping = "ping";
-        public const string Push = "push";
     }
 
     public static class Events

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -40,7 +41,7 @@ public class ApiSecretValidator : IApiSecretValidator
     /// <returns></returns>
     public async Task<ApiSecretValidationResult> ValidateAsync(HttpContext context)
     {
-        SecretLog.StartApiValidation(_logger);
+        _logger.StartApiValidation();
 
         var fail = new ApiSecretValidationResult
         {
@@ -52,7 +53,7 @@ public class ApiSecretValidator : IApiSecretValidator
         {
             await RaiseFailureEventAsync("unknown", "No API id or secret found");
 
-            SecretLog.NoApiSecretFound(_logger);
+            _logger.NoApiSecretFound();
             return fail;
         }
 
@@ -61,7 +62,7 @@ public class ApiSecretValidator : IApiSecretValidator
         {
             await RaiseFailureEventAsync(parsedSecret.Id, "Unknown API resource");
 
-            SecretLog.ApiResourceNotFound(_logger);
+            _logger.ApiResourceNotFound();
             return fail;
         }
 
@@ -69,7 +70,7 @@ public class ApiSecretValidator : IApiSecretValidator
         {
             await RaiseFailureEventAsync(parsedSecret.Id, "Invalid API resource");
 
-            SecretLog.MultipleApiResourcesFound(_logger);
+            _logger.MultipleApiResourcesFound();
             return fail;
         }
 
@@ -79,14 +80,14 @@ public class ApiSecretValidator : IApiSecretValidator
         {
             await RaiseFailureEventAsync(parsedSecret.Id, "API resource not enabled");
 
-            SecretLog.ApiResourceNotEnabled(_logger);
+            _logger.ApiResourceNotEnabled();
             return fail;
         }
 
         var result = await _validator.ValidateAsync(api.ApiSecrets, parsedSecret);
         if (result.Success)
         {
-            SecretLog.ApiResourceValidationSuccess(_logger);
+            _logger.ApiResourceValidationSuccess();
 
             var success = new ApiSecretValidationResult
             {
@@ -99,7 +100,7 @@ public class ApiSecretValidator : IApiSecretValidator
         }
 
         await RaiseFailureEventAsync(api.Name, "Invalid API secret");
-        SecretLog.ApiValidationFailed(_logger);
+        _logger.ApiValidationFailed();
 
         return fail;
     }

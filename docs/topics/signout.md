@@ -48,7 +48,8 @@ wait for the clients.
 
 **Browser-based applications**
 
-Session management needs nothing special from the logout page. The client watches the server's
+Session management is off by default; turn it on with `Endpoints.EnableCheckSessionEndpoint`. It needs nothing
+special from the logout page. The client watches the server's
 `check_session_iframe` (the check session endpoint, which reads the `idsrv.session` cookie) and learns that the
 session changed. Browser libraries such as the third-party [oidc-client-ts](https://github.com/authts/oidc-client-ts)
 implement the monitoring (its `monitorSession` setting). Browsers that block third-party cookies break this

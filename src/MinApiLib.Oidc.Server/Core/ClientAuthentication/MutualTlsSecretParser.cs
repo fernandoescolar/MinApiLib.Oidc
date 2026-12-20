@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -35,15 +36,15 @@ public class MutualTlsSecretParser : ISecretParser
     /// <returns></returns>
     public async Task<ParsedSecret?> ParseAsync(HttpContext context)
     {
-        SecretLog.StartParsingClientIdInPostBody(_logger);
+        _logger.StartParsingClientIdInPostBody();
 
         if (!context.Request.HasApplicationFormContentType())
         {
-            SecretLog.ContentTypeNotForm(_logger);
+            _logger.ContentTypeNotForm();
             return null;
         }
 
-        var body = await context.Request.ReadFormAsync();
+        var body = await context.Request.ReadFormAsync(context.RequestAborted);
 
         if (body != null)
         {
@@ -53,7 +54,7 @@ public class MutualTlsSecretParser : ISecretParser
             {
                 if (id.Length > _options.InputLengthRestrictions.ClientId)
                 {
-                    SecretLog.ClientIdTooLong(_logger);
+                    _logger.ClientIdTooLong();
                     return null;
                 }
 
@@ -63,7 +64,7 @@ public class MutualTlsSecretParser : ISecretParser
                 if (!_options.MutualTls.Enabled ||
                     !context.Items.ContainsKey(Constants.EnvironmentKeys.MutualTlsClientCertificateAuthenticated))
                 {
-                    SecretLog.ClientCertificateNotAuthenticatedByMtls(_logger);
+                    _logger.ClientCertificateNotAuthenticatedByMtls();
                     return null;
                 }
 
@@ -71,7 +72,7 @@ public class MutualTlsSecretParser : ISecretParser
 
                 if (clientCertificate is null)
                 {
-                    SecretLog.ClientCertificateNotPresent(_logger);
+                    _logger.ClientCertificateNotPresent();
                     return null;
                 }
 
@@ -84,7 +85,7 @@ public class MutualTlsSecretParser : ISecretParser
             }
         }
 
-        SecretLog.NoPostBodyFound(_logger);
+        _logger.NoPostBodyFound();
         return null;
     }
 }

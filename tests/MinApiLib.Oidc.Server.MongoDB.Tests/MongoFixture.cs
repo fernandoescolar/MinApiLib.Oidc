@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 [assembly: AssemblyFixture(typeof(MinApiLib.Oidc.Server.MongoDB.Tests.MongoFixture))]
 
 namespace MinApiLib.Oidc.Server.MongoDB.Tests;

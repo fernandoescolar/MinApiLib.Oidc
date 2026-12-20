@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 global using MinApiLib.Oidc.Server.Core.IdentityModel;
 global using MinApiLib.Oidc.Server.Core.IdentityModel.X509Certificates;
 global using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
@@ -12,8 +15,6 @@ global using MinApiLib.Oidc.Server.Core.Logging;
 global using MinApiLib.Oidc.Server.Core.TokenServices;
 global using MinApiLib.Oidc.Server.Features.DeviceFlow;
 global using MinApiLib.Oidc.Server.Features.Discovery;
-global using MinApiLib.Oidc.Server.Features.Interaction;
-global using MinApiLib.Oidc.Server.Features.PushedAuthorization;
 global using MinApiLib.Oidc.Server.IntegrationTests.Common;
 global using MinApiLib.Oidc.Server.Core.ClientAuthentication;
 global using MinApiLib.Oidc.Server.Core.Clients;
@@ -62,3 +63,26 @@ global using Base64Url = System.Buffers.Text.Base64Url;
 global using TokenResponse = MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.TokenResponse;
 global using AuthorizeResponse = MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.AuthorizeResponse;
 global using TokenRevocationResponse = MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.TokenRevocationResponse;
+
+global using System.Diagnostics;
+global using System.Diagnostics.CodeAnalysis;
+global using System.Reflection;
+global using System.Reflection.Emit;
+global using System.Runtime.CompilerServices;
+global using System.Security.Cryptography;
+global using System.Text.Json.Serialization;
+global using Microsoft.AspNetCore.Authentication.Cookies;
+global using Microsoft.AspNetCore.Http;
+global using Microsoft.AspNetCore.Routing;
+global using Microsoft.Extensions.Options;
+global using Microsoft.Extensions.Caching.Distributed;
+global using Microsoft.Extensions.Caching.Memory;
+global using Microsoft.IdentityModel.JsonWebTokens;
+global using MinApiLib.Oidc.Server.Core.Extensions;
+global using MinApiLib.Oidc.Server.Core.DeviceFlow;
+global using MinApiLib.Oidc.Server.Core.Interaction;
+global using MinApiLib.Oidc.Server.Core.Sessions;
+global using MinApiLib.Oidc.Server.IntegrationTests.Clients.Setup;
+global using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
+global using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Jwk;
+global using MinApiLib.Testing.Architecture;

@@ -9,9 +9,16 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MinApiLib.Oidc.Server\MinApiLib.Oidc.Server.csproj" />
     <ProjectReference Include="..\..\src\MinApiLib.Oidc.Server.MongoDB\MinApiLib.Oidc.Server.MongoDB.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Identity\MinApiLib.Oidc.Identity.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Identity.MongoDB\MinApiLib.Oidc.Identity.MongoDB.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Oidc.Redis\MinApiLib.Oidc.Redis.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Scim\MinApiLib.Scim.csproj" />
+    <ProjectReference Include="..\..\src\MinApiLib.Scim.MongoDB\MinApiLib.Scim.MongoDB.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
+    <PackageReference Include="MinApiLib.FluentValidation" />
+    <PackageReference Include="MinApiLib.OperationCanceled" />
   </ItemGroup>
   <Import Project="..\..\samples\ClientApp.targets" />
 </Project>

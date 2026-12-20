@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -48,7 +49,7 @@ internal class TokenValidator : ITokenValidator
 
         if (token.Length > _options.InputLengthRestrictions.Jwt)
         {
-            _logger.JwtTooLong();
+            _logger.IdentityTokenJwtTooLong();
             return Invalid(OidcConstants.ProtectedResourceErrors.InvalidToken);
         }
 
@@ -69,12 +70,12 @@ internal class TokenValidator : ITokenValidator
         var client = await _clients.FindEnabledClientByIdAsync(clientId);
         if (client == null)
         {
-            RequestValidationLog.UnknownOrDisabledClient(_logger, clientId);
+            _logger.UnknownOrDisabledClient(clientId);
             return Invalid(OidcConstants.ProtectedResourceErrors.InvalidToken);
         }
 
         _log.ClientName = client.ClientName;
-        RequestValidationLog.ClientFound(_logger, client.ClientId, client.ClientName);
+        _logger.ClientFound(client.ClientId, client.ClientName);
 
         var keys = await _keys.GetValidationKeysAsync();
         var result = await ValidateJwtAsync(token, keys, audience: clientId, validateLifetime: validateLifetime);
@@ -87,7 +88,7 @@ internal class TokenValidator : ITokenValidator
             return result;
         }
 
-        RequestValidationLog.CallingCustomTokenValidator(_logger, _customValidator.GetType().FullName!);
+        _logger.CallingCustomTokenValidator(_customValidator.GetType().FullName!);
         var customResult = await _customValidator.ValidateIdentityTokenAsync(result);
 
         if (customResult.IsError)
@@ -104,7 +105,7 @@ internal class TokenValidator : ITokenValidator
 
     public async Task<TokenValidationResult> ValidateAccessTokenAsync(string token, string? expectedScope = null)
     {
-        RequestValidationLog.StartAccessTokenValidation(_logger);
+        _logger.StartAccessTokenValidation();
 
         _log.ExpectedScope = expectedScope;
         _log.ValidateLifetime = true;
@@ -115,7 +116,7 @@ internal class TokenValidator : ITokenValidator
         {
             if (token.Length > _options.InputLengthRestrictions.Jwt)
             {
-                RequestValidationLog.JwtTooLong(_logger);
+                _logger.AccessTokenJwtTooLong();
 
                 return new TokenValidationResult
                 {
@@ -134,7 +135,7 @@ internal class TokenValidator : ITokenValidator
         {
             if (token.Length > _options.InputLengthRestrictions.TokenHandle)
             {
-                RequestValidationLog.TokenHandleTooLong(_logger);
+                _logger.TokenHandleTooLong();
 
                 return new TokenValidationResult
                 {
@@ -161,7 +162,7 @@ internal class TokenValidator : ITokenValidator
             var client = await _clients.FindEnabledClientByIdAsync(clientClaim.Value);
             if (client == null)
             {
-                RequestValidationLog.ClientDeletedOrDisabled(_logger, clientClaim.Value);
+                _logger.ClientDeletedOrDisabled(clientClaim.Value);
 
                 result.IsError = true;
                 result.Error = OidcConstants.ProtectedResourceErrors.InvalidToken;
@@ -186,7 +187,7 @@ internal class TokenValidator : ITokenValidator
 
             if (isActiveCtx.IsActive == false)
             {
-                RequestValidationLog.UserMarkedNotActive(_logger, subClaim.Value);
+                _logger.UserMarkedNotActive(subClaim.Value);
 
                 result.IsError = true;
                 result.Error = OidcConstants.ProtectedResourceErrors.InvalidToken;
@@ -206,7 +207,7 @@ internal class TokenValidator : ITokenValidator
             }
         }
 
-        RequestValidationLog.CallingCustomTokenValidator(_logger, _customValidator.GetType().FullName!);
+        _logger.CallingCustomTokenValidator(_customValidator.GetType().FullName!);
         var customResult = await _customValidator.ValidateAccessTokenAsync(result);
 
         if (customResult.IsError)
@@ -314,12 +315,12 @@ internal class TokenValidator : ITokenValidator
         }
         catch (SecurityTokenExpiredException expiredException)
         {
-            RequestValidationLog.JwtTokenExpired(_logger, expiredException, expiredException.Message);
+            _logger.JwtTokenExpired(expiredException, expiredException.Message);
             return Invalid(OidcConstants.ProtectedResourceErrors.ExpiredToken);
         }
         catch (Exception ex)
         {
-            RequestValidationLog.JwtTokenValidationFailed(_logger, ex, ex.Message);
+            _logger.JwtTokenValidationFailed(ex, ex.Message);
             return Invalid(OidcConstants.ProtectedResourceErrors.InvalidToken);
         }
     }
@@ -400,7 +401,7 @@ internal class TokenValidator : ITokenValidator
         }
         catch (Exception ex)
         {
-            RequestValidationLog.MalformedJwt(_logger, ex, ex.Message);
+            _logger.MalformedJwt(ex, ex.Message);
             return null;
         }
     }
@@ -416,27 +417,11 @@ internal class TokenValidator : ITokenValidator
 
     private void LogError(string message)
     {
-        RequestValidationLog.TokenValidationError(_logger, message, _log);
+        _logger.TokenValidationError(message, _log);
     }
 
     private void LogSuccess()
     {
-        RequestValidationLog.TokenValidationSuccess(_logger, _log);
+        _logger.TokenValidationSuccess(_log);
     }
-}
-
-internal static partial class TokenValidatorLoggerExtensions
-{
-    [LoggerMessage(0x5501, LogLevel.Trace, "Start identity token validation")]
-    public static partial void StartIdentityTokenValidation(this ILogger logger);
-
-    [LoggerMessage(0x5502, LogLevel.Trace, "JWT too long")]
-    public static partial void JwtTooLong(this ILogger logger);
-
-    [LoggerMessage(0x5503, LogLevel.Trace, "No clientId supplied, can't find id in identity token.")]
-    public static partial void NoClientIdSupplied(this ILogger logger);
-
-
-
-
 }

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -27,7 +28,7 @@ public class X509ThumbprintSecretValidator : ISecretValidator
 
         if (parsedSecret.Type != ParsedSecretTypes.X509Certificate)
         {
-            SecretLog.X509ThumbprintCannotProcess(_logger, parsedSecret.Type ?? "null");
+            _logger.X509ThumbprintCannotProcess(parsedSecret.Type ?? "null");
             return fail;
         }
 
@@ -39,14 +40,14 @@ public class X509ThumbprintSecretValidator : ISecretValidator
         var thumbprint = cert.Thumbprint;
         if (thumbprint == null)
         {
-            SecretLog.NoX509Thumbprint(_logger);
+            _logger.NoX509Thumbprint();
             return fail;
         }
 
         var thumbprintSecrets = secrets.Where(s => s.Type == SecretTypes.X509CertificateThumbprint).ToList();
         if (thumbprintSecrets.Count == 0)
         {
-            SecretLog.NoX509ThumbprintSecretsConfigured(_logger);
+            _logger.NoX509ThumbprintSecretsConfigured();
             return fail;
         }
 
@@ -68,7 +69,7 @@ public class X509ThumbprintSecretValidator : ISecretValidator
             }
         }
 
-        SecretLog.NoMatchingX509ThumbprintSecret(_logger);
+        _logger.NoMatchingX509ThumbprintSecret();
         return fail;
     }
 }

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -81,6 +82,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
             OidcConstants.GrantTypes.RefreshToken => await ProcessRefreshTokenRequestAsync(validationResult),
             OidcConstants.GrantTypes.DeviceCode => await ProcessDeviceCodeRequestAsync(validationResult),
             OidcConstants.GrantTypes.Password => await ProcessPasswordRequestAsync(validationResult),
+            OidcConstants.GrantTypes.TokenExchange => await ProcessTokenExchangeRequestAsync(validationResult),
             _ => await ProcessExtensionGrantRequestAsync(validationResult)
         };
 
@@ -100,7 +102,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
     /// <returns></returns>
     protected virtual Task<TokenResponse> ProcessClientCredentialsRequestAsync(TokenRequestValidationResult request)
     {
-        ResponseAndHostingLog.CreatingClientCredentialsResponse(Logger);
+        Logger.CreatingClientCredentialsResponse();
 
         return ProcessTokenRequestAsync(request);
     }
@@ -111,7 +113,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
     /// <param name="request">The request.</param>
     protected virtual Task<TokenResponse> ProcessPasswordRequestAsync(TokenRequestValidationResult request)
     {
-        ResponseAndHostingLog.CreatingPasswordResponse(Logger);
+        Logger.CreatingPasswordResponse();
 
         return ProcessTokenRequestAsync(request);
     }
@@ -129,7 +131,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
             throw new InvalidOperationException("An authorization code request was validated without an authorization code.");
         }
 
-        ResponseAndHostingLog.CreatingAuthorizationCodeResponse(Logger);
+        Logger.CreatingAuthorizationCodeResponse();
 
         var (accessToken, refreshToken) = await CreateAccessTokenAsync(request.ValidatedRequest);
         var response = new TokenResponse
@@ -190,7 +192,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
             throw new InvalidOperationException("A refresh token request was validated without a refresh token.");
         }
 
-        ResponseAndHostingLog.CreatingRefreshTokenResponse(Logger);
+        Logger.CreatingRefreshTokenResponse();
 
         var oldAccessToken = request.ValidatedRequest.RefreshToken.AccessToken;
         string accessTokenString;
@@ -219,7 +221,8 @@ public class TokenResponseGenerator : ITokenResponseGenerator
                 Subject = subject,
                 Description = request.ValidatedRequest.RefreshToken.Description,
                 ValidatedRequest = request.ValidatedRequest,
-                ValidatedResources = validatedResources
+                ValidatedResources = validatedResources,
+                Actor = request.ValidatedRequest.TokenExchange?.Actor
             };
 
             newAccessToken = await TokenService.CreateAccessTokenAsync(creationRequest);
@@ -273,7 +276,7 @@ public class TokenResponseGenerator : ITokenResponseGenerator
             throw new InvalidOperationException("A device code request was validated without an authorized device code.");
         }
 
-        ResponseAndHostingLog.CreatingDeviceCodeResponse(Logger);
+        Logger.CreatingDeviceCodeResponse();
 
         var (accessToken, refreshToken) = await CreateAccessTokenAsync(request.ValidatedRequest);
         var response = new TokenResponse
@@ -321,13 +324,33 @@ public class TokenResponseGenerator : ITokenResponseGenerator
     }
 
     /// <summary>
+    /// Creates the response for a token exchange request (RFC 8693): an access token for the subject, and
+    /// <c>issued_token_type</c>.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    protected virtual async Task<TokenResponse> ProcessTokenExchangeRequestAsync(TokenRequestValidationResult request)
+    {
+        if (request.ValidatedRequest.TokenExchange is null)
+        {
+            throw new InvalidOperationException("A token exchange request was validated without token exchange parameters.");
+        }
+
+        Logger.CreatingTokenExchangeResponse();
+
+        var response = await ProcessTokenRequestAsync(request);
+        response.IssuedTokenType = request.ValidatedRequest.TokenExchange.RequestedTokenType;
+
+        return response;
+    }
+
+    /// <summary>
     /// Creates the response for an extension grant request.
     /// </summary>
     /// <param name="request">The request.</param>
     /// <returns></returns>
     protected virtual Task<TokenResponse> ProcessExtensionGrantRequestAsync(TokenRequestValidationResult request)
     {
-        ResponseAndHostingLog.CreatingExtensionGrantResponse(Logger);
+        Logger.CreatingExtensionGrantResponse();
 
         return ProcessTokenRequestAsync(request);
     }
@@ -391,7 +414,8 @@ public class TokenResponseGenerator : ITokenResponseGenerator
                 Subject = request.AuthorizationCode.Subject,
                 Description = request.AuthorizationCode.Description,
                 ValidatedResources = validatedResources,
-                ValidatedRequest = request
+                ValidatedRequest = request,
+                Actor = request.TokenExchange?.Actor
             };
         }
         else if (request.DeviceCode is { AuthorizedScopes: not null })
@@ -418,7 +442,8 @@ public class TokenResponseGenerator : ITokenResponseGenerator
                 Subject = request.DeviceCode.Subject,
                 Description = request.DeviceCode.Description,
                 ValidatedResources = validatedResources,
-                ValidatedRequest = request
+                ValidatedRequest = request,
+                Actor = request.TokenExchange?.Actor
             };
         }
         else
@@ -429,7 +454,8 @@ public class TokenResponseGenerator : ITokenResponseGenerator
             {
                 Subject = request.Subject,
                 ValidatedResources = request.ValidatedResources,
-                ValidatedRequest = request
+                ValidatedRequest = request,
+                Actor = request.TokenExchange?.Actor
             };
         }
 

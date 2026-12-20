@@ -1,11 +1,5 @@
-using IdP;
-using IdP.Features.Flow;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,11 +18,12 @@ builder.Services.AddSingleton(sp => new IdPMongoContext(sp.GetRequiredService<IM
 
 // Data protection keys in MongoDB: cookies, antiforgery and e-mail tokens survive restarts and are shared by every instance.
 builder.Services.AddDataProtection().SetApplicationName("MinApiLib.Oidc.IdP");
-builder.Services.AddSingleton<IConfigureOptions<KeyManagementOptions>>(sp =>
-    new ConfigureOptions<KeyManagementOptions>(options => options.XmlRepository = new MongoXmlRepository(sp.GetRequiredService<IdPMongoContext>().DataProtectionKeys)));
+builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>>(sp =>
+    new ConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>(
+        options => options.XmlRepository = new MongoXmlRepository(sp.GetRequiredService<IdPMongoContext>().DataProtectionKeys)));
 
 // The OpenID Connect server.
-builder.Services.AddOidcServer(options =>
+var oidc = builder.Services.AddOidcServer(options =>
     {
         options.IssuerUri = string.IsNullOrWhiteSpace(settings.Issuer) ? null : settings.Issuer;
         options.KeyManagement.Enabled = true;
@@ -41,22 +36,50 @@ builder.Services.AddOidcServer(options =>
         options.Events.RaiseErrorEvents = true;
         options.Events.RaiseInformationEvents = true;
 
-        options.UserInteraction.LoginUrl = "/login";
-        options.UserInteraction.LogoutUrl = "/logout";
-        options.UserInteraction.ConsentUrl = "/consent";
-        options.UserInteraction.ErrorUrl = "/error";
-        options.UserInteraction.DeviceVerificationUrl = "/device";
+        options.UserInteraction.LoginUrl = PageRoutes.Login;
+        options.UserInteraction.LogoutUrl = PageRoutes.Logout;
+        options.UserInteraction.ConsentUrl = PageRoutes.Consent;
+        options.UserInteraction.ErrorUrl = PageRoutes.Error;
+        options.UserInteraction.DeviceVerificationUrl = PageRoutes.Device;
     })
-    .AddMongoStores(options => options.DatabaseName = settings.Database)
-    .AddProfileService<IdPProfileService>();
+    .AddMongoStores(options =>
+    {
+        options.DatabaseName = settings.Database;
+        // Refresh tokens and consents go to MongoDB in bulk writes, at most a second later. Codes and reference
+        // tokens, which another instance may read at once, are written as usual.
+        options.GrantWriteBatching.Enabled = true;
+    })
+    // The users of ASP.NET Core Identity in the tokens, and sessions that end when the user is disabled or the
+    // security stamp changes.
+    .AddAspNetIdentity<IdPUser, IdPProfileService>();
+
+// Redis, when configured: the distributed cache (device flow throttling, user code attempts) is shared by every
+// instance, and each DPoP proof and client assertion is accepted once across all of them.
+var redisConnection = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = "idp:";
+    });
+    oidc.AddRedisReplayCache();
+}
 builder.Services.AddTransient<IEventSink, MongoEventSink>();
 
 // Access tokens of this server with the OidcServerApi scope can call the administration API too.
 builder.Services.AddLocalApiAuthentication();
 
-// Sessions end when the user is disabled or the security stamp changes.
-builder.Services.PostConfigure<CookieAuthenticationOptions>(OidcServerConstants.DefaultCookieAuthenticationScheme,
-    options => options.Events.OnValidatePrincipal = SecurityStampValidation.ValidateAsync);
+// SCIM 2.0 provisioning (/scim/v2) over the users and groups, authenticated by the SCIM tokens of the administration console.
+builder.Services.AddScim(options =>
+    {
+        options.BaseUrl = async http => (await http.RequestServices.GetRequiredService<IIssuerNameService>().GetCurrentAsync()).TrimEnd('/') + ScimConstants.Path;
+        options.DocumentationUri = "https://github.com/fernandoescolar/MinApiLib.Oidc/blob/main/apps/IdP/README.md";
+        options.AuthenticationDescription = "A SCIM token created in the administration console, or an access token of this server for the OidcServerApi scope issued to an administrator.";
+    })
+    .AddUserProvider<IdPScimUserProvider>()
+    .AddGroupProvider<IdPScimGroupProvider>()
+    .AddAuthenticator<ScimTokenAuthenticator>();
 
 // The users, with ASP.NET Core Identity over MongoDB: passwords, lockout, e-mail tokens, TOTP, recovery codes, passkeys.
 builder.Services.AddIdentityCore<IdPUser>(options =>
@@ -73,7 +96,13 @@ builder.Services.AddIdentityCore<IdPUser>(options =>
         options.Lockout.AllowedForNewUsers = true;
         options.Tokens.AuthenticatorIssuer = settings.Name;
     })
-    .AddUserStore<MongoUserStore>()
+    .AddRoles<IdPRole>()
+    .AddMongoStores<IdPUser, IdPRole>(options =>
+    {
+        options.DatabaseName = settings.Database;
+        // The purpose the TOTP secrets were protected with before the stores moved to the package.
+        options.AuthenticatorKeyProtectionPurpose = "IdP.Users.AuthenticatorKey";
+    })
     .AddDefaultTokenProviders();
 builder.Services.TryAddScoped<IPasskeyHandler<IdPUser>, PasskeyHandler<IdPUser>>();
 builder.Services.Configure<IdentityPasskeyOptions>(options =>
@@ -105,9 +134,13 @@ builder.Services.AddSingleton<EmailTemplates>();
 
 // The pages (React, ClientApp/) and the JSON APIs behind them.
 builder.Services.AddAntiforgery(options => options.HeaderName = AntiforgeryModel.Header);
+builder.Services.AddValidatorsFromAssembly();
+// Messages name the field, not its path in the request: 'Name', not 'Body Name'.
+ValidatorOptions.Global.DisplayNameResolver = (_, member, _) => member?.Name;
 builder.Services.AddSingleton<SpaPages>();
 builder.Services.AddSingleton<PasskeyState>();
 builder.Services.AddSingleton<MfaState>();
+builder.Services.AddScoped<FlowPageRenderer>();
 builder.Services.AddScoped<LoginRenderer>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddHostedService<Bootstrap>();
@@ -130,6 +163,7 @@ if (settings.ForwardedHeaders)
     app.UseForwardedHeaders();
 }
 
+app.CatchOperationCanceled(); // a request the client aborted answers 499, not an error
 app.UseStaticFiles();
 app.UseRouting();
 app.UseOidcServer();
@@ -137,9 +171,11 @@ app.UseAntiforgery();
 
 app.MapHealthChecks("/health");
 app.MapOidcServer();  // the protocol endpoints
+app.MapScim();        // SCIM provisioning
 app.MapEndpoints();   // the pages and the APIs (MinApiLib records in Features/)
 
 app.Run();
 
 /// <summary>Lets the tests host the application with <c>WebApplicationFactory&lt;Program&gt;</c>.</summary>
+
 public partial class Program;

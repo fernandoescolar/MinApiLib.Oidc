@@ -56,10 +56,19 @@ Protection keys accept each other's nonces. [MinApiLib.Oidc.Http](../MinApiLib.O
 ## Replay cache
 
 Each proof is accepted once. The proofs seen are kept in an `IDPoPReplayCache`, in memory by default. An API on
-several instances needs a shared one:
+several instances needs a shared one. On Redis, use [MinApiLib.Oidc.Redis](../MinApiLib.Oidc.Redis/README.md), which
+records each proof with one atomic `SET NX`:
 
 ```csharp
 builder.Services.AddStackExchangeRedisCache(options => options.Configuration = "...");
+builder.Services.AddRedisDPoPReplayCache();
+```
+
+On any other `IDistributedCache`, register `DistributedDPoPReplayCache`. It accepts a proof once within each
+instance, but two instances that get the same proof at the same moment may both accept it, because
+`IDistributedCache` cannot add a key only if it is missing.
+
+```csharp
 builder.Services.AddSingleton<IDPoPReplayCache, DistributedDPoPReplayCache>();
 ```
 

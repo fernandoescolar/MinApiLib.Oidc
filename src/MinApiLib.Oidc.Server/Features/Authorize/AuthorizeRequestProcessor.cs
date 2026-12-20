@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -164,7 +165,7 @@ internal sealed class AuthorizeRequestProcessor
 
     private Task RaiseFailureEventAsync(ValidatedAuthorizeRequest? request, string error, string? errorDescription)
     {
-        return _events.RaiseAsync(new TokenIssuedFailureEvent(request, error, errorDescription));
+        return _events.RaiseAsync(request.ToTokenIssuedFailureEvent(error, errorDescription));
     }
 
     private Task RaiseResponseEventAsync(AuthorizeResponse response)
@@ -172,7 +173,7 @@ internal sealed class AuthorizeRequestProcessor
         if (!response.IsError)
         {
             LogTokens(response);
-            return _events.RaiseAsync(new TokenIssuedSuccessEvent(response));
+            return _events.RaiseAsync(response.ToTokenIssuedSuccessEvent());
         }
 
         return RaiseFailureEventAsync(response.Request, response.Error, response.ErrorDescription);

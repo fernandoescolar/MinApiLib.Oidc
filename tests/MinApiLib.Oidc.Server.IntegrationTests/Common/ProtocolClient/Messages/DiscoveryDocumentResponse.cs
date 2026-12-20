@@ -1,16 +1,10 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel): test-only protocol client.
 
 #nullable enable
 
-using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
-using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Jwk;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json;
-using System.Threading.Tasks;
 
 #pragma warning disable 1591
 
@@ -73,7 +67,6 @@ public class DiscoveryDocumentResponse : ProtocolResponse
     public string? IntrospectionEndpoint => TryGetString(OidcConstants.Discovery.IntrospectionEndpoint);
     public string? RevocationEndpoint => TryGetString(OidcConstants.Discovery.RevocationEndpoint);
     public string? DeviceAuthorizationEndpoint => TryGetString(OidcConstants.Discovery.DeviceAuthorizationEndpoint);
-    public string? BackchannelAuthenticationEndpoint => TryGetString(OidcConstants.Discovery.BackchannelAuthenticationEndpoint);
     
     public string? JwksUri => TryGetString(OidcConstants.Discovery.JwksUri);
     public string? EndSessionEndpoint => TryGetString(OidcConstants.Discovery.EndSessionEndpoint);
@@ -90,8 +83,6 @@ public class DiscoveryDocumentResponse : ProtocolResponse
     public IEnumerable<string> ResponseTypesSupported => TryGetStringArray(OidcConstants.Discovery.ResponseTypesSupported);
     public IEnumerable<string> ClaimsSupported => TryGetStringArray(OidcConstants.Discovery.ClaimsSupported);
     public IEnumerable<string> TokenEndpointAuthenticationMethodsSupported => TryGetStringArray(OidcConstants.Discovery.TokenEndpointAuthenticationMethodsSupported);
-    public IEnumerable<string> BackchannelTokenDeliveryModesSupported => TryGetStringArray(OidcConstants.Discovery.BackchannelTokenDeliveryModesSupported);
-    public bool? BackchannelUserCodeParameterSupported => TryGetBoolean(OidcConstants.Discovery.BackchannelUserCodeParameterSupported);
     public bool? RequirePushedAuthorizationRequests => TryGetBoolean(OidcConstants.Discovery.RequirePushedAuthorizationRequests);
 
     // generic
@@ -250,4 +241,4 @@ public class DiscoveryDocumentResponse : ProtocolResponse
 
         return string.Empty;
     }
-}
+}

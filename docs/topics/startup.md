@@ -187,12 +187,17 @@ Client and resource configuration is read on most requests. If it comes from a d
 
 ## Configuring the pipeline
 
-`UseOidcServer` adds the server's middleware: it keeps the session cookie in sync, runs CORS, authentication and
-mutual TLS, and sends logout notifications. It calls `UseAuthentication`, so you do not need both. At startup it
-checks that the stores are registered and that the options are consistent.
+`UseOidcServer` adds the server's middleware: base URL, CORS, authentication and mutual TLS. It calls
+`UseAuthentication`, so you do not need both. At startup it checks that the stores are registered and that the
+options are consistent.
 
 `MapOidcServer` maps the protocol endpoints, each one a MinApiLib endpoint record. It is required: without it, the
-first request fails with an `InvalidOperationException` that says so.
+application fails to start with an `InvalidOperationException` that says so.
+
+The session needs no middleware of its own. Signing in with the server's cookie scheme, from any page, creates the
+session and its check session cookie. Signing out of it, from any page, removes that cookie and sends the
+back-channel logout notifications, once per request. The protocol endpoints also issue or remove the check session
+cookie when it no longer matches the authentication cookie.
 
 ```csharp
 app.UseRouting();

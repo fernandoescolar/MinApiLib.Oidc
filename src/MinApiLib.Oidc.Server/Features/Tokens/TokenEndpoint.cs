@@ -1,8 +1,7 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
-
-using MinApiLib.Endpoints;
 
 namespace MinApiLib.Oidc.Server.Features.Tokens;
 
@@ -45,41 +44,26 @@ internal abstract record TokenEndpoint(string Path) : PostHandlerAsync<TokenEndp
         }
 
         // RFC 9449 section 5: a DPoP proof binds the issued tokens to the client's key.
-        if (!DPoPRequest.TryGetProof(context, out var proof))
+        var dpopResult = await DPoPRequest.ValidateProofAsync(context, request.DPoPProofValidator);
+        if (dpopResult is { IsError: true })
         {
-            return Error(OidcConstants.TokenErrors.InvalidDPoPProof, "The DPoP header must not be repeated");
+            return Error(dpopResult.Error, dpopResult.ErrorDescription);
         }
 
-        DPoPProofValidationResult? dpopResult = null;
-        if (proof != null)
-        {
-            dpopResult = await request.DPoPProofValidator.ValidateAsync(new DPoPProofValidationContext
-            {
-                ProofToken = proof,
-                Method = HttpMethods.Post,
-                Url = DPoPRequest.GetRequestUrl(context)
-            });
-
-            if (dpopResult.IsError)
-            {
-                return Error(dpopResult.Error, dpopResult.ErrorDescription);
-            }
-        }
-
-        var form = (await context.Request.ReadFormAsync(cancellationToken)).AsNameValueCollection();
+        var form = await context.Request.ReadFormParametersAsync(cancellationToken);
         logger.CallingIntoTokenRequestValidator(request.RequestValidator.GetType().FullName);
         var requestResult = await request.RequestValidator.ValidateRequestAsync(form, clientResult, dpopResult);
 
         if (requestResult.IsError)
         {
-            await request.Events.RaiseAsync(new TokenIssuedFailureEvent(requestResult));
+            await request.Events.RaiseAsync(requestResult.ToTokenIssuedFailureEvent());
             return Error(requestResult.Error, requestResult.ErrorDescription, requestResult.CustomResponse);
         }
 
         logger.CallingIntoTokenRequestResponseGenerator(request.ResponseGenerator.GetType().FullName);
         var response = await request.ResponseGenerator.ProcessAsync(requestResult);
 
-        await request.Events.RaiseAsync(new TokenIssuedSuccessEvent(response, requestResult));
+        await request.Events.RaiseAsync(response.ToTokenIssuedSuccessEvent(requestResult));
         LogTokens(logger, response, requestResult);
 
         logger.TokenRequestSuccess();

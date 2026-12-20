@@ -7,7 +7,7 @@
 OAuth 2.0 defines standard grant types for the token endpoint, such as `password`, `authorization_code` and `refresh_token`. Extension grants are a way to add support for non-standard token issuance scenarios like token translation, delegation, or custom credentials.
 
 You can add support for additional grant types by implementing the `IExtensionGrantValidator` interface (namespace
-`MinApiLib.Oidc.Server.Features.Tokens.Grants`):
+`MinApiLib.Oidc.Server.Core.Validation`):
 
 ```csharp
 public interface IExtensionGrantValidator
@@ -43,6 +43,11 @@ builder.Services.AddOidcServer()
 Discovery lists the extension grant types in `grant_types_supported` (`DiscoveryOptions.ShowExtensionGrantTypes`).
 
 ## Example: Simple delegation using an extension grant
+
+#### NOTE
+The server has a built-in grant for this scenario, [token exchange](token_exchange.md) (RFC 8693), with a
+standard request and an `act` claim for delegation. The example below shows how the same idea looks as an extension
+grant, which you need only when the standard grant does not fit, for example to accept tokens of another issuer.
 
 Imagine the following scenario - a front end client calls a middle tier API using a token acquired via an interactive flow (e.g. the authorization code flow).
 This middle tier API (API 1) now wants to call a back end API (API 2) on behalf of the interactive user:
@@ -105,7 +110,7 @@ public class DelegationGrantValidator(ITokenValidator validator) : IExtensionGra
 ```
 
 `ITokenValidator` lives in `MinApiLib.Oidc.Server.Core.TokenServices`, and `GrantValidationResult` and
-`TokenRequestErrors` in `MinApiLib.Oidc.Server.Features.Tokens`. Don’t forget to register the validator with
+`TokenRequestErrors` in `MinApiLib.Oidc.Server.Core.Validation`. Don’t forget to register the validator with
 `AddExtensionGrantValidator<DelegationGrantValidator>()`.
 
 **Registering the delegation client**

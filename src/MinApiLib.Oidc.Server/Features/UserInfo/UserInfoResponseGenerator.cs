@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -47,14 +48,14 @@ public class UserInfoResponseGenerator : IUserInfoResponseGenerator
     /// <exception cref="System.InvalidOperationException">Profile service returned incorrect subject value</exception>
     public virtual async Task<Dictionary<string, object>> ProcessAsync(UserInfoRequestValidationResult validationResult)
     {
-        ResponseAndHostingLog.CreatingUserInfoResponse(Logger);
+        Logger.CreatingUserInfoResponse();
 
         var scopes = validationResult.TokenValidationResult.Claims.Where(c => c.Type == JwtClaimTypes.Scope).Select(c => c.Value);
 
         var validatedResources = await GetRequestedResourcesAsync(scopes);
         var requestedClaimTypes = await GetRequestedClaimTypesAsync(validatedResources);
 
-        ResponseAndHostingLog.RequestedClaimTypes(Logger, requestedClaimTypes.ToSpaceSeparatedString());
+        Logger.RequestedClaimTypes(requestedClaimTypes.ToSpaceSeparatedString());
 
         var context = new ProfileDataRequestContext(
             validationResult.Subject,
@@ -70,12 +71,12 @@ public class UserInfoResponseGenerator : IUserInfoResponseGenerator
 
         if (profileClaims == null)
         {
-            ResponseAndHostingLog.ProfileServiceReturnedNoClaims(Logger);
+            Logger.ProfileServiceReturnedNoClaims();
         }
         else
         {
             outgoingClaims.AddRange(profileClaims);
-            ResponseAndHostingLog.ProfileServiceReturnedClaimTypes(Logger, profileClaims.Select(c => c.Type).ToSpaceSeparatedString());
+            Logger.ProfileServiceReturnedClaimTypes(profileClaims.Select(c => c.Type).ToSpaceSeparatedString());
         }
 
         var subClaim = outgoingClaims.SingleOrDefault(x => x.Type == JwtClaimTypes.Subject);
@@ -85,7 +86,7 @@ public class UserInfoResponseGenerator : IUserInfoResponseGenerator
         }
         else if (subClaim.Value != validationResult.Subject.GetSubjectId())
         {
-            ResponseAndHostingLog.ProfileServiceReturnedIncorrectSubject(Logger, subClaim);
+            Logger.ProfileServiceReturnedIncorrectSubject(subClaim);
             throw new InvalidOperationException("Profile service returned incorrect subject value");
         }
 
@@ -105,7 +106,7 @@ public class UserInfoResponseGenerator : IUserInfoResponseGenerator
         }
 
         var scopeString = string.Join(" ", scopes);
-        ResponseAndHostingLog.ScopesInAccessToken(Logger, scopeString);
+        Logger.ScopesInAccessToken(scopeString);
 
         var identityResources = await Resources.FindEnabledIdentityResourcesByScopeAsync(scopes);
 

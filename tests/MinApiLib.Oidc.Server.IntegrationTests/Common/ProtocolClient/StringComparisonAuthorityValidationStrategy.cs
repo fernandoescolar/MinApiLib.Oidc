@@ -1,11 +1,9 @@
 // Derived from IdentityModel 7.0.0 (https://github.com/IdentityModel/IdentityModel), Copyright (c) Brock Allen & Dominick Baier,
 // Apache-2.0: test-only protocol client.
+// Modifications Copyright (c) Fernando Escolar.
 
 #nullable enable
 
-using MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient.Internal;
-using System;
-using System.Collections.Generic;
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.ProtocolClient;
 
@@ -62,4 +60,4 @@ public sealed class StringComparisonAuthorityValidationStrategy : IAuthorityVali
         var expectedBaseAddresses = string.Join(",", allowedAuthorities);
         return AuthorityValidationResult.CreateError($"Invalid base address for endpoint {endpoint}. Valid base addresses: {expectedBaseAddresses}.");
     }
-}
+}

@@ -49,7 +49,7 @@ jobs:
       - name: Build
         run: dotnet build MinApiLib.Oidc.slnx --configuration Release --no-restore
 
-      # The MongoDB tests start MongoDB in Docker (Testcontainers), which the runner provides.
+      # The MongoDB and Redis tests start them in Docker (Testcontainers), which the runner provides.
       - name: Test
         run: dotnet test --solution MinApiLib.Oidc.slnx --configuration Release --no-build
 

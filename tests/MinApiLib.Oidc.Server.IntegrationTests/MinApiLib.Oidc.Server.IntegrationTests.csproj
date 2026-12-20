@@ -33,4 +33,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MinApiLib.Oidc.Server\MinApiLib.Oidc.Server.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

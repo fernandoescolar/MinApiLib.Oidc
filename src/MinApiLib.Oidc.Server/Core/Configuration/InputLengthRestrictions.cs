@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -121,6 +122,11 @@ public class InputLengthRestrictions
     /// Max length for a resource indicator (RFC 8707)
     /// </summary>
     public int ResourceIndicator { get; set; } = 512;
+
+    /// <summary>
+    /// Max length for an audience value of a token exchange request (RFC 8693)
+    /// </summary>
+    public int Audience { get; set; } = 512;
 
     /// <summary>
     /// Min length for the code challenge

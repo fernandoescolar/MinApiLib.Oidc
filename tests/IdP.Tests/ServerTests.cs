@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace IdP.Tests;
 
 public sealed class ServerTests(IdPFixture fixture)
@@ -28,20 +31,53 @@ public sealed class ServerTests(IdPFixture fixture)
     }
 
     [Fact]
+    public void Keeps_the_replay_cache_in_memory_without_Redis()
+    {
+        Assert.IsType<DefaultReplayCache>(fixture.Factory.Services.GetRequiredService<IReplayCache>());
+        Assert.IsNotAssignableFrom<RedisCache>(fixture.Factory.Services.GetRequiredService<IDistributedCache>());
+    }
+
+    [Fact]
+    public void Writes_refresh_tokens_and_consents_in_batches()
+    {
+        // The batching store is internal to MinApiLib.Oidc.Server.MongoDB.
+        var store = fixture.Factory.Services.GetRequiredService<IPersistedGrantStore>();
+
+        Assert.Equal("BatchingMongoPersistedGrantStore", store.GetType().Name);
+        Assert.Contains(fixture.Factory.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), service => ReferenceEquals(service, store));
+    }
+
+    [Fact]
+    public void Uses_Redis_for_the_cache_and_the_replay_cache_when_Redis_is_configured()
+    {
+        // Nothing listens there: resolving the services does not connect. The host gets a database of its own and no
+        // hosted services, so its bootstrap does not run next to the other tests.
+        using var withRedis = fixture.Factory.WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:Redis", "localhost:1,abortConnect=false")
+            .UseSetting("IdP:Database", "idp_redis_" + Guid.NewGuid().ToString("N")[..8])
+            .ConfigureServices(services => services.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>()));
+
+        Assert.IsType<RedisReplayCache>(withRedis.Services.GetRequiredService<IReplayCache>());
+        Assert.IsAssignableFrom<RedisCache>(withRedis.Services.GetRequiredService<IDistributedCache>());
+        Assert.Equal("idp:", withRedis.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<RedisCacheOptions>>().Value.InstanceName);
+    }
+
+    [Fact]
     public async Task Bootstrap_created_the_administrator_and_the_standard_configuration()
     {
-        var users = fixture.Mongo.GetCollection<IdP.Users.IdPUser>("users");
+        var users = fixture.Mongo.GetCollection<IdPUser>("users");
         var admin = await users.Find(u => u.UserName == IdPFixture.AdminUserName).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
         Assert.NotNull(admin);
         Assert.Contains("admin", admin.Roles);
         Assert.True(admin.EmailConfirmed);
 
-        var roles = fixture.Mongo.GetCollection<IdP.Users.IdPRole>("roles");
+        var roles = fixture.Mongo.GetCollection<IdPRole>("roles");
         Assert.True((await roles.Find(r => r.Name == "admin").FirstAsync(TestContext.Current.CancellationToken)).BuiltIn);
 
         var resources = fixture.Mongo.GetCollection<MinApiLib.Oidc.Server.Core.Models.IdentityResource>("identityResources");
         var names = await resources.Find(FilterDefinition<MinApiLib.Oidc.Server.Core.Models.IdentityResource>.Empty).Project(r => r.Name).ToListAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(["email", "openid", "phone", "profile", "roles"], names.Order(StringComparer.Ordinal));
+        // Other tests add their own identity resources to the same database.
+        Assert.Subset(names.ToHashSet(StringComparer.Ordinal), new HashSet<string>(["email", "openid", "phone", "profile", "roles"], StringComparer.Ordinal));
     }
 
     [Fact]

@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace MinApiLib.Oidc.Server.Features.Nonce;
 
 [RegisterInIServiceCollection(typeof(INonceResponseGenerator))]
@@ -34,10 +37,4 @@ public class NonceResponseGenerator : INonceResponseGenerator
             Lifetime = nonce.Lifetime
         };
     }
-}
-
-internal static partial class NonceResponseGeneratorLoggerExtensions
-{
-    [LoggerMessage(0x1001F, LogLevel.Debug, "Creating Nonce endpoint response.")]
-    public static partial void CreatingNonceEndpointResponse(this ILogger<NonceResponseGenerator> logger);
 }

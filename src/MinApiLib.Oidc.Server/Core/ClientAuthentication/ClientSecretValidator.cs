@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -40,7 +41,7 @@ public class ClientSecretValidator : IClientSecretValidator
     /// <returns></returns>
     public async Task<ClientSecretValidationResult> ValidateAsync(HttpContext context)
     {
-        SecretLog.StartClientValidation(_logger);
+        _logger.StartClientValidation();
 
         var fail = new ClientSecretValidationResult
         {
@@ -52,7 +53,7 @@ public class ClientSecretValidator : IClientSecretValidator
         {
             await RaiseFailureEventAsync("unknown", "No client id found");
 
-            SecretLog.NoClientIdentifierFound(_logger);
+            _logger.NoClientIdentifierFound();
             return fail;
         }
 
@@ -61,14 +62,14 @@ public class ClientSecretValidator : IClientSecretValidator
         {
             await RaiseFailureEventAsync(parsedSecret.Id, "Unknown client");
 
-            SecretLog.ClientNotFound(_logger, parsedSecret.Id);
+            _logger.ClientNotFound(parsedSecret.Id);
             return fail;
         }
 
         SecretValidationResult? secretValidationResult = null;
         if (!client.RequireClientSecret)
         {
-            SecretLog.PublicClientSkippingSecretValidation(_logger);
+            _logger.PublicClientSkippingSecretValidation();
         }
         else
         {
@@ -76,13 +77,13 @@ public class ClientSecretValidator : IClientSecretValidator
             if (secretValidationResult.Success == false)
             {
                 await RaiseFailureEventAsync(client.ClientId, "Invalid client secret");
-                SecretLog.ClientSecretValidationFailed(_logger, client.ClientId);
+                _logger.ClientSecretValidationFailed(client.ClientId);
 
                 return fail;
             }
         }
 
-        SecretLog.ClientValidationSuccess(_logger);
+        _logger.ClientValidationSuccess();
 
         var success = new ClientSecretValidationResult
         {

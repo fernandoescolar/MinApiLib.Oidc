@@ -104,7 +104,7 @@ builder.Services.AddOidcServer()
 var app = builder.Build();
 
 app.UseRouting();
-app.UseOidcServer();   // session cookie, CORS, authentication, mutual TLS, logout notifications
+app.UseOidcServer();   // base URL, CORS, authentication, mutual TLS
 app.MapOidcServer();   // the protocol endpoints
 
 app.Run();

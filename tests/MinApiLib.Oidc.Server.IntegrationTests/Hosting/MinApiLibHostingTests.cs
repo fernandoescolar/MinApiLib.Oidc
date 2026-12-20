@@ -1,23 +1,5 @@
-using MinApiLib.Oidc.Server.Core.ClientAuthentication;
-using MinApiLib.Oidc.Server.Core.Clients;
-using MinApiLib.Oidc.Server.Core.Events;
-using MinApiLib.Oidc.Server.Core.TokenServices;
-using MinApiLib.Oidc.Server.Features.DeviceFlow;
-using MinApiLib.Oidc.Server.Features.Interaction;
-using MinApiLib.Oidc.Server.Features.Introspection;
-using MinApiLib.Oidc.Server.Features.Nonce;
-using MinApiLib.Oidc.Server.Features.Revocation;
-using MinApiLib.Oidc.Server.Features.Session;
-using MinApiLib.Oidc.Server.Core.Cors;
-using MinApiLib.Oidc.Server.Core.DPoP;
-using MinApiLib.Oidc.Server.Core.Hosting;
-using MinApiLib.Oidc.Server.Features.Authorize;
-using MinApiLib.Oidc.Server.Features.Discovery;
-using MinApiLib.Oidc.Server.Features.Tokens;
-using MinApiLib.Oidc.Server.Features.UserInfo;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Options;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.Hosting;
 

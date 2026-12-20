@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -40,7 +41,7 @@ public class DefaultResourceValidator : IResourceValidator
         {
             foreach (var invalidScope in parsedScopesResult.Errors)
             {
-                RequestValidationLog.InvalidParsedScope(_logger, invalidScope.RawValue, invalidScope.Error);
+                _logger.InvalidParsedScope(invalidScope.RawValue, invalidScope.Error);
                 result.InvalidScopes.Add(invalidScope.RawValue);
             }
 
@@ -68,7 +69,7 @@ public class DefaultResourceValidator : IResourceValidator
         result.Resources = ResourceIndicators.Apply(result.Resources, request.ResourceIndicators, result.InvalidResourceIndicators);
         foreach (var invalid in result.InvalidResourceIndicators)
         {
-            RequestValidationLog.ResourceIndicatorNotMatched(_logger, invalid);
+            _logger.ResourceIndicatorNotMatched(invalid);
         }
 
         return result;
@@ -138,7 +139,7 @@ public class DefaultResourceValidator : IResourceValidator
                 }
                 else
                 {
-                    RequestValidationLog.ScopeNotFound(_logger, requestedScope.ParsedName);
+                    _logger.ScopeNotFound(requestedScope.ParsedName);
                     result.InvalidScopes.Add(requestedScope.RawValue);
                 }
             }
@@ -156,7 +157,7 @@ public class DefaultResourceValidator : IResourceValidator
         var allowed = client.AllowedScopes.Contains(identity.Name);
         if (!allowed)
         {
-            RequestValidationLog.ClientNotAllowedScope(_logger, client.ClientId, identity.Name);
+            _logger.ClientNotAllowedScope(client.ClientId, identity.Name);
         }
         return Task.FromResult(allowed);
     }
@@ -172,7 +173,7 @@ public class DefaultResourceValidator : IResourceValidator
         var allowed = client.AllowedScopes.Contains(apiScope.Name);
         if (!allowed)
         {
-            RequestValidationLog.ClientNotAllowedScope(_logger, client.ClientId, apiScope.Name);
+            _logger.ClientNotAllowedScope(client.ClientId, apiScope.Name);
         }
         return Task.FromResult(allowed);
     }
@@ -187,7 +188,7 @@ public class DefaultResourceValidator : IResourceValidator
         var allowed = client.AllowOfflineAccess;
         if (!allowed)
         {
-            RequestValidationLog.ClientNotAllowedOfflineAccess(_logger, client.ClientId);
+            _logger.ClientNotAllowedOfflineAccess(client.ClientId);
         }
         return Task.FromResult(allowed);
     }

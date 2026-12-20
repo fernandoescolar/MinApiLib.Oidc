@@ -29,7 +29,7 @@ builder.Services.AddOidcServer(options => options.IssuerUri = "https://login.exa
 var app = builder.Build();
 
 app.UseRouting();
-app.UseOidcServer();      // session cookie, CORS, authentication, mutual TLS, logout notifications
+app.UseOidcServer();      // base URL, CORS, authentication, mutual TLS
 app.UseAuthorization();
 
 app.MapOidcServer()       // the protocol endpoints
@@ -38,36 +38,48 @@ app.MapOidcServer()       // the protocol endpoints
 app.Run();
 ```
 
-`MapOidcServer()` is required. Without it, the first request fails with an error that says so. It returns a
+`MapOidcServer()` is required. Without it, the application fails to start with an error that says so. It returns a
 conventions builder: conventions added to it apply to every protocol endpoint, and `ForEndpoint(name)` targets
 one endpoint together with its mTLS alias.
 
 ## Layout
 
-The code is organized in vertical slices. Each protocol feature has its own folder and namespace with
-everything it needs:
+The code is organized by protocol area. Each feature is one area of the protocol, with its own folder and
+namespace holding what only that area uses:
 
 - its endpoint records and their routes;
 - its extension points and their default implementations;
 - its request and response models and its results;
 - its events and its log messages.
 
-What several features share lives in `Core`.
+A feature here is wider than an application slice (one `Handler` and one `Request` per endpoint): the endpoints of
+an area share their validators and generators, and those are public extension points.
+
+What two features need lives in `Core`: the options, the stored models, the user session, the interaction services
+for the login and consent UI, the device flow codes, the redirect URI validation and the token request models that
+extension grants use. `Startup` holds the registration API, which wires `Core` and every feature together. Tests
+check the two dependency rules: `Core` never uses a feature, and a feature never uses another one.
+
+Every folder declares the messages it logs as `ILogger` extension methods of its own `LoggerExtensions` class; the
+ones that several folders log live in `Core/Logging`. A test checks this too.
 
 | Folder (namespace `MinApiLib.Oidc.Server.*`) | Contents |
 |---|---|
-| `Features/Authorize` | Authorize endpoint (GET, POST, callback), request validation, request objects, prompts, interaction and response generators, redirect URI validation |
-| `Features/PushedAuthorization` | PAR endpoint and its store (RFC 9126) |
+| `Features/Authorize` | Authorize endpoint (GET, POST, callback) and the authorize return URL parser; in subfolders that keep the `Features.Authorize` namespace: `Validation`, `RequestObjects` (JWT request objects and `request_uri`), `Interaction` (prompts, login and consent pages), `Response` and `PushedAuthorization` (RFC 9126, with its store) |
 | `Features/Tokens` | Token endpoint, token request validation, custom validators, response generator |
-| `Features/Tokens/Grants` | One validator per grant: authorization code, client credentials, refresh token, device code, password, extension grants |
-| `Features/DeviceFlow` | Device authorization endpoint, device and user codes, throttling, device flow interaction (RFC 8628) |
+| `Features/Tokens/Grants` | One validator per grant: authorization code, client credentials, refresh token, device code, token exchange, password |
+| `Features/DeviceFlow` | Device authorization endpoint (RFC 8628), its validator and response generator |
 | `Features/Introspection`, `Features/Revocation`, `Features/UserInfo`, `Features/Discovery`, `Features/Nonce` | One endpoint each, with its validator, response generator and results |
-| `Features/Session` | End session, its callback, check session, user session, front-channel and back-channel logout, federated sign-out |
-| `Features/Interaction` | `IOidcServerInteractionService` for the login and consent UI: consent, messages, return URLs, grants |
-| `Features/LocalApi` | Local API authentication handler |
-| `Core/Configuration` | `AddOidcServer`, `UseOidcServer`, `MapOidcServer`, the builder and `OidcServerOptions` |
-| `Core/Hosting`, `Core/Cors` | Middleware, the shared endpoint behaviour (`AsOidcServerEndpoint`), CORS |
-| `Core/Models`, `Core/Stores` | Clients, resources, grants and tokens, and their stores |
+| `Features/Session` | End session, its callback and check session |
+| `LocalApi` | Local API authentication handler (`AddLocalApiAuthentication`) for the host's own APIs: it has no endpoint and uses only `Core` |
+| `Startup` | `AddOidcServer`, `UseOidcServer`, `MapOidcServer` and the builder with its `Add*` methods |
+| `Core/Configuration` | `OidcServerOptions` and the options it holds, the features' included |
+| `Core/Hosting`, `Core/Cors` | Base URL and mutual TLS middleware, the start-up check for `MapOidcServer()`, the shared endpoint behaviour (`AsOidcServerEndpoint`), the OAuth error result, CORS |
+| `Core/Sessions` | User session and its cookie; the authentication service that keeps them and, when the host signs out, ends the session and sends the back-channel logout notifications; front-channel logout, federated sign-out |
+| `Core/Interaction` | `IOidcServerInteractionService` and `IDeviceFlowInteractionService` for the login and consent UI: consent, messages, return URLs, grants, their events |
+| `Core/DeviceFlow` | Device and user codes, their store and throttling |
+| `Core/Validation` | Validated request models, redirect URI validation, extension grants (`IExtensionGrantValidator`) |
+| `Core/Models`, `Core/Stores` | Clients, resources, grants (consents, device codes, nonces, pushed requests) and tokens, messages, and their stores, the nonce store |
 | `Core/TokenServices`, `Core/Keys` | Token creation and validation, claims, signing keys |
 | `Core/ClientAuthentication`, `Core/Clients`, `Core/ResourceValidation`, `Core/DPoP`, `Core/Users` | Client secrets and assertions, client configuration, scopes and resource indicators, DPoP, profile service |
 | `Core/Events`, `Core/Logging`, `Core/Infrastructure`, `Core/Extensions`, `Core/IdentityModel` | Cross-cutting services and protocol constants |
@@ -119,7 +131,7 @@ The routes are sealed records at the end of each endpoint file. There is one per
 | Revocation (RFC 7009) | `POST /connect/revocation` |
 | UserInfo | `GET` and `POST /connect/userinfo` (one record, the same processing for both) |
 | End session | `GET` and `POST /connect/endsession` (one record each), `GET /connect/endsession/callback` |
-| Check session | `GET /connect/checksession` |
+| Check session (off by default, `Endpoints.EnableCheckSessionEndpoint`) | `GET /connect/checksession` |
 | Nonce | `POST /connect/nonce` |
 | Discovery | `GET /.well-known/openid-configuration`, `GET /.well-known/openid-configuration/jwks` |
 
@@ -160,7 +172,7 @@ public class DefaultTokenService : ITokenService
 
 Only what an attribute cannot express is registered by hand: options, cookie authentication, decorators, HTTP
 clients, the back-channel logout background service and framework services. See
-[Core.cs](Core/Configuration/Core.cs).
+[OidcServerBuilderCoreExtensions.cs](Startup/OidcServerBuilderCoreExtensions.cs).
 
 ## Coming from IdentityServer
 
@@ -198,7 +210,8 @@ ask for a stronger sign-in (step-up). If the session still does not meet them on
 the login page, and a user who already has a session gets tokens whatever the values ask for. Turn it on when the
 login page sets the `acr` claim of the sessions it creates.
 
-The archived `IdentityServer.AspNetIdentity` integration and its unit test suite are not ported. The test users
+The archived `IdentityServer.AspNetIdentity` integration and its unit test suite are not ported:
+[MinApiLib.Oidc.Identity](../MinApiLib.Oidc.Identity/README.md) is the ASP.NET Core Identity integration. The test users
 from `IdentityServer.Test` live in the integration test project
 (`tests/MinApiLib.Oidc.Server.IntegrationTests/TestUsers`).
 

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -20,6 +21,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
     private readonly ITokenRequestGrantValidator _refreshToken;
     private readonly ITokenRequestGrantValidator _deviceCode;
     private readonly ITokenRequestGrantValidator _password;
+    private readonly ITokenRequestGrantValidator _tokenExchange;
     private readonly ITokenRequestGrantValidator _extensionGrant;
 
     public TokenRequestValidator(OidcServerOptions options,
@@ -34,6 +36,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
         IRefreshTokenService refreshTokenService,
         IRefreshTokenStore refreshTokenStore,
         IReferenceTokenStore referenceTokenStore,
+        ITokenValidator tokenValidator,
         IEventService events,
         TimeProvider clock,
         ILogger<TokenRequestValidator> logger)
@@ -48,6 +51,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
         _refreshToken = new RefreshTokenGrantValidator(refreshTokenService, resourceValidator);
         _deviceCode = new DeviceCodeGrantValidator(deviceCodeValidator);
         _password = new ResourceOwnerPasswordGrantValidator(resourceOwnerValidator, scopeValidator, profile, events);
+        _tokenExchange = new TokenExchangeGrantValidator(tokenValidator, scopeValidator, profile, clock);
         _extensionGrant = new ExtensionGrantTokenRequestValidator(extensionGrantValidator, scopeValidator, profile);
     }
 
@@ -63,7 +67,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
     /// <inheritdoc/>
     public async Task<TokenRequestValidationResult> ValidateRequestAsync(NameValueCollection parameters, ClientSecretValidationResult clientValidationResult, DPoPProofValidationResult? dpopProof)
     {
-        RequestValidationLog.StartTokenRequestValidation(_logger);
+        _logger.StartTokenRequestValidation();
 
         var request = new ValidatedTokenRequest
         {
@@ -124,6 +128,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
             OidcConstants.GrantTypes.RefreshToken => _refreshToken,
             OidcConstants.GrantTypes.DeviceCode => _deviceCode,
             OidcConstants.GrantTypes.Password => _password,
+            OidcConstants.GrantTypes.TokenExchange => _tokenExchange,
             _ => _extensionGrant
         };
 
@@ -138,7 +143,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
             return result;
         }
 
-        RequestValidationLog.CallingCustomRequestValidator(_logger, _customRequestValidator.GetType().FullName!);
+        _logger.CallingCustomRequestValidator(_customRequestValidator.GetType().FullName!);
 
         var customValidationContext = new CustomTokenRequestValidationContext { Result = result };
         await _customRequestValidator.ValidateAsync(customValidationContext);

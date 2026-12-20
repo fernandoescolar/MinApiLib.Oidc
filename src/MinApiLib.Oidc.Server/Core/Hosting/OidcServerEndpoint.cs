@@ -1,3 +1,6 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
 namespace MinApiLib.Oidc.Server.Core.Hosting;
 
 /// <summary>
@@ -18,6 +21,10 @@ public static class OidcServerEndpoint
     /// <para>
     /// The endpoint answers 404 when <see cref="Configuration.EndpointsOptions"/> disables it, or when it is a
     /// <c>/connect/mtls/...</c> alias and mutual TLS does not use the path mode.
+    /// </para>
+    /// <para>
+    /// Before the endpoint runs, the check session cookie is issued or removed to match the user's session, so it
+    /// stays right when the authentication cookie expires without a sign-out.
     /// </para>
     /// <para>
     /// An exception thrown while processing the request or executing its result raises an
@@ -74,19 +81,21 @@ public static class OidcServerEndpoint
     {
         var context = invocation.HttpContext;
         var options = context.RequestServices.GetRequiredService<OidcServerOptions>();
-        var logger = context.RequestServices.GetRequiredService<ILogger<OidcServerMiddleware>>();
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(OidcServerEndpoint).FullName!);
 
         var mtlsPathMode = options.MutualTls.Enabled && options.MutualTls.DomainName.IsMissing();
         if (!options.Endpoints.IsEndpointEnabled(name) || (isMutualTlsAlias && !mtlsPathMode))
         {
-            SecretLog.EndpointDisabled(logger, name);
+            logger.EndpointDisabled(name);
             return Results.NotFound();
         }
+
+        await context.RequestServices.GetRequiredService<IUserSession>().EnsureSessionIdCookieAsync();
 
         object? result;
         try
         {
-            ResponseAndHostingLog.InvokingEndpoint(logger, endpointType.FullName!, context.Request.Path.ToString());
+            logger.InvokingEndpoint(endpointType.FullName!, context.Request.Path.ToString());
             result = await next(invocation);
         }
         catch (Exception ex)
@@ -97,7 +106,7 @@ public static class OidcServerEndpoint
 
         if (result is IEndpointResult endpointResult)
         {
-            ResponseAndHostingLog.InvokingResult(logger, endpointResult.GetType().FullName!);
+            logger.InvokingResult(endpointResult.GetType().FullName!);
             return new GuardedResult(endpointResult, logger);
         }
 
@@ -107,7 +116,7 @@ public static class OidcServerEndpoint
     private static async Task OnUnhandledExceptionAsync(HttpContext context, Exception exception, ILogger logger)
     {
         await context.RequestServices.GetRequiredService<IEventService>().RaiseAsync(new UnhandledExceptionEvent(exception));
-        ResponseAndHostingLog.UnhandledException(logger, exception, exception.Message);
+        logger.UnhandledException(exception, exception.Message);
     }
 
     /// <summary>

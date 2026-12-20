@@ -1,0 +1,51 @@
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+
+namespace IdP.Features.ChangePassword;
+
+/// <summary>Changes the user's password, or sets the first one of a user that signs in another way.</summary>
+public sealed record Handler() : PostHandlerAsync<Request>("/api/account/password")
+{
+    protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
+        => builder
+            .RequireUser()
+            .Produces(StatusCodes.Status204NoContent)
+            .WithName("ChangePassword")
+            .WithTags("Account")
+            .WithValidation();
+
+    protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await CurrentUser.FindAsync(request.HttpContext, request.Users);
+        if (user == null)
+        {
+            return ApiErrors.Unauthorized();
+        }
+
+        var body = request.Body;
+        IdentityResult result;
+        if (user.PasswordHash == null)
+        {
+            result = await request.Users.AddPasswordAsync(user, body.NewPassword!);
+        }
+        else
+        {
+            if (string.IsNullOrEmpty(body.CurrentPassword))
+            {
+                return ApiErrors.Validation("Type your current password.", "currentPassword");
+            }
+
+            result = await request.Users.ChangePasswordAsync(user, body.CurrentPassword, body.NewPassword!);
+        }
+
+        if (!result.Succeeded)
+        {
+            return ApiErrors.Identity(result);
+        }
+
+        await request.Events.RaiseAsync(new AuditEvent("Password changed", user.Id, user.UserName, user.Id, "By the user"));
+        return Results.NoContent();
+    }
+}

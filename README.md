@@ -14,13 +14,19 @@ not affiliated with, nor endorsed by, the authors of IdentityServer4 or Duende S
 |---|---|
 | `MinApiLib.Oidc.Server` | OpenID Connect and OAuth 2.0 server. The endpoints are MinApiLib endpoint records and the services are registered with MinApiLib's dependency injection attribute. See [its README](src/MinApiLib.Oidc.Server/README.md) |
 | `MinApiLib.Oidc.Server.MongoDB` | MongoDB stores for `MinApiLib.Oidc.Server`: clients, resources, grants, device codes and signing keys. See [its README](src/MinApiLib.Oidc.Server.MongoDB/README.md) |
+| `MinApiLib.Oidc.Identity` | ASP.NET Core Identity for the server, with any Identity store: the users' claims in the tokens, sessions that end when the security stamp changes, and the password grant. See [its README](src/MinApiLib.Oidc.Identity/README.md) |
+| `MinApiLib.Oidc.Identity.MongoDB` | ASP.NET Core Identity stores on MongoDB: users with passwords, lockout, TOTP, recovery codes, passkeys, external logins, roles and claims, with base models to use as they are or derive from. See [its README](src/MinApiLib.Oidc.Identity.MongoDB/README.md) |
+| `MinApiLib.Oidc.Redis` | Redis replay caches for the server and the APIs: each DPoP proof and client assertion is accepted once across every instance (`SET NX`), over the connection of the Redis distributed cache. See [its README](src/MinApiLib.Oidc.Redis/README.md) |
 | `MinApiLib.Oidc.DPoP` | DPoP (RFC 9449) keys, proofs, thumbprints, nonces, names and proof validation, shared by the clients, the server and the APIs. See [its README](src/MinApiLib.Oidc.DPoP/README.md) |
 | `MinApiLib.Oidc.Http` | Access tokens for `HttpClient`, without ASP.NET Core: client credentials tokens, as bearer or DPoP-bound tokens, with caching, renewal and DPoP nonces. See [its README](src/MinApiLib.Oidc.Http/README.md) |
 | `MinApiLib.Oidc.Authentication` | The signed-in user's OpenID Connect tokens for `HttpClient` in ASP.NET Core, as bearer or DPoP-bound tokens, refreshed and kept in the session. See [its README](src/MinApiLib.Oidc.Authentication/README.md) |
 | `MinApiLib.Oidc.JwtBearer` | DPoP for ASP.NET Core JWT bearer authentication: `AddJwtBearer().AddDPoP()` validates the proofs of DPoP-bound tokens, rejects them as bearer tokens, issues nonces and announces both schemes. See [its README](src/MinApiLib.Oidc.JwtBearer/README.md) |
+| `MinApiLib.Scim` | SCIM 2.0 (RFC 7643, RFC 7644) server endpoints over your own user and group store: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, and discovery. See [its README](src/MinApiLib.Scim/README.md) |
+| `MinApiLib.Scim.MongoDB` | Translates SCIM filters and sorts into MongoDB queries over your own documents. See [its README](src/MinApiLib.Scim.MongoDB/README.md) |
 
-They depend on each other like this: `Server.MongoDB` → `Server` → `DPoP`, `Authentication` → `Http` → `DPoP`, and
-`JwtBearer` → `DPoP`.
+They depend on each other like this: `Server.MongoDB` → `Server` → `DPoP`, `Redis` → `Server`, `Identity` → `Server`,
+`Authentication` → `Http` → `DPoP`, `JwtBearer` → `DPoP`, and `Scim.MongoDB` → `Scim`. `Identity.MongoDB` depends on
+none of them, and the SCIM packages do not depend on the OpenID Connect ones.
 
 ## Getting started
 
@@ -54,6 +60,7 @@ maps to IdentityServer's.
 | Pushed authorization requests (RFC 9126) | `/connect/par`, on by default; `Client.RequirePushedAuthorization`. See [docs/topics/par.md](docs/topics/par.md) |
 | DPoP (RFC 9449) | Used when the client sends a `DPoP` header; `Client.RequireDPoP`. See [docs/topics/pop.md](docs/topics/pop.md) |
 | Resource indicators (RFC 8707) | `resource` parameter; `ApiResource.RequireResourceIndicator`. See [docs/topics/resources.md](docs/topics/resources.md) |
+| Token exchange (RFC 8693) | `urn:ietf:params:oauth:grant-type:token-exchange` grant with `act` and `may_act`; `GrantTypes.TokenExchange`, `OidcServerOptions.TokenExchange`. See [docs/topics/token_exchange.md](docs/topics/token_exchange.md) |
 | Automatic signing key rotation | `OidcServerOptions.KeyManagement.Enabled`, off by default. See [docs/topics/crypto.md](docs/topics/crypto.md) |
 | Issuer in authorization responses (RFC 9207) | `EmitIssuerIdentificationResponseParameter`, on by default |
 | Custom `prompt` values (for example `create` or `register`) | `AddPromptRedirect(prompt, url)` or `AddPromptHandler<T>(prompt)`; `UserInteraction.PromptValuesSupported`. See [docs/topics/prompt.md](docs/topics/prompt.md) |
@@ -69,8 +76,8 @@ deprecated by OAuth 2.1 and RFC 9700. They are available for existing clients, o
 
 [apps/IdP](apps/IdP/README.md) is a complete identity provider built on these packages, in the style of Keycloak: the
 server with its MongoDB stores, users with passwords, authenticator apps and passkeys, sign-in through external OpenID
-Connect providers, self-registration and e-mail flows, an account console, an administration console and a JSON
-administration API, all with React + TypeScript pages. `dotnet run apphost.cs` in `apps/` starts it with Aspire on a
+Connect providers, self-registration and e-mail flows, an account console, an administration console, a JSON
+administration API and a SCIM 2.0 API for provisioning, all with React + TypeScript pages. `dotnet run apphost.cs` in `apps/` starts it with Aspire on a
 MongoDB container. It is published as a Docker image, `ghcr.io/fernandoescolar/minapilib-oidc-idp`, configured
 through environment variables.
 
@@ -102,7 +109,7 @@ dotnet test --solution MinApiLib.Oidc.slnx
 dotnet pack MinApiLib.Oidc.slnx --configuration Release --output artifacts
 ```
 
-The MongoDB tests run against MongoDB in Docker (Testcontainers), so they need Docker.
+The MongoDB and Redis tests run against MongoDB and Redis in Docker (Testcontainers), so they need Docker.
 
 Build settings shared by every project live in `Directory.Build.props`; package versions are managed
 centrally in `Directory.Packages.props`. Warnings are errors, code style is enforced in the build and
@@ -182,8 +189,8 @@ Copyright (c) Fernando Escolar. Licensed under the [Apache License 2.0](LICENSE)
 `MinApiLib.Oidc.Server`, its integration tests and parts of the documentation include code and text derived from
 IdentityServer4, and the server's `Core.IdentityModel` namespace from IdentityModel. Both are Copyright (c) Brock Allen
 and Dominick Baier and licensed under the Apache License 2.0; [NOTICE](NOTICE) carries their attribution. The other
-packages, `MinApiLib.Oidc.DPoP`, `.Http`, `.Authentication`, `.JwtBearer` and `.Server.MongoDB`, are original to
-MinApiLib.Oidc. MinApiLib is MIT licensed.
+packages, `MinApiLib.Oidc.DPoP`, `.Http`, `.Authentication`, `.JwtBearer`, `.Redis` and `.Server.MongoDB`, are
+original to MinApiLib.Oidc. MinApiLib is MIT licensed.
 
 ## Acknowledgements
 

@@ -1,5 +1,5 @@
-using System.Security.Cryptography;
-using Microsoft.IdentityModel.JsonWebTokens;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace MinApiLib.Oidc.Server.IntegrationTests.Common;
 
@@ -18,7 +18,7 @@ internal sealed class DPoPProof : IDisposable
         var parameters = _key.ExportParameters(false);
         _publicJwk = new Microsoft.IdentityModel.Tokens.JsonWebKey
         {
-            Kty = JsonWebAlgorithmsKeyTypes.EllipticCurve,
+            Kty = Microsoft.IdentityModel.Tokens.JsonWebAlgorithmsKeyTypes.EllipticCurve,
             Crv = JsonWebKeyECTypes.P256,
             X = Base64UrlEncoder.Encode(parameters.Q.X),
             Y = Base64UrlEncoder.Encode(parameters.Q.Y)

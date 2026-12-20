@@ -1,4 +1,5 @@
-using MinApiLib.Oidc.JwtBearer;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -22,8 +23,8 @@ public static class DPoPJwtBearerExtensions
     /// <param name="configure">Sets which tokens the scheme accepts, the proof algorithms and nonces.</param>
     /// <remarks>
     /// It extends <c>options.Events</c> of the scheme; schemes that use <c>EventsType</c> are not supported. Proofs are
-    /// remembered in an <see cref="IDPoPReplayCache"/>, in memory by default: register
-    /// <see cref="DistributedDPoPReplayCache"/> when the API runs on several instances.
+    /// remembered in an <see cref="IDPoPReplayCache"/>, in memory by default: when the API runs on several instances,
+    /// register <c>AddRedisDPoPReplayCache()</c> of MinApiLib.Oidc.Redis, or <see cref="DistributedDPoPReplayCache"/>.
     /// </remarks>
     public static AuthenticationBuilder AddDPoP(this AuthenticationBuilder builder, string scheme, Action<DPoPJwtBearerOptions>? configure = null)
     {

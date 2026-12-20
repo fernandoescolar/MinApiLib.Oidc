@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -23,7 +24,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
 
     public async Task<DeviceAuthorizationRequestValidationResult> ValidateAsync(NameValueCollection parameters, ClientSecretValidationResult clientValidationResult)
     {
-        RequestValidationLog.StartDeviceAuthorizationValidation(_logger);
+        _logger.StartDeviceAuthorizationValidation();
 
         var request = new ValidatedDeviceAuthorizationRequest
         {
@@ -43,7 +44,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
             return scopeResult;
         }
 
-        RequestValidationLog.DeviceAuthorizationValidationSuccess(_logger, request.Client.ClientId);
+        _logger.DeviceAuthorizationValidationSuccess(request.Client.ClientId);
         return Valid(request);
     }
 
@@ -62,7 +63,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
         if (_logger.IsEnabled(LogLevel.Error))
         {
             var requestDetails = new DeviceAuthorizationRequestValidationLog(request);
-            RequestValidationLog.DeviceAuthorizationRequestError(_logger, message, requestDetails);
+            _logger.DeviceAuthorizationRequestError(message, requestDetails);
         }
     }
 
@@ -71,7 +72,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
         if (_logger.IsEnabled(LogLevel.Error))
         {
             var requestDetails = new DeviceAuthorizationRequestValidationLog(request);
-            RequestValidationLog.DeviceAuthorizationRequestErrorWithDetail(_logger, message, detail, requestDetails);
+            _logger.DeviceAuthorizationRequestErrorWithDetail(message, detail, requestDetails);
         }
     }
 
@@ -100,7 +101,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
         var scope = request.Raw.Get(OidcConstants.AuthorizeRequest.Scope);
         if (scope.IsMissing())
         {
-            RequestValidationLog.NoScopesProvided(_logger);
+            _logger.NoScopesProvided();
 
             if (request.Client.AllowedScopes != null && request.Client.AllowedScopes.Count > 0)
             {
@@ -110,7 +111,7 @@ internal class DeviceAuthorizationRequestValidator : IDeviceAuthorizationRequest
                     clientAllowedScopes.Add(OidcServerConstants.StandardScopes.OfflineAccess);
                 }
                 scope = clientAllowedScopes.ToSpaceSeparatedString();
-                RequestValidationLog.DefaultingToScopes(_logger, scope);
+                _logger.DefaultingToScopes(scope);
             }
             else
             {

@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -35,24 +36,24 @@ internal class TokenRevocationRequestValidator : ITokenRevocationRequestValidato
     /// </exception>
     public Task<TokenRevocationRequestValidationResult> ValidateRequestAsync(NameValueCollection parameters, Client client)
     {
-        RequestValidationLog.RevocationValidateRequestCalled(_logger);
+        _logger.RevocationValidateRequestCalled();
 
         if (parameters == null)
         {
-            RequestValidationLog.RevocationNoParameters(_logger);
+            _logger.RevocationNoParameters();
             throw new ArgumentNullException(nameof(parameters));
         }
 
         if (client == null)
         {
-            RequestValidationLog.RevocationNoClient(_logger);
+            _logger.RevocationNoClient();
             throw new ArgumentNullException(nameof(client));
         }
 
         var token = parameters.Get("token");
         if (token.IsMissing())
         {
-            RequestValidationLog.RevocationNoToken(_logger);
+            _logger.RevocationNoToken();
             return Task.FromResult(new TokenRevocationRequestValidationResult
             {
                 IsError = true,
@@ -72,18 +73,18 @@ internal class TokenRevocationRequestValidator : ITokenRevocationRequestValidato
         {
             if (Constants.SupportedTokenTypeHints.Contains(hint))
             {
-                RequestValidationLog.TokenTypeHintFound(_logger, hint);
+                _logger.TokenTypeHintFound(hint);
                 result.TokenTypeHint = hint;
             }
             else
             {
-                RequestValidationLog.InvalidTokenTypeHint(_logger, hint);
+                _logger.InvalidTokenTypeHint(hint);
                 result.IsError = true;
                 result.Error = Constants.RevocationErrors.UnsupportedTokenType;
             }
         }
 
-        RequestValidationLog.RevocationValidationResult(_logger, result);
+        _logger.RevocationValidationResult(result);
 
         return Task.FromResult(result);
     }

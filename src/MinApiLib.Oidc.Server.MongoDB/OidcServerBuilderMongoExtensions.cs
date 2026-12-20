@@ -1,4 +1,5 @@
-using MinApiLib.Oidc.Server.MongoDB;
+// Copyright (c) Fernando Escolar.
+// Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -52,7 +53,21 @@ public static class OidcServerBuilderMongoExtensions
 
         if (options.UseForOperationalData)
         {
-            builder.AddPersistedGrantStore<MongoPersistedGrantStore>();
+            if (options.GrantWriteBatching.Enabled)
+            {
+                // One instance: it holds the grants waiting to be written, and writes them when the host stops.
+                builder.Services.AddSingleton(sp => new BatchingMongoPersistedGrantStore(
+                    sp.GetRequiredService<OidcServerMongoContext>(),
+                    options.GrantWriteBatching,
+                    sp.GetRequiredService<ILogger<BatchingMongoPersistedGrantStore>>()));
+                builder.Services.Replace(ServiceDescriptor.Singleton<IPersistedGrantStore>(sp => sp.GetRequiredService<BatchingMongoPersistedGrantStore>()));
+                builder.Services.AddHostedService(sp => sp.GetRequiredService<BatchingMongoPersistedGrantStore>());
+            }
+            else
+            {
+                builder.AddPersistedGrantStore<MongoPersistedGrantStore>();
+            }
+
             builder.AddDeviceFlowStore<MongoDeviceFlowStore>();
         }
 

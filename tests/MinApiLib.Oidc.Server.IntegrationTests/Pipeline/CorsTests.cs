@@ -1,4 +1,5 @@
 // Copyright (c) Brock Allen & Dominick Baier. All rights reserved.
+// Modifications Copyright (c) Fernando Escolar.
 // Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 // Derived from IdentityServer4 4.1.2 (https://github.com/IdentityServer/IdentityServer4); modified for MinApiLib.Oidc.
 
@@ -78,7 +79,7 @@ public class CorsTests : IDisposable
     [InlineData(OidcServerPipeline.UserInfoEndpoint)]
     [InlineData(OidcServerPipeline.RevocationEndpoint)]
     [Trait("Category", Category)]
-    public async Task cors_request_to_allowed_endpoints_should_succeed(string url)
+    public async Task Cors_request_to_allowed_endpoints_should_succeed(string url)
     {
         _pipeline.BackChannelClient.DefaultRequestHeaders.Add("Origin", "https://client");
         _pipeline.BackChannelClient.DefaultRequestHeaders.Add("Access-Control-Request-Method", "GET");
@@ -98,7 +99,7 @@ public class CorsTests : IDisposable
     [InlineData(OidcServerPipeline.ConsentPage)]
     [InlineData(OidcServerPipeline.ErrorPage)]
     [Trait("Category", Category)]
-    public async Task cors_request_to_restricted_endpoints_should_not_succeed(string url)
+    public async Task Cors_request_to_restricted_endpoints_should_not_succeed(string url)
     {
         _pipeline.BackChannelClient.DefaultRequestHeaders.Add("Origin", "https://client");
         _pipeline.BackChannelClient.DefaultRequestHeaders.Add("Access-Control-Request-Method", "GET");
@@ -111,7 +112,7 @@ public class CorsTests : IDisposable
 
     [Fact]
     [Trait("Category", Category)]
-    public async Task custom_cors_policy_provider_should_be_used()
+    public async Task Custom_cors_policy_provider_should_be_used()
     {
         var policy = new StubCorePolicyProvider();
         _pipeline.OnPreConfigureServices += services =>

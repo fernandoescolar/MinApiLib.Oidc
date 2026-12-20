@@ -369,3 +369,6 @@ FodyWeavers.xsd
 # Mutation testing (Stryker.NET) and Verify snapshots awaiting review
 StrykerOutput/
 *.received.*
+
+# Local agent tooling (MinApiLib forge), kept out of the repository
+.forge/
