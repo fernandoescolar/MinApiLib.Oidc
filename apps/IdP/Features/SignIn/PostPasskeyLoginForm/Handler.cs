@@ -9,7 +9,8 @@ public sealed record Handler() : PostHandlerAsync<Request>("/login/passkey")
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .WithName("PostPasskeyLoginForm")
-            .WithTags("SignIn");
+            .WithTags("SignIn")
+            .RequireRateLimiting(RateLimits.SignIn);
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {
@@ -38,7 +39,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/login/passkey")
 
         if (!result.User.Enabled || await request.Users.IsLockedOutAsync(result.User))
         {
-            return await request.Renderer.RenderAsync(http, request.ReturnUrl, context, "This account cannot sign in right now.");
+            return await request.Renderer.RenderAsync(http, request.ReturnUrl, context, LoginErrors.CannotSignIn);
         }
 
         // Keep the new signature counter, which reveals cloned authenticators.

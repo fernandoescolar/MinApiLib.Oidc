@@ -10,17 +10,41 @@ public sealed class GetLoginPageTests(IdPFixture fixture)
     {
         using var browser = fixture.CreateBrowser();
 
-        var response = await browser.Get("/login?returnUrl=%2Faccount%2Fsecurity&error=Oops&message=Hello");
+        var response = await browser.Get("/login?returnUrl=%2Faccount%2Fsecurity&error=" + Uri.EscapeDataString("The external sign-in failed."));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var (appId, model) = await Pages.ReadAsync(response);
         Assert.Equal("login", appId);
         Assert.Equal("/account/security", model.GetProperty("returnUrl").GetString());
-        Assert.Equal("Oops", model.GetProperty("error").GetString());
-        Assert.Equal("Hello", model.GetProperty("message").GetString());
+        Assert.Equal("The external sign-in failed.", model.GetProperty("error").GetString());
         Assert.True(model.GetProperty("registrationEnabled").GetBoolean());
         Assert.True(model.GetProperty("localLogin").GetBoolean());
         Assert.Equal(JsonValueKind.Null, model.GetProperty("clientName").ValueKind);
+    }
+
+    [Fact]
+    public async Task Does_not_show_the_text_that_a_link_brings()
+    {
+        using var browser = fixture.CreateBrowser();
+
+        var response = await browser.Get("/login?error=Call+555+0100&message=Call+555+0100");
+
+        Assert.DoesNotContain("0100", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Asks_a_signed_in_user_again_with_prompt_login()
+    {
+        using var admin = await Browser.AdminAsync(fixture);
+        var (signedIn, _, _) = await TestData.SignedInUserAsync(fixture, admin);
+        using var browser = signedIn;
+
+        var response = await browser.Get("/login?returnUrl=%2Faccount%2Fsecurity&prompt=login");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var (appId, model) = await Pages.ReadAsync(response);
+        Assert.Equal("login", appId);
+        Assert.Equal("Sign in again to go on.", model.GetProperty("message").GetString());
     }
 
     [Fact]

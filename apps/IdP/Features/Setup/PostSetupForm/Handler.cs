@@ -8,7 +8,8 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Setup)
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .WithName("PostSetupForm")
-            .WithTags("Setup");
+            .WithTags("Setup")
+            .RequireRateLimiting(RateLimits.SignIn);
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {

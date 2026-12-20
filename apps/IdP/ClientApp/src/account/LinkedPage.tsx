@@ -5,13 +5,20 @@ import { useAction, useLoad, type ExternalProviderModel } from './api';
 import { useAccount } from './context';
 import { Loading } from './common';
 
+/** What the link back from a provider says. It comes in the address, which anybody can write, so it is a code and not a text. */
+const callbackErrors: Record<string, string> = {
+  taken: 'That account is linked to another user.',
+  expired: 'The link expired. Try again.',
+};
+
 /** The external identity providers (Google, Microsoft...) the user can sign in with. */
 export function LinkedPage() {
   const { api, profile } = useAccount();
   const providers = useLoad(useCallback(() => api.get<ExternalProviderModel[]>('/api/account/external'), [api]));
   const [params, setParams] = useSearchParams();
   const [unlinking, setUnlinking] = useState<ExternalProviderModel | null>(null);
-  const callbackError = params.get('error');
+  const errorCode = params.get('error');
+  const callbackError = errorCode === null ? null : callbackErrors[errorCode] ?? 'The account could not be linked.';
 
   const unlink = useAction(useCallback(async (provider: ExternalProviderModel) => {
     await api.delete(`/api/account/external/${encodeURIComponent(provider.alias)}`);

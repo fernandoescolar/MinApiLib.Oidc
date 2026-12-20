@@ -8,6 +8,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/account/passk
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound)
             .WithName("RemovePasskey")

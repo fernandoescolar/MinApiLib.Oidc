@@ -141,8 +141,8 @@ public sealed class DynamicSchemeManager(
         // A failure at the provider comes back to the login page as a message instead of an exception page.
         options.Events.OnRemoteFailure = context =>
         {
-            var message = context.Failure?.Message ?? "The external sign-in failed.";
-            context.Response.Redirect(PageRoutes.LoginWithError($"{provider.DisplayName}: {message}"));
+            logger.LogWarning(context.Failure, "The sign-in with {Provider} failed", provider.Alias);
+            context.Response.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalFailed));
             context.HandleResponse();
             return Task.CompletedTask;
         };

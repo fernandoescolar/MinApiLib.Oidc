@@ -6,4 +6,5 @@ namespace IdP.Features.GetLinkedAccounts;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromServices] UserManager<IdPUser> Users,
+    [FromServices] ExternalLink Links,
     [FromServices] DynamicSchemeManager Providers);

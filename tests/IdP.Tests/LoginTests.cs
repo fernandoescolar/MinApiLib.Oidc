@@ -13,7 +13,7 @@ public sealed class LoginTests(IdPFixture fixture)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var (appId, model) = await Pages.ReadAsync(response);
         Assert.Equal("login", appId);
-        Assert.Equal("Invalid user name or password.", model.GetProperty("error").GetString());
+        Assert.StartsWith("Invalid user name or password.", model.GetProperty("error").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

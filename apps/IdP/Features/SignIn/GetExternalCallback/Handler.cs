@@ -22,20 +22,20 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
         var result = await http.AuthenticateAsync(OidcServerConstants.ExternalCookieAuthenticationScheme);
         if (result is not { Succeeded: true, Principal: var external, Properties: var properties })
         {
-            return Results.Redirect(PageRoutes.LoginWithError("The external sign-in failed."));
+            return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalFailed));
         }
 
         var scheme = properties.Items["scheme"]!;
         var returnUrl = properties.Items["returnUrl"];
         var link = properties.Items["mode"] == "link";
         var providerKey = external.FindFirst(JwtClaimTypes.Subject)?.Value ?? external.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        var provider = await request.Db.IdentityProviders.FindAsync(p => p.Alias == scheme, cancellationToken);
+        var provider = await request.Db.IdentityProviders.FindAsync(p => p.Alias == scheme && p.Enabled, cancellationToken);
 
         await http.SignOutAsync(OidcServerConstants.ExternalCookieAuthenticationScheme);
 
         if (providerKey == null || provider == null)
         {
-            return Results.Redirect(PageRoutes.LoginWithError("The external provider did not identify the user."));
+            return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalUnidentified));
         }
 
         var existing = await request.Users.FindByLoginAsync(scheme, providerKey);
@@ -45,10 +45,11 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
             : await SignInAsync(request, provider, login, existing, external, returnUrl);
     }
 
-    // From the linked accounts page: the external account is added to the signed-in user.
+    // From the linked accounts page: the external account is added to the signed-in user, if it is still who asked.
     private static async Task<IResult> LinkAsync(Request request, UserLoginInfo login, IdPUser? existing, string? linkTo, string? returnUrl)
     {
-        var current = await request.Users.FindByIdAsync(linkTo ?? string.Empty);
+        var session = request.HttpContext.User;
+        var current = session.Identity?.IsAuthenticated == true && session.GetSubjectId() == linkTo ? await request.Users.FindByIdAsync(linkTo) : null;
         if (current == null)
         {
             return FlowPages.RedirectToLogin(returnUrl);
@@ -56,7 +57,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
 
         if (existing != null && existing.Id != current.Id)
         {
-            return Results.Redirect(PageRoutes.AccountLinked + "?error=" + Uri.EscapeDataString($"That {login.ProviderDisplayName} account is linked to another user."));
+            return Results.Redirect(PageRoutes.AccountLinked + "?error=taken");
         }
 
         await request.Users.AddLoginAsync(current, login);
@@ -66,18 +67,24 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
 
     // From the login page: the user linked to the external account signs in. Without one, the account with the same
     // e-mail is linked when the provider is trusted, or a new account is created when the provider provisions them.
+    // The address links only when both sides proved it: otherwise who registered it first here, or wrote it there, would
+    // share the account with its owner.
     private static async Task<IResult> SignInAsync(Request request, IdentityProviderDocument provider, UserLoginInfo login, IdPUser? existing, ClaimsPrincipal external, string? returnUrl)
     {
         var (scheme, providerKey, displayName) = (login.LoginProvider, login.ProviderKey, provider.DisplayName);
         var email = external.FindFirst(JwtClaimTypes.Email)?.Value ?? external.FindFirst(ClaimTypes.Email)?.Value;
+        var emailVerified = provider.TrustEmail && !string.Equals(external.FindFirst(JwtClaimTypes.EmailVerified)?.Value, "false", StringComparison.OrdinalIgnoreCase);
         var user = existing;
-        if (user == null && provider.TrustEmail && email != null)
+        if (user == null && email != null && await request.Users.FindByEmailAsync(email) is { } owner)
         {
-            user = await request.Users.FindByEmailAsync(email);
-            if (user != null)
+            if (!emailVerified || !owner.EmailConfirmed)
             {
-                await request.Users.AddLoginAsync(user, login);
+                await request.Events.RaiseAsync(new UserLoginFailureEvent($"{scheme}:{providerKey}", "the e-mail is of another account"));
+                return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalNotLinked));
             }
+
+            user = owner;
+            await request.Users.AddLoginAsync(user, login);
         }
 
         if (user == null)
@@ -85,15 +92,13 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
             if (!provider.AutoProvision)
             {
                 await request.Events.RaiseAsync(new UserLoginFailureEvent($"{scheme}:{providerKey}", "no linked account"));
-                return Results.Redirect(PageRoutes.LoginWithError($"No account is linked to that {displayName} identity. Sign in and link it from your account."));
+                return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalNotLinked));
             }
 
-            var emailVerified = provider.TrustEmail
-                || string.Equals(external.FindFirst(JwtClaimTypes.EmailVerified)?.Value, "true", StringComparison.OrdinalIgnoreCase);
             user = await ProvisionAsync(request.Users, scheme, providerKey, displayName, email, emailVerified, external);
             if (user == null)
             {
-                return Results.Redirect(PageRoutes.LoginWithError("The account could not be created."));
+                return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.ExternalNotCreated));
             }
 
             await request.Events.RaiseAsync(new AuditEvent("User provisioned", user.Id, user.UserName, scheme, $"Created from {displayName}"));
@@ -101,7 +106,13 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
 
         if (!user.Enabled || await request.Users.IsLockedOutAsync(user))
         {
-            return Results.Redirect(PageRoutes.LoginWithError("This account cannot sign in right now."));
+            return Results.Redirect(PageRoutes.LoginWithError(LoginErrors.CannotSignIn));
+        }
+
+        if (user.TwoFactorEnabled)
+        {
+            request.Mfa.Save(request.HttpContext, user, scheme, returnUrl);
+            return Results.Redirect(PageRoutes.LoginMfa);
         }
 
         await SignIn.WithExternalProviderAsync(request.HttpContext, user, scheme, request.Db, request.Events);
@@ -112,6 +123,12 @@ public sealed record Handler() : GetHandlerAsync<Request>("/external/callback")
     private static async Task<IdPUser?> ProvisionAsync(UserManager<IdPUser> users, string scheme, string providerKey, string displayName, string? email, bool emailVerified, ClaimsPrincipal external)
     {
         var preferred = external.FindFirst(JwtClaimTypes.PreferredUserName)?.Value ?? email ?? $"{scheme}_{providerKey}";
+        if (preferred.Contains('@') && !string.Equals(preferred, email, StringComparison.OrdinalIgnoreCase))
+        {
+            // It may be the address of another, who would find this account when it signs in with it.
+            preferred = preferred[..preferred.IndexOf('@', StringComparison.Ordinal)];
+        }
+
         var userName = new string(preferred.Where(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_' or '@' or '+').ToArray());
         if (userName.Length == 0)
         {

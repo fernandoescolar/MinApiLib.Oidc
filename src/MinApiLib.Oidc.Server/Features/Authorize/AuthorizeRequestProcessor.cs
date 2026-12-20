@@ -151,15 +151,15 @@ internal sealed class AuthorizeRequestProcessor
         var subjectId = response.Request.Subject.GetSubjectId();
         if (response.IdentityToken != null)
         {
-            _logger.IdentityTokenIssued(clientId, subjectId, response.IdentityToken);
+            _logger.IdentityTokenIssued(clientId, subjectId, response.IdentityToken.Obfuscate());
         }
         if (response.Code != null)
         {
-            _logger.CodeIssued(clientId, subjectId, response.Code);
+            _logger.CodeIssued(clientId, subjectId, response.Code.Obfuscate());
         }
         if (response.AccessToken != null)
         {
-            _logger.AccessTokenIssued(clientId, subjectId, response.AccessToken);
+            _logger.AccessTokenIssued(clientId, subjectId, response.AccessToken.Obfuscate());
         }
     }
 

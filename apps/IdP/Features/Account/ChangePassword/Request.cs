@@ -7,6 +7,8 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromBody] RequestBody Body,
     [FromServices] UserManager<IdPUser> Users,
+    [FromServices] SignInGate Gate,
+    [FromServices] UserTokens Tokens,
     [FromServices] IEventService Events);
 
 /// <summary>The current password is needed only when the user has one.</summary>

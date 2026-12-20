@@ -3,12 +3,14 @@
 
 namespace IdP.Features.PostForgotPasswordForm;
 
+/// <summary>Sends the link after the answer, which is the same whether the account exists or not.</summary>
 public sealed record Handler() : PostHandlerAsync<Request>("/forgot-password")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .WithName("PostForgotPasswordForm")
-            .WithTags("PasswordReset");
+            .WithTags("PasswordReset")
+            .RequireRateLimiting(RateLimits.SignIn);
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {
@@ -18,9 +20,9 @@ public sealed record Handler() : PostHandlerAsync<Request>("/forgot-password")
         if (!string.IsNullOrEmpty(email))
         {
             var user = await request.Users.FindByEmailAsync(email) ?? await request.Users.FindByNameAsync(email);
-            if (user is { Enabled: true, Email: not null, Directory: null })
+            if (user is { Enabled: true, Email: not null, Directory: null } && await request.Emails.TryBeginAsync(user, cancellationToken))
             {
-                await request.Emails.SendPasswordResetAsync(request.HttpContext, user);
+                await request.Emails.QueuePasswordResetAsync(user);
             }
         }
 

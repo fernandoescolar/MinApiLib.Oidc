@@ -46,11 +46,24 @@ so every change is listed under *Unreleased*.
 - **Public keys of clients in `apps/IdP`.** The administration console and its API register the JSON Web Key or the
   certificate that a client signs with, for `private_key_jwt` and signed request objects. Before, only `IdP:Seed` could.
 
+- **Security review of `apps/IdP`.** The role of administrator is checked in the database on every request. SCIM tokens
+  cannot manage administrators. A new password or disabling a user revokes its refresh and reference tokens. The codes of
+  an authenticator work once and their failures count for the lockout. External sign-ins ask for the second factor and
+  link by e-mail only verified addresses. Pages have a content security policy, and the sign-in forms a limit of requests.
+  The tests are in `tests/IdP.Tests/Security`. See [Security](apps/IdP/README.md#security). When updating:
+  - `IdP:Issuer` is required with an SMTP server. The IdP does not start without it.
+  - Without an SMTP server, the e-mails are in the log only in development, or with `IdP:Email:LogContents`.
+  - Users write only the attributes of `IdP:Profile:EditableAttributes`. The others stay, read-only for them.
+  - Provisioning of administrators through SCIM needs `IdP:Scim:AllowAdministrators`.
+  - Changing a credential more than 15 minutes after signing in asks to sign in again.
+  - `IdP:DataProtection:Certificate` encrypts the keys in the database. Without it, the IdP warns at startup.
 - **.NET 11 in `apps/IdP`.** The application, its Docker image and the samples run on .NET 11. The packages still target
   `net10.0` and `net11.0`.
 
 ### Protocol
 
+- **No tokens in the log.** At the `Trace` level, the log had the whole tokens and authorization codes. Now it has only
+  their last four characters, and nothing of the ones the local APIs receive.
 - **`sid` in the identity tokens.** The identity and access tokens of a user always carry the `sid` of the session, as
   front- and back-channel logout need. Before, they only did with `Endpoints.EnableCheckSessionEndpoint`, which is off
   by default. `session_state` still depends on it.

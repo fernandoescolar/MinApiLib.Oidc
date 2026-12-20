@@ -35,8 +35,9 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile"
         user.PhoneNumber = string.IsNullOrWhiteSpace(body.PhoneNumber) ? null : body.PhoneNumber.Trim();
         if (body.Attributes != null)
         {
-            // Only the user's own free attributes; the identity claims have their own fields.
-            foreach (var (key, value) in body.Attributes.Where(a => a.Key is not (JwtClaimTypes.Role or IdPClaimTypes.Groups or JwtClaimTypes.Subject)))
+            // The applications trust the attributes: the user writes only the ones about its profile.
+            var editable = ProfileAttributes.EditableBy(request.Options.Value);
+            foreach (var (key, value) in body.Attributes.Where(a => editable.Contains(a.Key, StringComparer.Ordinal)))
             {
                 if (string.IsNullOrWhiteSpace(value))
                 {
@@ -57,6 +58,16 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile"
             return ApiErrors.Validation("Another account uses that e-mail.", "email");
         }
 
+        if (emailChangePending && !ApiAuth.IsRecent(request.HttpContext))
+        {
+            return ApiErrors.RecentSignInRequired();
+        }
+
+        if (emailChangePending && !await request.Emails.TryBeginAsync(user, cancellationToken))
+        {
+            return ApiErrors.Validation("We sent you an e-mail a moment ago. Wait a minute before asking for another.", "email");
+        }
+
         var result = await request.Users.UpdateAsync(user);
         if (!result.Succeeded)
         {
@@ -69,7 +80,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile"
         }
 
         await request.Events.RaiseAsync(new AuditEvent("Profile updated", user.Id, user.UserName, user.Id, "By the user"));
-        return Results.Ok(new Response(await ResponseProfile.FromAsync(user, request.Db, request.Users, cancellationToken), emailChangePending, emailChangePending ? newEmail : null));
+        return Results.Ok(new Response(await ResponseProfile.FromAsync(user, request.Db, request.Users, ProfileAttributes.EditableBy(request.Options.Value), cancellationToken), emailChangePending, emailChangePending ? newEmail : null));
     }
 
     private static bool Changes(string? value, string? current) => (value?.Trim() ?? string.Empty) != (current ?? string.Empty);

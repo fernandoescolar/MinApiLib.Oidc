@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Alert, Button, Card, Field, Muted, PageHeader } from '../components/ui';
+import { Alert, Button, Card, Field, PageHeader } from '../components/ui';
 import { errorMessage, fieldErrors, type ProfileModel, type ProfileUpdateResult } from './api';
 import { useAccount } from './context';
 import { Loading } from './common';
@@ -14,13 +14,12 @@ export function ProfilePage() {
   );
 }
 
-/** The identity claims have their own fields and are not free attributes. */
-const reservedKeys = new Set(['role', 'groups', 'sub']);
+const knownLabels: Record<string, string> = { zoneinfo: 'Time zone', birthdate: 'Birth date', profile: 'Profile page', website: 'Web site', picture: 'Picture (address)' };
 
-interface AttributeRow {
-  id: number;
-  key: string;
-  value: string;
+/** `employeeNumber` and `middle_name` as `Employee number` and `Middle name`. */
+function attributeLabel(name: string): string {
+  const words = name.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return knownLabels[name] ?? words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function ProfileForm({ initial }: { initial: ProfileModel }) {
@@ -29,8 +28,9 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
   const [lastName, setLastName] = useState(initial.lastName ?? '');
   const [phoneNumber, setPhoneNumber] = useState(initial.phoneNumber ?? '');
   const [email, setEmail] = useState(initial.email ?? '');
-  const [rows, setRows] = useState<AttributeRow[]>(() => Object.entries(initial.attributes).filter(([key]) => !reservedKeys.has(key)).map(([key, value], id) => ({ id, key, value })));
-  const [nextId, setNextId] = useState(rows.length);
+  const editable = initial.editableAttributes;
+  const others = Object.entries(initial.attributes).filter(([key]) => !editable.includes(key));
+  const [attributes, setAttributes] = useState<Record<string, string>>(() => Object.fromEntries(editable.map(key => [key, initial.attributes[key] ?? ''])));
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -40,29 +40,12 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
   const managed = initial.directory !== null;
   const emailChanged = email.trim() !== (initial.email ?? '') && email.trim() !== '';
 
-  function addRow() {
-    setRows([...rows, { id: nextId, key: '', value: '' }]);
-    setNextId(nextId + 1);
-  }
-
-  function updateRow(id: number, patch: Partial<AttributeRow>) {
-    setRows(rows.map(row => row.id === id ? { ...row, ...patch } : row));
-  }
-
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError(null);
     setErrors({});
     setSaved(null);
-
-    // Keys that were there and are gone now are sent empty: that is how the server removes them.
-    const attributes: Record<string, string> = {};
-    for (const key of Object.keys(initial.attributes)) if (!reservedKeys.has(key)) attributes[key] = '';
-    for (const row of rows) {
-      const key = row.key.trim();
-      if (key && !reservedKeys.has(key)) attributes[key] = row.value;
-    }
 
     try {
       const result = await api.put<ProfileUpdateResult>('/api/account/profile', {
@@ -83,8 +66,6 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
       setSaving(false);
     }
   }
-
-  const duplicateKeys = new Set(rows.map(r => r.key.trim()).filter((key, i, all) => key && all.indexOf(key) !== i));
 
   return (
     <form onSubmit={save} className="max-w-3xl space-y-6" noValidate>
@@ -115,28 +96,30 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
         <p className="text-xs text-slate-500">User name: <span className="font-medium text-slate-700">{initial.userName}</span>. It cannot be changed here.</p>
       </Card>
 
-      <Card
-        title="Attributes"
-        description="Free key/value pairs about you. Applications may receive them as claims."
-        actions={<Button type="button" variant="secondary" size="sm" onClick={addRow}>Add attribute</Button>}
-      >
-        {rows.length === 0 && <Muted>No attributes.</Muted>}
-        {rows.map((row, index) => {
-          const key = row.key.trim();
-          const problem = reservedKeys.has(key) ? 'Reserved name.' : duplicateKeys.has(key) ? 'Duplicate name.' : undefined;
-          return (
-            <div key={row.id} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-start">
-              <Field label={index === 0 ? 'Name' : `Name ${index + 1}`} id={`attr-key-${row.id}`} value={row.key} onChange={e => updateRow(row.id, { key: e.target.value })} placeholder="department" error={problem} spellCheck={false} />
-              <Field label={index === 0 ? 'Value' : `Value ${index + 1}`} id={`attr-value-${row.id}`} value={row.value} onChange={e => updateRow(row.id, { value: e.target.value })} placeholder="Engineering" />
-              <Button type="button" variant="ghost" size="sm" className="sm:mt-7" onClick={() => setRows(rows.filter(r => r.id !== row.id))} aria-label={`Remove attribute ${row.key || index + 1}`}>Remove</Button>
-            </div>
-          );
-        })}
+      <Card title="About you" description="Applications may receive them. Leave empty what you do not want to share.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {editable.map(key => (
+            <Field key={key} label={attributeLabel(key)} id={`attr-${key}`} value={attributes[key] ?? ''} onChange={e => setAttributes({ ...attributes, [key]: e.target.value })} />
+          ))}
+        </div>
         {errors.attributes && <p className="text-xs text-red-600">{errors.attributes}</p>}
       </Card>
 
+      {others.length > 0 && (
+        <Card title="From your organization" description="Applications may receive them too. Only an administrator can change them.">
+          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[1fr_2fr]">
+            {others.map(([key, value]) => (
+              <div key={key} className="contents">
+                <dt className="text-slate-500">{attributeLabel(key)}</dt>
+                <dd className="break-words text-slate-800">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
+
       <div className="flex justify-end">
-        <Button type="submit" loading={saving} disabled={duplicateKeys.size > 0}>Save changes</Button>
+        <Button type="submit" loading={saving}>Save changes</Button>
       </div>
     </form>
   );

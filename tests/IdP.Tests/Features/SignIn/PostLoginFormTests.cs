@@ -54,7 +54,7 @@ public sealed class PostLoginFormTests(IdPFixture fixture)
 
         var response = await Browser.SignInAsync(browser, userName, password);
 
-        Assert.Equal("Invalid user name or password.", await ErrorAsync(response));
+        Assert.StartsWith("Invalid user name or password.", await ErrorAsync(response), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -85,7 +85,9 @@ public sealed class PostLoginFormTests(IdPFixture fixture)
 
         var response = await Browser.SignInAsync(browser, userName, TestData.Password);
 
-        Assert.StartsWith("Too many failed attempts.", await ErrorAsync(response), StringComparison.Ordinal);
+        // The right password does not sign in, and the answer is the one of a wrong password.
+        Assert.StartsWith("Invalid user name or password.", await ErrorAsync(response), StringComparison.Ordinal);
+        Assert.Null(await SignInTestData.SessionUserAsync(browser));
     }
 
     [Fact]

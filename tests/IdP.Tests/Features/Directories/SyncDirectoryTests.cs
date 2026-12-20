@@ -61,7 +61,7 @@ public sealed class SyncDirectoryTests(IdPFixture fixture, OpenLdapFixture ldap)
 
         Assert.False((await FindAsync("user13")).Enabled);
         using var browser = fixture.CreateBrowser();
-        Assert.Contains("disabled", await DirectoryTestData.SignInAsync(browser, "user13", DirectoryTestData.Password("user13")), StringComparison.Ordinal);
+        Assert.StartsWith("Invalid user name or password.", await DirectoryTestData.SignInAsync(browser, "user13", DirectoryTestData.Password("user13")), StringComparison.Ordinal);
     }
 
     [Fact]

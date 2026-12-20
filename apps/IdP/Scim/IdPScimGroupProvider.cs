@@ -4,7 +4,7 @@
 namespace IdP.Scim;
 
 /// <summary>The store of <c>/scim/v2/Groups</c>.</summary>
-public sealed class IdPScimGroupProvider(IIdPDatabase db, IScimDirectory directory, IEventService events) : IScimGroupProvider
+public sealed class IdPScimGroupProvider(IIdPDatabase db, IScimDirectory directory, ScimAdministrators administrators, IEventService events) : IScimGroupProvider
 {
     public async Task<ScimPage> SearchAsync(ScimContext context, ScimQuery query, CancellationToken cancellationToken)
     {
@@ -44,6 +44,7 @@ public sealed class IdPScimGroupProvider(IIdPDatabase db, IScimDirectory directo
             return false;
         }
 
+        administrators.Check(context, group.Roles);
         await db.Groups.DeleteAsync(g => g.Id == group.Id, cancellationToken);
         await db.Users.RemoveFromGroupAsync(group.Id, null, cancellationToken);
         await ScimAudit.RaiseAsync(events, context, "SCIM group deleted", null, group.Name);
@@ -53,6 +54,8 @@ public sealed class IdPScimGroupProvider(IIdPDatabase db, IScimDirectory directo
     /// <summary>Saves the group and, when the resource lists members, makes the users' memberships match.</summary>
     private async Task<JsonObject> SaveAsync(IdPGroup group, JsonObject resource, bool isNew, ScimContext context, CancellationToken cancellationToken)
     {
+        // Its members get its roles.
+        administrators.Check(context, group.Roles);
         var members = await ScimGroupMapping.ApplyAsync(resource, group, db, cancellationToken);
         try
         {

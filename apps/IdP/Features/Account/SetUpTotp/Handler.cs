@@ -9,7 +9,9 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/totp/se
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces<Response>()
+            .ProducesValidationProblem()
             .WithName("SetUpTotp")
             .WithTags("Account");
 
@@ -21,6 +23,11 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/totp/se
         if (user == null)
         {
             return ApiErrors.Unauthorized();
+        }
+
+        if (user.TwoFactorEnabled)
+        {
+            return ApiErrors.Validation("The authenticator app is already on: turn it off first.");
         }
 
         await request.Users.ResetAuthenticatorKeyAsync(user);

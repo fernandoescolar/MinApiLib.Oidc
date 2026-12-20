@@ -22,7 +22,8 @@ services:
       IdP__Admin__Password: ChangeMe-123
       IdP__Registration__Enabled: "true"
       # IdP__Issuer: https://login.example.com
-      # IdP__Email__From: no-reply@example.com
+      # IdP__DataProtection__Certificate__Path: /certs/keys.pem   # encrypts the keys in the database; mount it
+      # IdP__Email__From: no-reply@example.com   # with SMTP, IdP__Issuer is required
       # IdP__Email__Smtp__Host: smtp.example.com
       # IdP__Email__Smtp__Port: "587"
       # IdP__Email__Smtp__UserName: ...

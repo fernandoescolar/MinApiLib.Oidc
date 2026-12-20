@@ -21,7 +21,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/admin/{**path}")
             return FlowPages.RedirectToLogin(http.Request.Path + http.Request.QueryString);
         }
 
-        if (!http.User.IsAdmin())
+        if (!await request.Access.IsAdminAsync(http.User, cancellationToken))
         {
             return request.Pages.Message("Administrators only",
                 "Your account does not have the admin role, which the administration console needs.", PageRoutes.Account, "Go to my account", error: true);

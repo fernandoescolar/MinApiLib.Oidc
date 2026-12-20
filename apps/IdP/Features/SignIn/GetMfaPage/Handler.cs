@@ -15,13 +15,8 @@ public sealed record Handler() : GetHandlerAsync<Request>(PageRoutes.LoginMfa)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var pending = request.Mfa.Peek(request.HttpContext);
-        var user = pending == null ? null : await request.Users.FindByIdAsync(pending.UserId);
-        if (user == null)
-        {
-            return Results.Redirect(PageRoutes.Login);
-        }
-
-        return MfaView.Render(request.Pages, request.HttpContext, user, error: null);
+        return await request.Mfa.FindAsync(request.HttpContext, request.Users) is var (_, user)
+            ? MfaView.Render(request.Pages, request.HttpContext, user, error: null)
+            : Results.Redirect(PageRoutes.Login);
     }
 }

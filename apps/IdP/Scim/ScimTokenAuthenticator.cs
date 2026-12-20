@@ -8,7 +8,7 @@ namespace IdP.Scim;
 /// <see cref="IIdPDatabase.ScimTokens"/>), or an access token of this server for the <c>OidcServerApi</c> scope
 /// issued to a user with the <c>admin</c> role.
 /// </summary>
-public sealed class ScimTokenAuthenticator(IIdPDatabase db) : IScimAuthenticator
+public sealed class ScimTokenAuthenticator(IIdPDatabase db, AdminAccess access) : IScimAuthenticator
 {
     public const string Scheme = "ScimToken";
 
@@ -60,6 +60,6 @@ public sealed class ScimTokenAuthenticator(IIdPDatabase db) : IScimAuthenticator
         }
 
         var result = await http.AuthenticateAsync(OidcServerConstants.LocalApi.AuthenticationScheme);
-        return result is { Succeeded: true, Principal: var principal } && principal.IsAdmin() ? principal : null;
+        return result is { Succeeded: true, Principal: var principal } && await access.IsAdminAsync(principal, http.RequestAborted) ? principal : null;
     }
 }

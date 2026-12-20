@@ -6,7 +6,7 @@ namespace IdP.Ldap;
 /// <summary>The certificate of the LDAP server, from its files. It is read again when they change, as a renewal does.</summary>
 public sealed class LdapCertificate(IOptions<IdPOptions> options, ILogger<LdapCertificate> logger)
 {
-    private readonly IdPOptions.LdapCertificateOptions _options = options.Value.Ldap.Certificate;
+    private readonly IdPOptions.CertificateOptions _options = options.Value.Ldap.Certificate;
     private readonly Lock _lock = new();
     private SslStreamCertificateContext? _context;
     private DateTime _readAt;
@@ -46,22 +46,7 @@ public sealed class LdapCertificate(IOptions<IdPOptions> options, ILogger<LdapCe
 
     private SslStreamCertificateContext Read()
     {
-        var path = _options.Path!;
-        var chain = new X509Certificate2Collection();
-        X509Certificate2 certificate;
-        if (X509Certificate2.GetCertContentType(path) == X509ContentType.Pfx)
-        {
-            chain.AddRange(X509CertificateLoader.LoadPkcs12CollectionFromFile(path, _options.Password));
-            certificate = chain.FirstOrDefault(c => c.HasPrivateKey) ?? throw new CryptographicException($"{path} has no private key.");
-        }
-        else
-        {
-            chain.ImportFromPemFile(path);
-            using var pem = X509Certificate2.CreateFromPemFile(path, string.IsNullOrWhiteSpace(_options.KeyPath) ? path : _options.KeyPath);
-            // Windows cannot use a key that is only in memory for TLS.
-            certificate = X509CertificateLoader.LoadPkcs12(pem.Export(X509ContentType.Pfx), null);
-        }
-
+        var chain = CertificateFiles.Read(_options, out var certificate);
         var issuers = new X509Certificate2Collection(chain.Where(c => c.Thumbprint != certificate.Thumbprint).ToArray());
         return SslStreamCertificateContext.Create(certificate, issuers, offline: true);
     }

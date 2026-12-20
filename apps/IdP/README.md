@@ -29,12 +29,12 @@ docker compose -f apps/IdP/docker-compose.yml up
 | Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
 | Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; the password of an LDAP directory (Active Directory, OpenLDAP); external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
 | Accounts | The first administrator with a setup code; self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
-| Account console (`/account`) | Profile and free attributes, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
+| Account console (`/account`) | Profile and the attributes about it, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
 | Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; the accounts of the LDAP server; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
 | SCIM provisioning (`/scim/v2`) | SCIM 2.0 (RFC 7643, RFC 7644) for Microsoft Entra ID, Okta and other provisioning systems: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension, discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`). Authenticated by SCIM tokens created in the administration console. See [SCIM provisioning](#scim-provisioning) |
 | LDAP server | Read-only LDAPv3 over TLS with the users and groups, for applications that only speak LDAP. Off by default. See [LDAP server](#ldap-server) |
-| Operations | One database for everything, data protection keys included: MongoDB, PostgreSQL, SQLite or memory (see [Storage](#storage)); Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log when no server is configured |
+| Operations | One database for everything, data protection keys included: MongoDB, PostgreSQL, SQLite or memory (see [Storage](#storage)); Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log in development |
 
 The users' claims come from the user document: `sub`, `name`, `given_name`, `family_name`, `preferred_username`,
 `email`, `email_verified`, `phone_number`, `phone_number_verified`, `role` (the user's roles and those of its groups),
@@ -55,8 +55,8 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `ConnectionStrings__Redis` | none | A Redis connection string (`host:6379,password=...`). Optional: with it, the distributed cache is in Redis and [MinApiLib.Oidc.Redis](../../src/MinApiLib.Oidc.Redis/README.md) accepts each DPoP proof and client assertion once across every instance. Set it when several instances run together |
 | `IdP__Database` | `idp` | The name of the database in MongoDB |
 | `IdP__Name` | `MinApiLib IdP` | Shown on the pages, in the e-mails and as the TOTP issuer |
-| `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL behind a reverse proxy |
-| `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host` |
+| `IdP__Issuer` | request URL | The issuer (`iss`) and base of the endpoints. Set it to the public URL: the links of the e-mails start with it, so it is required with an SMTP server |
+| `IdP__ForwardedHeaders` | `true` | Honour `X-Forwarded-For/Proto/Host`. Set it to `false` without a reverse proxy: anybody could write them |
 | `IdP__CookieSameSite` | `Lax` | `SameSite` of the session cookies. `None` lets the front-channel logout iframes work from other sites, and needs HTTPS |
 | `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
 | `IdP__Setup__Code` | generated | The code `/setup` asks for to create the first administrator, of at least 8 characters |
@@ -71,9 +71,16 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__Registration__Enabled` | `true` | Users can create their own account |
 | `IdP__Registration__RequireEmailVerification` | `false` | A new account must verify its e-mail before signing in |
 | `IdP__Password__RequiredLength`, `RequireDigit`, `RequireUppercase`, `RequireLowercase`, `RequireNonAlphanumeric` | `8`, `false`... | The password rules |
-| `IdP__Password__MaxFailedAttempts`, `IdP__Password__LockoutMinutes` | `5`, `5` | Lockout |
+| `IdP__Password__MaxFailedAttempts`, `IdP__Password__LockoutMinutes` | `5`, `5` | Lockout: the wrong passwords and second factors count together |
+| `IdP__SignIn__RequestsPerMinute` | `100` | How many times a minute one address can send the forms of the sign-in, the registration and the forgotten password. `0` for no limit |
+| `IdP__SignIn__RecentMinutes` | `15` | How long after signing in a user can change its password, second factor and other ways to sign in without signing in again |
+| `IdP__Profile__EditableAttributes__0`... | the ones of the OpenID Connect profile | The attributes that users write about themselves. See [Security](#security) |
+| `IdP__Scim__AllowAdministrators` | `false` | Lets the SCIM tokens manage administrators |
+| `IdP__DataProtection__Certificate__Path`, `__KeyPath`, `__Password` | none | The RSA certificate that encrypts the keys in the database: a PEM file and the one of its key, or a PFX file and its password |
+| `IdP__DataProtection__PreviousCertificates__0__Path`... | none | The certificates used before, while there are keys encrypted with them |
 | `IdP__Email__From`, `IdP__Email__FromName` | `no-reply@localhost` | The sender |
-| `IdP__Email__Smtp__Host`, `Port`, `UserName`, `Password`, `UseSsl` | none, `587` | The SMTP server. Without a host, e-mails are written to the log |
+| `IdP__Email__Smtp__Host`, `Port`, `UserName`, `Password`, `UseSsl` | none, `587` | The SMTP server. Without a host, e-mails are not sent |
+| `IdP__Email__LogContents` | only in development | Without an SMTP host, writes the whole e-mails to the log. Their links give access to the accounts |
 | `IdP__Events__RetentionDays` | `30` | How long the audit events are kept |
 | `IdP__Seed__Clients`, `IdentityResources`, `ApiScopes`, `ApiResources` | empty | Configuration created at startup when it does not exist (see below) |
 
@@ -97,6 +104,40 @@ in total, an instance refuses more for 15 minutes.
 
 For an installation without people, set `IdP__Admin__Password` and the administrator is created at startup, or
 `IdP__Setup__Code` to choose the code yourself.
+
+### Security
+
+Set these before exposing a server to the Internet:
+
+- `IdP__Issuer`, with HTTPS.
+- `IdP__DataProtection__Certificate__Path`. The keys that protect the cookies, the signing keys of the tokens and the
+  stored secrets are in the same database as them, so without a certificate a copy of the database is enough to
+  impersonate anybody. Keep the certificate out of the database and of its backups. Set it from the
+  start: the keys created before stay unencrypted, and what they protect is only safe once it changes. The signing keys
+  do on their own, every 90 days by default.
+- `IdP__ForwardedHeaders=false`, when there is no reverse proxy in front.
+
+What the server does on its own:
+
+- **Permissions are checked in the database on every request.** A session or an access token says who the user is and
+  that it was an administrator. Who loses the role, its group or the account stops at once. A refreshed access token
+  carries the current roles.
+- **Users cannot give themselves claims.** They write only the attributes of `IdP__Profile__EditableAttributes`:
+  `nickname`, `middle_name`, `picture`, `profile`, `website`, `gender`, `birthdate`, `locale` and `zoneinfo` by default.
+  An administrator, SCIM or a directory writes the others. No attribute replaces a claim of the server, such as
+  `sub`, `role` or `email`.
+- **SCIM tokens cannot touch administrators.** They cannot create, change or delete one, nor the groups that give the
+  role, unless `IdP__Scim__AllowAdministrators` is on.
+- **Changing how to sign in needs a recent sign-in**, so a session left open or stolen is not enough to keep the account.
+- **A new password ends everything that was got with the old one**: the sessions, the refresh tokens and the reference
+  tokens. So does disabling a user. Access tokens that are JWTs work until they expire in the APIs that do not ask this
+  server, so keep their lifetime short.
+- **An external account is linked by its e-mail** only when the provider is trusted and the address is verified on both
+  sides. The second factor is asked for after an external sign-in too.
+- **The sign-in does not tell** which accounts exist, are locked or, without the password, are disabled. The reason is in
+  the audit events.
+
+The tests that keep it so are in [tests/IdP.Tests/Security](../../tests/IdP.Tests/Security).
 
 ### LDAP directories
 
@@ -244,6 +285,9 @@ update, deactivate (`active: false`) and delete users, and push groups with thei
 | `groups` | Read-only on the user. Membership is written through `/Groups` (`members`) |
 | Group `displayName`, `externalId`, `members` | The group's name, external id and members |
 
+A SCIM token cannot manage administrators: what would create, change or delete one, or a group that gives the `admin`
+role, answers 403. Leave them out of the provisioning, or set `IdP__Scim__AllowAdministrators`.
+
 Filters support `eq`, `ne`, `co`, `sw`, `ew`, `pr`, `gt`, `ge`, `lt`, `le`, `and`, `or`, `not` and value paths such as
 `emails[type eq "work"].value`; `members eq "<user id>"` finds a user's groups. Lists return at most 200 resources.
 Bulk operations and ETags are not supported, and `ServiceProviderConfig` says so.
@@ -325,6 +369,9 @@ every push to `main` (`latest`, `sha-<commit>`) and on every `X.Y.Z` tag (`X.Y.Z
 
 ## Limitations
 
+- The passwords are not checked against lists of leaked ones, and users are not told by e-mail when their password or
+  second factor changes.
+- The limit of requests by address is of each instance.
 - One realm per deployment: one issuer, one set of users and clients. Run one container per tenant.
 - External providers speak OpenID Connect. SAML and plain OAuth 2.0 providers are not supported.
 - The external providers of another instance are picked up within a minute, when the manager re-reads the database.

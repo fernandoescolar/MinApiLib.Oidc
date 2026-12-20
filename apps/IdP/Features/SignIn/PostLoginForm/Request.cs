@@ -15,4 +15,5 @@ public readonly record struct Request(
     [FromServices] IOidcServerInteractionService Interaction,
     [FromServices] IOptions<IdPOptions> Options,
     [FromServices] MfaState Mfa,
+    [FromServices] SignInGate Gate,
     [FromServices] LoginRenderer Renderer);

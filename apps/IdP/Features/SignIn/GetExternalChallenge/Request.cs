@@ -8,5 +8,7 @@ public readonly record struct Request(
     [FromQuery] string? Scheme,
     [FromQuery] string? ReturnUrl,
     [FromQuery] string? Mode,
+    [FromQuery] string? Token,
+    [FromServices] ExternalLink Links,
     [FromServices] IAuthenticationSchemeProvider Schemes,
     [FromServices] IOidcServerInteractionService Interaction);

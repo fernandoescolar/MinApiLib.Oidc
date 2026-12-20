@@ -7,4 +7,5 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromRoute] string Id,
     [FromServices] UserManager<IdPUser> Users,
+    [FromServices] UserTokens Tokens,
     [FromServices] IEventService Events);

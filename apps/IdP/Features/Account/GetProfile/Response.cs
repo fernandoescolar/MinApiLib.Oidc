@@ -7,10 +7,10 @@ public sealed record Response(
     string Id, string UserName, string? Email, bool EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber,
     IReadOnlyList<string> Roles, IReadOnlyList<string> Groups, bool HasPassword, string? Directory, bool TwoFactorEnabled, int RecoveryCodesLeft,
     IReadOnlyList<ResponsePasskey> Passkeys, IReadOnlyList<ResponseLogin> Logins, DateTime CreatedAt, DateTime? LastSignInAt,
-    IReadOnlyDictionary<string, string> Attributes)
+    IReadOnlyDictionary<string, string> Attributes, IReadOnlyList<string> EditableAttributes)
 {
     /// <summary>The user as it sees itself: the roles include the ones of its groups, and the groups are their names.</summary>
-    public static async Task<Response> FromAsync(IdPUser user, IIdPDatabase db, UserManager<IdPUser> users, CancellationToken cancellationToken)
+    public static async Task<Response> FromAsync(IdPUser user, IIdPDatabase db, UserManager<IdPUser> users, IReadOnlyList<string> editableAttributes, CancellationToken cancellationToken)
     {
         var groups = await db.GroupsOfAsync(user, cancellationToken);
         return new Response(
@@ -20,7 +20,7 @@ public sealed record Response(
             user.PasswordHash != null, user.Directory, user.TwoFactorEnabled, await users.CountRecoveryCodesAsync(user),
             user.Passkeys.Select(p => new ResponsePasskey(Base64Url.EncodeToString(p.CredentialId), p.Name, p.CreatedAt, p.IsBackedUp, p.IsUserVerified)).ToList(),
             user.Logins.Select(l => new ResponseLogin(l.LoginProvider, l.ProviderDisplayName, l.ProviderKey, l.LinkedAt)).ToList(),
-            user.CreatedAt, user.LastSignInAt, user.Attributes);
+            user.CreatedAt, user.LastSignInAt, user.Attributes, editableAttributes);
     }
 }
 

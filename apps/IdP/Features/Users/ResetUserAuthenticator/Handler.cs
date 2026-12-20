@@ -28,6 +28,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/users/{id
         user.AuthenticatorKey = null;
         user.RecoveryCodes.Clear();
         await request.Users.UpdateAsync(user);
+        await request.Tokens.RevokeAsync(user);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "User action: reset-authenticator", "By an administrator", user.Id, user.UserName);
         return Results.NoContent();
     }

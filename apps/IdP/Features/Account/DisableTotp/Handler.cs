@@ -9,6 +9,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/account/totp"
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces(StatusCodes.Status204NoContent)
             .WithName("DisableTotp")
             .WithTags("Account");

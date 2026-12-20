@@ -9,6 +9,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/account/exter
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .WithName("UnlinkAccount")

@@ -89,15 +89,15 @@ internal abstract record TokenEndpoint(string Path) : PostHandlerAsync<TokenEndp
 
         if (response.IdentityToken != null)
         {
-            logger.IdentityTokenIssued(clientId, subjectId, response.IdentityToken);
+            logger.IdentityTokenIssued(clientId, subjectId, response.IdentityToken.Obfuscate());
         }
         if (response.RefreshToken != null)
         {
-            logger.RefreshTokenIssued(clientId, subjectId, response.RefreshToken);
+            logger.RefreshTokenIssued(clientId, subjectId, response.RefreshToken.Obfuscate());
         }
         if (response.AccessToken != null)
         {
-            logger.AccessTokenIssued(clientId, subjectId, response.AccessToken);
+            logger.AccessTokenIssued(clientId, subjectId, response.AccessToken.Obfuscate());
         }
     }
 }

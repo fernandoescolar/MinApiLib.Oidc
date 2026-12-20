@@ -110,6 +110,7 @@ public sealed class GetExternalCallbackTests(IdPFixture fixture)
         Assert.Equal(HttpStatusCode.OK, (await admin.PutJson($"/api/admin/identity-providers/{alias}", new { trustEmail = true, autoProvision = false })).StatusCode);
         var userName = TestData.NewName("user");
         var userId = await TestData.CreateUserAsync(admin, userName);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutJson($"/api/admin/users/{userId}", new { emailConfirmed = true })).StatusCode);
         using var browser = fixture.CreateBrowser();
 
         var response = await SignInTestData.CallbackAsync(browser, SignInTestData.ExternalCookie(fixture, alias, Claims(Guid.NewGuid().ToString("N"), userName + "@example.com")));
@@ -143,9 +144,9 @@ public sealed class GetExternalCallbackTests(IdPFixture fixture)
         using var admin = await Browser.AdminAsync(fixture);
         await using var providers = new IdentityProviders.IdentityProviderTestData(admin);
         var alias = await providers.CreateAsync();
-        var userId = await TestData.CreateUserAsync(admin, TestData.NewName("user"));
+        var (signedIn, userId, _) = await TestData.SignedInUserAsync(fixture, admin);
+        using var browser = signedIn;
         var subject = Guid.NewGuid().ToString("N");
-        using var browser = fixture.CreateBrowser();
 
         var response = await SignInTestData.CallbackAsync(browser, SignInTestData.ExternalCookie(fixture, alias, Claims(subject), mode: "link", linkTo: userId, returnUrl: "https://evil.example.com"));
 
@@ -163,14 +164,14 @@ public sealed class GetExternalCallbackTests(IdPFixture fixture)
         await using var providers = new IdentityProviders.IdentityProviderTestData(admin);
         var alias = await providers.CreateAsync();
         var ownerId = await TestData.CreateUserAsync(admin, TestData.NewName("owner"));
-        var userId = await TestData.CreateUserAsync(admin, TestData.NewName("user"));
+        var (signedIn, userId, _) = await TestData.SignedInUserAsync(fixture, admin);
+        using var browser = signedIn;
         var subject = Guid.NewGuid().ToString("N");
         await LinkAsync(ownerId, alias, subject);
-        using var browser = fixture.CreateBrowser();
 
         var response = await SignInTestData.CallbackAsync(browser, SignInTestData.ExternalCookie(fixture, alias, Claims(subject), mode: "link", linkTo: userId));
 
-        Assert.StartsWith("/account/linked?error=", response.Headers.Location?.ToString(), StringComparison.Ordinal);
+        Assert.Equal("/account/linked?error=taken", response.Headers.Location?.ToString());
         Assert.Empty((await AccountTestData.FindUserAsync(fixture, userId)).Logins);
     }
 

@@ -3,12 +3,14 @@
 
 namespace IdP.Features.PostResetPasswordForm;
 
+/// <summary>Sets the password of the link. What was got with the old one ends: the sessions and the tokens of the applications.</summary>
 public sealed record Handler() : PostHandlerAsync<Request>("/reset-password")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .WithName("PostResetPasswordForm")
-            .WithTags("PasswordReset");
+            .WithTags("PasswordReset")
+            .RequireRateLimiting(RateLimits.SignIn);
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {
@@ -36,11 +38,15 @@ public sealed record Handler() : PostHandlerAsync<Request>("/reset-password")
 
         if (!user.EmailConfirmed)
         {
-            // Following the link proves the address.
+            // Following the link proves the address. Until now anybody could have registered it, so the ways to sign in that
+            // were added before may be of somebody else.
             user.EmailConfirmed = true;
+            user.Passkeys.Clear();
+            user.Logins.Clear();
             await request.Users.UpdateAsync(user);
         }
 
+        await request.Tokens.RevokeAsync(user);
         if (await request.Users.IsLockedOutAsync(user))
         {
             await request.Users.SetLockoutEndDateAsync(user, null);

@@ -39,6 +39,8 @@ export interface ProfileModel {
   createdAt: string;
   lastSignInAt: string | null;
   attributes: Record<string, string>;
+  /** The names of the attributes the user can write; the others come from the organization. */
+  editableAttributes: string[];
 }
 
 export interface ProfileUpdate {

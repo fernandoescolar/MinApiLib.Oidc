@@ -64,7 +64,7 @@ public class LocalApiAuthenticationHandler : AuthenticationHandler<LocalApiAuthe
             return AuthenticateResult.Fail("No Access Token is sent.");
         }
 
-        _logger.TokenFound(token);
+        _logger.TokenFound();
 
         TokenValidationResult result = await _tokenValidator.ValidateAccessTokenAsync(token, Options.ExpectedScope);
 

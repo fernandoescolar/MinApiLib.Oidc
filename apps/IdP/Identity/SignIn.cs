@@ -34,6 +34,10 @@ public static class SignIn
     public static Task WithPasskeyAsync(HttpContext http, IdPUser user, UserPasskeyInfo passkey, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, [passkey.IsBackedUp ? "swk" : "hwk", passkey.IsUserVerified ? "mfa" : "user"], PhishingResistant, LocalIdentityProvider, context, events);
 
+    /// <summary>The second factor of an account that signs in with an external provider.</summary>
+    public static Task WithExternalProviderAndTotpAsync(HttpContext http, IdPUser user, string provider, IIdPDatabase context, IEventService events)
+        => SignInAsync(http, user, ["external", "otp", "mfa"], MultiFactor, provider, context, events);
+
     public static Task WithExternalProviderAsync(HttpContext http, IdPUser user, string provider, IIdPDatabase context, IEventService events)
         => SignInAsync(http, user, ["external"], acr: null, provider, context, events);
 
@@ -41,8 +45,9 @@ public static class SignIn
     public static IResult Return(string? returnUrl, AuthorizationRequest? context)
         => context != null || IsLocal(returnUrl) ? Results.Redirect(returnUrl!) : Results.Redirect(PageRoutes.Account);
 
+    /// <summary>Whether it is a path of this server. A browser ignores tabs and line breaks, so with one of them it may not be.</summary>
     public static bool IsLocal(string? url)
-        => url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\'));
+        => url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || (url[1] != '/' && url[1] != '\\')) && !url.Any(char.IsControl);
 
     private static async Task SignInAsync(HttpContext http, IdPUser user, string[] amr, string? acr, string idp, IIdPDatabase context, IEventService events)
     {

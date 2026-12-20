@@ -10,8 +10,8 @@ internal static partial class LoggerExtensions
     [LoggerMessage(0x664F, LogLevel.Trace, "HandleAuthenticateAsync called")]
     public static partial void HandleAuthenticateCalled(this ILogger logger);
 
-    [LoggerMessage(0x6650, LogLevel.Trace, "Token found: {token}")]
-    public static partial void TokenFound(this ILogger logger, string token);
+    [LoggerMessage(0x6650, LogLevel.Trace, "Token found")]
+    public static partial void TokenFound(this ILogger logger);
 
     [LoggerMessage(0x6651, LogLevel.Trace, "Failed to validate the token")]
     public static partial void TokenValidationFailed(this ILogger logger);

@@ -7,6 +7,6 @@ public readonly record struct Request(
     HttpContext HttpContext,
     [FromQuery] string? ReturnUrl,
     [FromQuery] string? Error,
-    [FromQuery] string? Message,
+    [FromQuery] string? Prompt,
     [FromServices] LoginRenderer Renderer,
     [FromServices] IOidcServerInteractionService Interaction);

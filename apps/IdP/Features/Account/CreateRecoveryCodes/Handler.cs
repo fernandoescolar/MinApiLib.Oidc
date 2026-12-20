@@ -9,6 +9,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/recover
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces<Response>()
             .ProducesValidationProblem()
             .WithName("CreateRecoveryCodes")

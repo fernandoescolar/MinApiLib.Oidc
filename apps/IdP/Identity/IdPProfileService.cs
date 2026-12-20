@@ -5,7 +5,8 @@ namespace IdP.Identity;
 
 /// <summary>
 /// The claims of the identity provider's users: those of <see cref="IdentityProfileService{TUser}"/>, with the full
-/// name, the roles of the user's groups, the groups and the profile attributes. A disabled user is not active.
+/// name, the roles of the user's groups, the groups and the profile attributes, which never take the place of another
+/// claim. A disabled user is not active.
 /// </summary>
 public sealed class IdPProfileService(UserManager<IdPUser> users, IIdPDatabase db, ILogger<IdentityProfileService<IdPUser>> logger)
     : IdentityProfileService<IdPUser>(users, logger)
@@ -39,7 +40,7 @@ public sealed class IdPProfileService(UserManager<IdPUser> users, IIdPDatabase d
             claims.Add(new Claim(IdPClaimTypes.Groups, group.Name));
         }
 
-        foreach (var (type, value) in user.Attributes.Where(a => !string.IsNullOrWhiteSpace(a.Value)))
+        foreach (var (type, value) in user.Attributes.Where(a => !string.IsNullOrWhiteSpace(a.Value) && !ProfileAttributes.IsReserved(a.Key)))
         {
             claims.Add(new Claim(type, value));
         }

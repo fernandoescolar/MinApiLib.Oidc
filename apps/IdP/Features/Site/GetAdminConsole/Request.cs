@@ -8,5 +8,6 @@ public readonly record struct Request(
     [FromServices] IAntiforgery Antiforgery,
     [FromServices] IOptions<IdPOptions> Options,
     [FromServices] IIssuerNameService Issuer,
+    [FromServices] AdminAccess Access,
     [FromServices] SpaPages Spa,
     [FromServices] FlowPageRenderer Pages);

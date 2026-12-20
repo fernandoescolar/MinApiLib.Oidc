@@ -3,12 +3,23 @@
 
 namespace IdP.Infrastructure.Email;
 
-/// <summary>Writes the e-mails to the log instead of sending them: for development, and when no SMTP server is configured.</summary>
-public sealed class LogEmailSender(ILogger<LogEmailSender> logger) : IEmailSender
+/// <summary>
+/// Stands in when no SMTP server is configured. In development it writes the e-mails to the log. Elsewhere it only says
+/// that there was one: whoever reads the log could follow the links, and choose the password of anybody.
+/// </summary>
+public sealed class LogEmailSender(ILogger<LogEmailSender> logger, IOptions<IdPOptions> options, IWebHostEnvironment environment) : IEmailSender
 {
     public Task SendAsync(string to, string subject, string htmlBody, string textBody, CancellationToken cancellationToken = default)
     {
-        logger.LogWarning("No SMTP server is configured (IdP:Email:Smtp:Host). E-mail to {To}: {Subject}\n{Body}", to, subject, textBody);
+        if (options.Value.Email.LogContents ?? environment.IsDevelopment())
+        {
+            logger.LogWarning("No SMTP server is configured (IdP:Email:Smtp:Host). E-mail to {To}: {Subject}\n{Body}", to, subject, textBody);
+        }
+        else
+        {
+            logger.LogWarning("No SMTP server is configured (IdP:Email:Smtp:Host): an e-mail was not sent: {Subject}", subject);
+        }
+
         return Task.CompletedTask;
     }
 }

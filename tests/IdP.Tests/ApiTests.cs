@@ -142,10 +142,10 @@ public sealed class ApiTests(IdPFixture fixture)
         var me = await erin.Get("/api/account/me");
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
 
-        var profile = await erin.PutJson("/api/account/profile", new { firstName = "Erin", lastName = "Stone", attributes = new { department = "R&D" } });
+        var profile = await erin.PutJson("/api/account/profile", new { firstName = "Erin", lastName = "Stone", attributes = new { nickname = "Eri" } });
         var updated = await profile.Json();
         Assert.Equal("Erin", updated.GetProperty("profile").GetProperty("firstName").GetString());
-        Assert.Equal("R&D", updated.GetProperty("profile").GetProperty("attributes").GetProperty("department").GetString());
+        Assert.Equal("Eri", updated.GetProperty("profile").GetProperty("attributes").GetProperty("nickname").GetString());
 
         using var again = fixture.CreateBrowser();
         Assert.Equal(HttpStatusCode.Redirect, (await Browser.SignInAsync(again, "erin-" + suffix, "Erin-654321")).StatusCode);

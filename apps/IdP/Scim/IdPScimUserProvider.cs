@@ -4,7 +4,7 @@
 namespace IdP.Scim;
 
 /// <summary>The store of <c>/scim/v2/Users</c>: the users of ASP.NET Core Identity.</summary>
-public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase db, IScimDirectory directory, IPersistedGrantStore grants, IEventService events) : IScimUserProvider
+public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase db, IScimDirectory directory, IPersistedGrantStore grants, UserTokens tokens, ScimAdministrators administrators, IEventService events) : IScimUserProvider
 {
     public async Task<ScimPage> SearchAsync(ScimContext context, ScimQuery query, CancellationToken cancellationToken)
     {
@@ -27,6 +27,7 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase
         var user = new IdPUser();
         var applied = await ScimUserMapping.ApplyAsync(resource, user, db, cancellationToken);
         user.UserName = applied.UserName;
+        administrators.Check(context, user.Roles);
 
         var result = applied.Password == null ? await users.CreateAsync(user) : await users.CreateAsync(user, applied.Password);
         Check(result);
@@ -43,8 +44,10 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase
             return null;
         }
 
+        await administrators.CheckAsync(context, user, cancellationToken);
         var wasEnabled = user.Enabled;
         var applied = await ScimUserMapping.ApplyAsync(resource, user, db, cancellationToken);
+        administrators.Check(context, user.Roles);
         if (applied.Password != null && user.Directory != null)
         {
             throw ScimException.InvalidValue("The password of this user is in its directory.");
@@ -74,8 +77,9 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase
 
         if ((wasEnabled && !user.Enabled) || applied.Password != null)
         {
-            // Sessions end at once; tokens stop at the next refresh.
+            // The sessions and the tokens of the applications end at once.
             await users.UpdateSecurityStampAsync(user);
+            await tokens.RevokeAsync(user);
         }
 
         await ScimAudit.RaiseAsync(events, context, "SCIM user updated", user.Id, user.UserName);
@@ -90,6 +94,7 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase
             return false;
         }
 
+        await administrators.CheckAsync(context, user, cancellationToken);
         await grants.RemoveAllAsync(new PersistedGrantFilter { SubjectId = user.Id });
         await users.DeleteAsync(user);
         await ScimAudit.RaiseAsync(events, context, "SCIM user deleted", user.Id, user.UserName);

@@ -27,7 +27,7 @@ public sealed class GetLinkedAccountsTests(IdPFixture fixture)
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var provider = Assert.Single((await response.Json()).EnumerateArray(), p => p.GetProperty("alias").GetString() == alias);
             Assert.False(provider.GetProperty("linked").GetBoolean());
-            Assert.Equal($"/external/challenge?scheme={alias}&returnUrl=%2Faccount%2Flinked&mode=link", provider.GetProperty("linkUrl").GetString());
+            Assert.StartsWith($"/external/challenge?scheme={alias}&returnUrl=%2Faccount%2Flinked&mode=link&token=", provider.GetProperty("linkUrl").GetString(), StringComparison.Ordinal);
         }
         finally
         {

@@ -23,6 +23,6 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/account/me")
             return ApiErrors.Unauthorized();
         }
 
-        return Results.Ok(await Response.FromAsync(user, request.Db, request.Users, cancellationToken));
+        return Results.Ok(await Response.FromAsync(user, request.Db, request.Users, ProfileAttributes.EditableBy(request.Options.Value), cancellationToken));
     }
 }

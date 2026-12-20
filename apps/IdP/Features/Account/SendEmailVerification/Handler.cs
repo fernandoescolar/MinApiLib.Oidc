@@ -29,6 +29,11 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/email/r
             return ApiErrors.Validation("There is no e-mail to verify.");
         }
 
+        if (!await request.Emails.TryBeginAsync(user, cancellationToken))
+        {
+            return ApiErrors.Validation("We sent you an e-mail a moment ago. Wait a minute before asking for another.");
+        }
+
         await request.Emails.SendVerificationAsync(request.HttpContext, user);
         return Results.NoContent();
     }

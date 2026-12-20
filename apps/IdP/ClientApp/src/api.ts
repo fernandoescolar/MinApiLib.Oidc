@@ -64,15 +64,21 @@ export class Api {
     }
 
     if (!response.ok) {
+      let code: unknown;
       let message = `The server answered ${response.status}.`;
       let errors: Record<string, string[]> = {};
       try {
         const problem = await response.json();
+        code = problem.code;
         if (problem.title) message = problem.detail ? `${problem.title} ${problem.detail}` : problem.title;
         if (problem.errors) errors = problem.errors;
         else if (isErrorDictionary(problem)) errors = fieldKeys(problem);
       } catch {
         // not a problem details body
+      }
+      if (code === 'recent_sign_in_required') {
+        // Signed in too long ago for this: the login page asks again, and comes back here.
+        window.location.assign(`/login?prompt=login&returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
       }
       throw new ApiError(response.status, message, errors);
     }

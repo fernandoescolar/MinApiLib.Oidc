@@ -12,6 +12,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/passkey
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces(StatusCodes.Status200OK, contentType: "application/json")
             .WithName("CreatePasskeyCreationOptions")
             .WithTags("Account");

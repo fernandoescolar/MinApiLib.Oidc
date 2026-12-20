@@ -12,7 +12,19 @@ builder.Services.AddHostedService<StorageInitializer>();
 storage.AddDatabase(builder.Services);
 
 // The data protection keys live in the database too, so cookies and protected secrets work in every instance.
-builder.Services.AddDataProtection().SetApplicationName("MinApiLib.Oidc.IdP");
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("MinApiLib.Oidc.IdP");
+if (!string.IsNullOrWhiteSpace(settings.DataProtection.Certificate.Path))
+{
+    // A copy of the database has the keys encrypted: without the certificate, its cookies, signing keys and secrets are useless.
+    CertificateFiles.Read(settings.DataProtection.Certificate, out var certificate);
+    var readable = settings.DataProtection.PreviousCertificates.Select(previous =>
+    {
+        CertificateFiles.Read(previous, out var old);
+        return old;
+    });
+    dataProtection.ProtectKeysWithCertificate(certificate).UnprotectKeysWithAnyCertificate([certificate, .. readable]);
+}
+
 builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>>(sp =>
     new ConfigureOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>(options => options.XmlRepository = sp.GetRequiredService<IXmlRepository>()));
 
@@ -43,7 +55,8 @@ var oidc = builder.Services.AddOidcServer(options =>
     .AddAspNetIdentity<IdPUser, IdPProfileService>()
     // private_key_jwt, with the keys of the client, and client_secret_jwt, with a symmetric key stored encrypted.
     .AddJwtBearerClientAuthentication()
-    .AddClientSecretJwtAuthentication<SymmetricKeySecretValidator>();
+    .AddClientSecretJwtAuthentication<SymmetricKeySecretValidator>()
+    .AddCustomTokenRequestValidator<CurrentRolesOnRefresh>();
 storage.AddServerStores(oidc);
 builder.Services.AddSingleton<SymmetricKeys>();
 
@@ -123,8 +136,18 @@ if (string.IsNullOrWhiteSpace(settings.Email.Smtp.Host))
 }
 else
 {
+    // Without it the links would start with the host of the request, which the caller writes: asking for the password of
+    // somebody else with another host would send its owner a link that gives the token away.
+    if (string.IsNullOrWhiteSpace(settings.Issuer))
+    {
+        throw new InvalidOperationException("Set the public URL of this server in IdP:Issuer (IdP__Issuer): the links of the e-mails start with it.");
+    }
+
     builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 }
+
+builder.Services.AddSingleton<EmailQueue>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<EmailQueue>());
 
 builder.Services.AddSingleton<EmailTemplates>();
 
@@ -137,6 +160,21 @@ builder.Services.AddSingleton<SpaPages>();
 builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<AdminSetup>();
 builder.Services.AddSingleton<SetupAttempts>();
+builder.Services.AddSingleton<AdminAccess>();
+builder.Services.AddSingleton<SignInGate>();
+builder.Services.AddSingleton<ExternalLink>();
+builder.Services.AddScoped<UserTokens>();
+builder.Services.AddScoped<ScimAdministrators>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.SignIn, RateLimits.Partition);
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsync("Too many requests from your address. Try again in a minute.", cancellationToken);
+    };
+});
 builder.Services.AddSingleton<DirectoryConnector>();
 builder.Services.AddSingleton<DirectoryAttempts>();
 builder.Services.AddScoped<DirectoryUsers>();
@@ -177,11 +215,22 @@ if (settings.ForwardedHeaders)
     app.UseForwardedHeaders();
 }
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+    if (string.IsNullOrWhiteSpace(settings.DataProtection.Certificate.Path))
+    {
+        app.Logger.LogWarning("The keys that protect the cookies, the signing keys and the secrets are in the database unencrypted: whoever gets a copy of it can use them. Set a certificate in IdP:DataProtection:Certificate:Path.");
+    }
+}
+
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.CatchOperationCanceled(); // a request the client aborted answers 499, not an error
 app.UseStaticFiles();
 app.UseRouting();
 app.UseMiddleware<SetupRedirectMiddleware>();
 app.UseOidcServer();
+app.UseRateLimiter();
 app.UseAntiforgery();
 
 app.MapHealthChecks("/health");

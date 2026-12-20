@@ -16,7 +16,7 @@ public static class ConsoleModel
                 userName = user.FindFirst(JwtClaimTypes.PreferredUserName)?.Value,
                 name = user.FindFirst(JwtClaimTypes.Name)?.Value,
                 email = user.FindFirst(JwtClaimTypes.Email)?.Value,
-                isAdmin = user.IsAdmin(),
+                isAdmin = await http.RequestServices.GetRequiredService<AdminAccess>().IsAdminAsync(user, http.RequestAborted),
                 idp = user.FindFirst(JwtClaimTypes.IdentityProvider)?.Value,
                 amr = user.FindAll(JwtClaimTypes.AuthenticationMethod).Select(c => c.Value),
                 acr = user.FindFirst(JwtClaimTypes.AuthenticationContextClassReference)?.Value

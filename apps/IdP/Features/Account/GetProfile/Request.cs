@@ -6,4 +6,5 @@ namespace IdP.Features.GetProfile;
 public readonly record struct Request(
     HttpContext HttpContext,
     [FromServices] UserManager<IdPUser> Users,
-    [FromServices] IIdPDatabase Db);
+    [FromServices] IIdPDatabase Db,
+    [FromServices] IOptions<IdPOptions> Options);

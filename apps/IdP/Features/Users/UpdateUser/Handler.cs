@@ -37,6 +37,11 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
             return ApiErrors.Validation("You cannot remove your own admin role.", "roles");
         }
 
+        if (body.Enabled == false && user.Id == request.HttpContext.User.GetSubjectId())
+        {
+            return ApiErrors.Validation("You cannot disable your own account.", "enabled");
+        }
+
         var identityChanged = Apply(body, user);
 
         // One save: it validates the user (a taken or invalid name) and normalizes the name and the e-mail.
@@ -48,8 +53,14 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
 
         if (identityChanged || body.Enabled == false)
         {
-            // Sessions end at once; tokens stop at the next refresh (IsActive).
+            // Sessions end at once.
             await request.Users.UpdateSecurityStampAsync(user);
+        }
+
+        if (body.Enabled == false)
+        {
+            // The applications do not get their tokens back if the user is enabled again.
+            await request.Tokens.RevokeAsync(user);
         }
 
         await Audit.RaiseAsync(request.Events, request.HttpContext, "User updated", "By an administrator", user.Id, user.UserName);

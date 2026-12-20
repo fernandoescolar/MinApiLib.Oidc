@@ -13,6 +13,10 @@ public static class ApiErrors
     public static IResult Unauthorized()
         => Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Sign in to use this API.");
 
+    /// <summary>The user signed in too long ago for what it asks. The console sends it to the login page.</summary>
+    public static IResult RecentSignInRequired()
+        => Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Sign in again to do this.", extensions: new Dictionary<string, object?> { ["code"] = "recent_sign_in_required" });
+
     public static IResult Identity(IdentityResult result)
         => Results.ValidationProblem(result.Errors.GroupBy(e => e.Code).ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray()));
 }

@@ -27,7 +27,7 @@ public sealed record Handler() : GetHandlerAsync<Request>("/api/account/external
         return Results.Ok(providers.Select(p =>
         {
             var login = user.Logins.FirstOrDefault(l => l.LoginProvider == p.Alias);
-            return new ResponseItem(p.Alias, p.DisplayName, login != null, login?.ProviderKey, login?.LinkedAt, FlowPages.ExternalChallengeUrl(p.Alias, PageRoutes.AccountLinked, link: true));
+            return new ResponseItem(p.Alias, p.DisplayName, login != null, login?.ProviderKey, login?.LinkedAt, FlowPages.ExternalChallengeUrl(p.Alias, PageRoutes.AccountLinked, request.Links.CreateToken(user.Id, p.Alias)));
         }));
     }
 }

@@ -49,6 +49,14 @@ public sealed class IdPOptions
 
     public PasswordOptions Password { get; set; } = new();
 
+    public SignInOptions SignIn { get; set; } = new();
+
+    public ProfileOptions Profile { get; set; } = new();
+
+    public ScimOptions Scim { get; set; } = new();
+
+    public DataProtectionOptions DataProtection { get; set; } = new();
+
     public LdapOptions Ldap { get; set; } = new();
 
     public SeedOptions Seed { get; set; } = new();
@@ -98,10 +106,16 @@ public sealed class IdPOptions
 
     public sealed class EmailOptions
     {
-        /// <summary>The sender address. Without an SMTP host, e-mails are written to the log.</summary>
+        /// <summary>The sender address. Without an SMTP host, e-mails are not sent.</summary>
         public string From { get; set; } = "no-reply@localhost";
 
         public string? FromName { get; set; }
+
+        /// <summary>
+        /// Without an SMTP host, whether the log has the whole e-mail. Its links give access to the accounts, so by default
+        /// only in development.
+        /// </summary>
+        public bool? LogContents { get; set; }
 
         public SmtpOptions Smtp { get; set; } = new();
     }
@@ -144,6 +158,40 @@ public sealed class IdPOptions
         public int LockoutMinutes { get; set; } = 5;
     }
 
+    public sealed class SignInOptions
+    {
+        /// <summary>How many times a minute one address can send the forms of the sign-in, the registration and the forgotten password. Zero for no limit.</summary>
+        public int RequestsPerMinute { get; set; } = 100;
+
+        /// <summary>How long after signing in a user can change its password, its second factor and its other ways to sign in, without signing in again.</summary>
+        public int RecentMinutes { get; set; } = 15;
+    }
+
+    public sealed class ProfileOptions
+    {
+        /// <summary>
+        /// The attributes that users can write about themselves, which become claims: <c>nickname</c>, <c>picture</c>,
+        /// <c>locale</c> and the others of the OpenID Connect profile by default. Never one that an application uses to decide.
+        /// </summary>
+        public List<string>? EditableAttributes { get; set; }
+    }
+
+    public sealed class ScimOptions
+    {
+        /// <summary>Lets the SCIM tokens create, change and delete administrators, and the groups that give the role. Off by default.</summary>
+        public bool AllowAdministrators { get; set; }
+    }
+
+    /// <summary>The keys that protect the cookies, the signing keys and the stored secrets. They are in the database too.</summary>
+    public sealed class DataProtectionOptions
+    {
+        /// <summary>The RSA certificate that encrypts those keys, so a copy of the database is not enough to use them.</summary>
+        public CertificateOptions Certificate { get; set; } = new();
+
+        /// <summary>The certificates used before, to read the keys encrypted with them.</summary>
+        public List<CertificateOptions> PreviousCertificates { get; set; } = [];
+    }
+
     /// <summary>The LDAP server, which lets other applications read the users and groups. Off by default.</summary>
     public sealed class LdapOptions
     {
@@ -161,7 +209,7 @@ public sealed class IdPOptions
         /// <summary>The port with TLS from the start, when there is a certificate. Empty for none.</summary>
         public int? TlsPort { get; set; } = 636;
 
-        public LdapCertificateOptions Certificate { get; set; } = new();
+        public CertificateOptions Certificate { get; set; } = new();
 
         /// <summary>Accepts passwords without TLS. Only for a trusted network.</summary>
         public bool AllowPasswordsInClear { get; set; }
@@ -173,7 +221,7 @@ public sealed class IdPOptions
         public bool AllowUsers { get; set; }
     }
 
-    public sealed class LdapCertificateOptions
+    public sealed class CertificateOptions
     {
         /// <summary>A PEM file with the certificate and its chain, or a PFX file. It is read again when it changes.</summary>
         public string? Path { get; set; }

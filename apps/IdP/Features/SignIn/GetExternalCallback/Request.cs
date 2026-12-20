@@ -8,4 +8,5 @@ public readonly record struct Request(
     [FromServices] UserManager<IdPUser> Users,
     [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events,
+    [FromServices] MfaState Mfa,
     [FromServices] IOidcServerInteractionService Interaction);

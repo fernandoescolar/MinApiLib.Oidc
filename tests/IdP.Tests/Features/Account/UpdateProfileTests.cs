@@ -18,7 +18,7 @@ public sealed class UpdateProfileTests(IdPFixture fixture)
             lastName = "Lovelace",
             phoneNumber = " +34 600 000 000 ",
             email = userName + "@example.com",
-            attributes = new Dictionary<string, string> { ["department"] = " R&D ", ["role"] = "admin" }
+            attributes = new Dictionary<string, string> { ["nickname"] = " Countess ", ["department"] = "Board", ["role"] = "admin" }
         });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -28,8 +28,9 @@ public sealed class UpdateProfileTests(IdPFixture fixture)
         Assert.Equal("Ada", profile.GetProperty("firstName").GetString());
         Assert.Equal("Lovelace", profile.GetProperty("lastName").GetString());
         Assert.Equal("+34 600 000 000", profile.GetProperty("phoneNumber").GetString());
-        Assert.Equal("R&D", profile.GetProperty("attributes").GetProperty("department").GetString());
-        // The identity claims are not the user's to set.
+        Assert.Equal("Countess", profile.GetProperty("attributes").GetProperty("nickname").GetString());
+        // What the applications decide with is not the user's to set.
+        Assert.False(profile.GetProperty("attributes").TryGetProperty("department", out _));
         Assert.False(profile.GetProperty("attributes").TryGetProperty("role", out _));
         Assert.Empty(profile.GetProperty("roles").EnumerateArray());
     }
@@ -40,12 +41,12 @@ public sealed class UpdateProfileTests(IdPFixture fixture)
         using var admin = await Browser.AdminAsync(fixture);
         var (signedIn, _, _) = await TestData.SignedInUserAsync(fixture, admin);
         using var browser = signedIn;
-        await browser.PutJson("/api/account/profile", new { attributes = new Dictionary<string, string> { ["department"] = "R&D" } });
+        await browser.PutJson("/api/account/profile", new { attributes = new Dictionary<string, string> { ["nickname"] = "Ada" } });
 
-        var response = await browser.PutJson("/api/account/profile", new { attributes = new Dictionary<string, string> { ["department"] = " " } });
+        var response = await browser.PutJson("/api/account/profile", new { attributes = new Dictionary<string, string> { ["nickname"] = " " } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.False((await response.Json()).GetProperty("profile").GetProperty("attributes").TryGetProperty("department", out _));
+        Assert.False((await response.Json()).GetProperty("profile").GetProperty("attributes").TryGetProperty("nickname", out _));
     }
 
     [Fact]

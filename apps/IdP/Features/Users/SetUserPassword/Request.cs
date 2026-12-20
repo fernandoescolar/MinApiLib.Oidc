@@ -9,6 +9,7 @@ public readonly record struct Request(
     [FromBody] RequestBody Body,
     [FromServices] UserManager<IdPUser> Users,
     [FromServices] IIdPDatabase Db,
+    [FromServices] UserTokens Tokens,
     [FromServices] IEventService Events);
 
 public sealed record RequestBody(string? Password);

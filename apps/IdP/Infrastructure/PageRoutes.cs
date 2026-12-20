@@ -21,8 +21,11 @@ public static class PageRoutes
     public const string Account = "/account";
     public const string AccountLinked = "/account/linked";
 
-    /// <summary>The login page, showing <paramref name="message"/> as an error.</summary>
+    /// <summary>The login page, showing one of the <see cref="LoginErrors"/>.</summary>
     public static string LoginWithError(string message) => Login + "?error=" + Uri.EscapeDataString(message);
+
+    /// <summary>The login page, even for a user that is signed in, coming back to <paramref name="returnUrl"/> afterwards.</summary>
+    public static string LoginAgain(string returnUrl) => LoginWithReturnUrl(returnUrl) + "&prompt=login";
 
     /// <summary>The login page, coming back to <paramref name="returnUrl"/> after signing in.</summary>
     public static string LoginWithReturnUrl(string? returnUrl)

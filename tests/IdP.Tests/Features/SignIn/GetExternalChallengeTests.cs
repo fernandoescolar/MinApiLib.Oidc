@@ -70,7 +70,9 @@ public sealed class GetExternalChallengeTests(IdPFixture fixture)
         using var browser = signedIn;
         using var anonymous = fixture.CreateBrowser();
 
-        var linking = await browser.Get($"/external/challenge?scheme={alias}&mode=link");
+        var provider = (await browser.GetJson("/api/account/external")).EnumerateArray().Single(p => p.GetProperty("alias").GetString() == alias);
+
+        var linking = await browser.Get(provider.GetProperty("linkUrl").GetString()!);
         var notLinking = await anonymous.Get($"/external/challenge?scheme={alias}&mode=link");
 
         var items = Items(options, linking.Headers.Location!);

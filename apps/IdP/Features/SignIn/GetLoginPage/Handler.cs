@@ -6,7 +6,8 @@ namespace IdP.Features.GetLoginPage;
 /// <summary>
 /// The login page. The authorize endpoint redirects here with the authorize request in <c>returnUrl</c>. The user
 /// signs in with a password (and a second factor, when enabled), a passkey, or an external provider; when the client
-/// asks for <c>acr_values=phr</c>, only with a passkey.
+/// asks for <c>acr_values=phr</c>, only with a passkey. With <c>prompt=login</c> it asks a user that is signed in too,
+/// for what needs a recent sign-in.
 /// </summary>
 public sealed record Handler() : GetHandlerAsync<Request>(PageRoutes.Login)
 {
@@ -26,11 +27,14 @@ public sealed record Handler() : GetHandlerAsync<Request>(PageRoutes.Login)
         }
 
         // Signed in already, and nothing asks for a fresh sign-in: straight back.
-        if (request.HttpContext.User.Identity?.IsAuthenticated == true && context == null && request.Error == null)
+        var error = LoginErrors.Known(request.Error);
+        var signedIn = request.HttpContext.User.Identity?.IsAuthenticated == true;
+        var again = signedIn && context == null && request.Prompt == "login";
+        if (signedIn && context == null && error == null && !again)
         {
             return SignIn.Return(request.ReturnUrl, context);
         }
 
-        return await request.Renderer.RenderAsync(request.HttpContext, request.ReturnUrl, context, request.Error, request.Message);
+        return await request.Renderer.RenderAsync(request.HttpContext, request.ReturnUrl, context, error, again ? "Sign in again to go on." : null);
     }
 }

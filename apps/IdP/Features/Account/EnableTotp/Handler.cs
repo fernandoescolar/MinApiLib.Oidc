@@ -9,6 +9,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/totp/en
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .RequireUser()
+            .RequireRecentSignIn()
             .Produces<Response>()
             .WithName("EnableTotp")
             .WithTags("Account")

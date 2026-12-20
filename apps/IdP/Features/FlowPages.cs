@@ -14,6 +14,7 @@ public static class FlowPages
 
     public static IResult RedirectToLogin(string? returnUrl) => Results.Redirect(LoginUrl(returnUrl));
 
-    public static string ExternalChallengeUrl(string alias, string? returnUrl, bool link = false)
-        => $"/external/challenge?scheme={Uri.EscapeDataString(alias)}{(returnUrl == null ? string.Empty : "&returnUrl=" + Uri.EscapeDataString(returnUrl))}{(link ? "&mode=link" : string.Empty)}";
+    /// <summary>Where a sign-in with the provider starts; with the token of <see cref="ExternalLink"/>, where its account is linked.</summary>
+    public static string ExternalChallengeUrl(string alias, string? returnUrl, string? linkToken = null)
+        => $"/external/challenge?scheme={Uri.EscapeDataString(alias)}{(returnUrl == null ? string.Empty : "&returnUrl=" + Uri.EscapeDataString(returnUrl))}{(linkToken == null ? string.Empty : "&mode=link&token=" + Uri.EscapeDataString(linkToken))}";
 }

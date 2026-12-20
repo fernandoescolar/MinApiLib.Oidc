@@ -8,7 +8,8 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Register)
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
         => builder
             .WithName("PostRegisterForm")
-            .WithTags("Registration");
+            .WithTags("Registration")
+            .RequireRateLimiting(RateLimits.SignIn);
 
     protected override async Task<IResult> HandleAsync(Request request, CancellationToken cancellationToken)
     {
@@ -26,6 +27,12 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Register)
         if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(request.Password))
         {
             return RegisterView.Render(request.Pages, http, request.ReturnUrl, "User name, e-mail and password are required.", (request.Username, request.Email, request.FirstName, request.LastName));
+        }
+
+        if (username.Contains('@') && !string.Equals(username, email, StringComparison.OrdinalIgnoreCase))
+        {
+            // It may be the address of another, who would find this account when it signs in with it.
+            return RegisterView.Render(request.Pages, http, request.ReturnUrl, "The user name can only be an e-mail when it is yours.", (request.Username, request.Email, request.FirstName, request.LastName));
         }
 
         if (await request.Users.FindByEmailAsync(email) != null)

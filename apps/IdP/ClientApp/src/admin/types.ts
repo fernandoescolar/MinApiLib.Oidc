@@ -180,7 +180,7 @@ export function newClient(): ClientModel {
     slidingRefreshTokenLifetime: 1296000,
     consentLifetime: null,
     refreshTokenUsage: 'oneTimeOnly',
-    updateAccessTokenClaimsOnRefresh: false,
+    updateAccessTokenClaimsOnRefresh: true,
     refreshTokenExpiration: 'absolute',
     accessTokenType: 'jwt',
     enableLocalLogin: true,

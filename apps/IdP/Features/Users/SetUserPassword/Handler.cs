@@ -3,7 +3,7 @@
 
 namespace IdP.Features.SetUserPassword;
 
-/// <summary>Sets the password of a user, whether it had one or not. Its sessions end.</summary>
+/// <summary>Sets the password of a user, whether it had one or not. Its sessions and the tokens of the applications end.</summary>
 public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}/password")
 {
     protected override RouteHandlerBuilder Configure(RouteHandlerBuilder builder)
@@ -47,6 +47,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
             return ApiErrors.Identity(result);
         }
 
+        await request.Tokens.RevokeAsync(user);
         await Audit.RaiseAsync(request.Events, request.HttpContext, "Password set", "By an administrator", user.Id, user.UserName);
         return Results.NoContent();
     }
