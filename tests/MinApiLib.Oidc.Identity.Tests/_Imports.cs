@@ -20,3 +20,4 @@ global using MinApiLib.Oidc.Server;
 global using MinApiLib.Oidc.Server.Core.ClientAuthentication;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Oidc.Server.Core.Users;
+global using MinApiLib.Oidc.Server.Features.Tokens.Grants;

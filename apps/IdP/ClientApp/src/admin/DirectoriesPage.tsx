@@ -142,7 +142,7 @@ function DirectoryForm({ directory, groups, onSaved }: { directory: DirectoryMod
             </Select>
             {form.security === 'none' && <Alert kind="warning">The passwords of the users travel in clear to the directory. Only for a trusted network.</Alert>}
             {form.security !== 'none' && (
-              <TextArea id="dir-certificates" label="Trusted certificates (PEM)" rows={4} value={form.trustedCertificates ?? ''} onChange={e => patch({ trustedCertificates: e.target.value })} spellCheck={false} className="font-mono" hint="Only for a server with a certificate of a private authority." />
+              <TextArea id="dir-certificates" label="Trusted certificates (PEM)" rows={4} value={form.trustedCertificates ?? ''} onChange={e => patch({ trustedCertificates: e.target.value })} spellCheck={false} hint="Only for a server with a certificate of a private authority." />
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field id="dir-bindDn" label="Service account (DN)" value={form.bindDn ?? ''} onChange={e => patch({ bindDn: e.target.value })} spellCheck={false} autoComplete="off" placeholder="cn=idp,ou=services,dc=example,dc=com" hint="It searches the users. Empty to search without authenticating." />

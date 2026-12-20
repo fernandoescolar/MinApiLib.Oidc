@@ -66,8 +66,22 @@ public sealed class TestUserStore(TestUserDirectory directory) : NameOnlyUserSto
     IUserLockoutStore<TestUser>,
     IUserTwoFactorStore<TestUser>,
     IUserRoleStore<TestUser>,
-    IUserClaimStore<TestUser>
+    IUserClaimStore<TestUser>,
+    IUserLoginStore<TestUser>
 {
+    public Task AddLoginAsync(TestUser user, UserLoginInfo login, CancellationToken cancellationToken)
+    {
+        user.Logins.Add(login);
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveLoginAsync(TestUser user, string loginProvider, string providerKey, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+    public Task<IList<UserLoginInfo>> GetLoginsAsync(TestUser user, CancellationToken cancellationToken) => Task.FromResult<IList<UserLoginInfo>>([.. user.Logins]);
+
+    public Task<TestUser?> FindByLoginAsync(string loginProvider, string providerKey, CancellationToken cancellationToken)
+        => Task.FromResult(Directory.Users.Values.FirstOrDefault(u => u.Logins.Any(l => l.LoginProvider == loginProvider && l.ProviderKey == providerKey)));
+
     public Task SetPasswordHashAsync(TestUser user, string? passwordHash, CancellationToken cancellationToken)
     {
         user.PasswordHash = passwordHash;

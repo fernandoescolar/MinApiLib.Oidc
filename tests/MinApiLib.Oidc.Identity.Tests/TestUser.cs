@@ -36,5 +36,7 @@ public sealed class TestUser
 
     public List<Claim> Claims { get; } = [];
 
+    public List<UserLoginInfo> Logins { get; } = [];
+
     public string? Department { get; set; }
 }
