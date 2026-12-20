@@ -9,3 +9,4 @@ global using Microsoft.Extensions.DependencyInjection;
 global using MinApiLib.Oidc.Identity;
 global using MinApiLib.Oidc.Server.Core.Models;
 global using MinApiLib.Scim.Abstractions;
+global using MinApiLib.Ldap;

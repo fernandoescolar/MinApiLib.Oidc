@@ -4,7 +4,7 @@
 namespace IdP.Features.CreateUser;
 
 public sealed record Response(string Id, string UserName, string? Email, bool EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber, bool PhoneNumberConfirmed,
-    bool Enabled, DateTimeOffset? LockoutEnd, int AccessFailedCount, bool TwoFactorEnabled, int RecoveryCodesLeft, bool HasPassword,
+    bool Enabled, DateTimeOffset? LockoutEnd, int AccessFailedCount, bool TwoFactorEnabled, int RecoveryCodesLeft, bool HasPassword, string? Directory,
     IReadOnlyList<string> Roles, IReadOnlyList<string> EffectiveRoles, IReadOnlyList<ResponseGroup> Groups, IReadOnlyList<OidcUserClaim> Claims, IReadOnlyDictionary<string, string> Attributes,
     IReadOnlyList<ResponsePasskey> Passkeys, IReadOnlyList<ResponseLogin> Logins, DateTime CreatedAt, DateTime UpdatedAt, DateTime? LastSignInAt)
 {
@@ -13,7 +13,7 @@ public sealed record Response(string Id, string UserName, string? Email, bool Em
     {
         var groups = await db.GroupsOfAsync(user, cancellationToken);
         return new Response(user.Id, user.UserName, user.Email, user.EmailConfirmed, user.FirstName, user.LastName, user.PhoneNumber, user.PhoneNumberConfirmed,
-            user.Enabled, user.LockoutEnd, user.AccessFailedCount, user.TwoFactorEnabled, user.RecoveryCodes.Count, user.PasswordHash != null,
+            user.Enabled, user.LockoutEnd, user.AccessFailedCount, user.TwoFactorEnabled, user.RecoveryCodes.Count, user.PasswordHash != null, user.Directory,
             user.Roles, user.EffectiveRoles(groups),
             groups.Select(g => new ResponseGroup(g.Id, g.Name)).ToList(), user.Claims, user.Attributes,
             user.Passkeys.Select(p => new ResponsePasskey(Base64Url.EncodeToString(p.CredentialId), p.Name, p.CreatedAt, p.IsBackedUp, p.IsUserVerified)).ToList(),

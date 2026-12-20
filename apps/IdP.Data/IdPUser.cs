@@ -17,6 +17,15 @@ public sealed class IdPUser : OidcIdentityUser
     /// <summary>The identifier of the user in the system that provisions it (SCIM <c>externalId</c>).</summary>
     public string? ExternalId { get; set; }
 
+    /// <summary>The alias of the directory that checks the password of the user, or null when this server does.</summary>
+    public string? Directory { get; set; }
+
+    /// <summary>The identifier of the user in its directory. SCIM has its own, <see cref="ExternalId"/>.</summary>
+    public string? DirectoryId { get; set; }
+
+    /// <summary>The user is disabled because it left the directory, so it is enabled again if it comes back.</summary>
+    public bool DisabledByDirectory { get; set; }
+
     /// <summary>Free profile attributes, issued as claims when a resource asks for them (for example <c>picture</c>, <c>locale</c>, <c>department</c>).</summary>
     public Dictionary<string, string> Attributes { get; set; } = new(StringComparer.Ordinal);
 

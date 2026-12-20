@@ -34,13 +34,27 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Login)
         }
 
         var user = username.Length == 0 ? null : await request.Users.FindByNameAsync(username) ?? (username.Contains('@') ? await request.Users.FindByEmailAsync(username) : null);
+        var checkedByDirectory = false;
+        if (user == null && username.Length > 0 && !string.IsNullOrEmpty(request.Password))
+        {
+            var found = await request.Directories.SignInFirstTimeAsync(username, request.Password, cancellationToken);
+            if (found.Outcome is not (DirectoryOutcome.NotFound or DirectoryOutcome.Success or DirectoryOutcome.KnownUser))
+            {
+                return await FailAsync(request, context, username, found.Outcome);
+            }
+
+            user = found.User;
+            checkedByDirectory = found.Outcome == DirectoryOutcome.Success;
+        }
+
         if (user == null || string.IsNullOrEmpty(request.Password))
         {
             await request.Events.RaiseAsync(new UserLoginFailureEvent(username, "invalid credentials", clientId: clientId));
             return await request.Renderer.RenderAsync(http, request.ReturnUrl, context, "Invalid user name or password.");
         }
 
-        if (!user.Enabled)
+        // The one that left its directory may be back: the directory says it.
+        if (!user.Enabled && !user.DisabledByDirectory)
         {
             await request.Events.RaiseAsync(new UserLoginFailureEvent(username, "account disabled", clientId: clientId));
             return await request.Renderer.RenderAsync(http, request.ReturnUrl, context, "This account is disabled.");
@@ -52,7 +66,20 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Login)
             return await request.Renderer.RenderAsync(http, request.ReturnUrl, context, "Too many failed attempts. The account is locked for a few minutes.");
         }
 
-        if (!await request.Users.CheckPasswordAsync(user, request.Password))
+        if (user.Directory != null)
+        {
+            var outcome = checkedByDirectory ? DirectoryOutcome.Success : await request.Directories.SignInAsync(user, request.Password, cancellationToken);
+            if (outcome != DirectoryOutcome.Success)
+            {
+                if (outcome == DirectoryOutcome.WrongPassword)
+                {
+                    await request.Users.AccessFailedAsync(user);
+                }
+
+                return await FailAsync(request, context, username, outcome);
+            }
+        }
+        else if (!await request.Users.CheckPasswordAsync(user, request.Password))
         {
             await request.Users.AccessFailedAsync(user);
             await request.Events.RaiseAsync(new UserLoginFailureEvent(username, "invalid credentials", clientId: clientId));
@@ -83,5 +110,18 @@ public sealed record Handler() : PostHandlerAsync<Request>(PageRoutes.Login)
 
         await SignIn.WithPasswordAsync(http, user, request.Db, request.Events);
         return SignIn.Return(request.ReturnUrl, context);
+    }
+
+    private static async Task<IResult> FailAsync(Request request, AuthorizationRequest? context, string username, DirectoryOutcome outcome)
+    {
+        var (reason, message) = outcome switch
+        {
+            DirectoryOutcome.TooManyAttempts => ("locked out", "Too many failed attempts. The account is locked for a few minutes."),
+            DirectoryOutcome.Unavailable => ("directory unavailable", "Your password cannot be checked now. Try again later."),
+            DirectoryOutcome.Refused => ("directory user refused", "Your account could not be created or updated. Ask an administrator."),
+            _ => ("invalid credentials", "Invalid user name or password.")
+        };
+        await request.Events.RaiseAsync(new UserLoginFailureEvent(username, reason, clientId: context?.Client.ClientId));
+        return await request.Renderer.RenderAsync(request.HttpContext, request.ReturnUrl, context, message);
     }
 }

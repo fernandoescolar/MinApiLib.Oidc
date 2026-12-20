@@ -36,6 +36,7 @@ export function UserDetailPage() {
                 {!u.enabled && <Badge tone="red">Disabled</Badge>}
                 {u.lockoutEnd && new Date(u.lockoutEnd) > new Date() && <Badge tone="amber">Locked out</Badge>}
                 {u.twoFactorEnabled && <Badge tone="green">2FA</Badge>}
+                {u.directory && <Badge tone="sky">Directory: {u.directory}</Badge>}
               </span>
             }
             actions={<Button variant="secondary" onClick={() => navigate('/users')}>Back</Button>}

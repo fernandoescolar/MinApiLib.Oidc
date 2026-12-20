@@ -26,7 +26,7 @@ function Overview({ profile }: { profile: ProfileModel }) {
 
   const name = [profile.firstName, profile.lastName].filter(Boolean).join(' ');
   const checklist: { ok: boolean; label: string; fix: string; path: string }[] = [
-    { ok: profile.hasPassword, label: 'Password set', fix: 'Set a password', path: '/security' },
+    { ok: profile.hasPassword || profile.directory !== null, label: 'Password set', fix: 'Set a password', path: '/security' },
     { ok: profile.twoFactorEnabled, label: 'Authenticator app enabled', fix: 'Set up an authenticator', path: '/security' },
     { ok: profile.passkeys.length > 0, label: profile.passkeys.length === 1 ? '1 passkey' : `${profile.passkeys.length} passkeys`, fix: 'Add a passkey', path: '/security' },
     { ok: profile.emailConfirmed, label: 'E-mail verified', fix: 'Verify your e-mail', path: '/profile' },

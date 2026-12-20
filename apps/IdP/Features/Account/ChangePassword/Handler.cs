@@ -24,6 +24,11 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/account/passwor
             return ApiErrors.Unauthorized();
         }
 
+        if (user.Directory != null)
+        {
+            return ApiErrors.Validation("Your password is the one of your organization: change it there.");
+        }
+
         var body = request.Body;
         IdentityResult result;
         if (user.PasswordHash == null)

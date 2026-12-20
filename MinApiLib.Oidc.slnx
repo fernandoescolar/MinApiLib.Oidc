@@ -12,6 +12,7 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/MinApiLib.Ldap/MinApiLib.Ldap.csproj" />
     <Project Path="src/MinApiLib.Oidc.Authentication/MinApiLib.Oidc.Authentication.csproj" />
     <Project Path="src/MinApiLib.Oidc.DPoP/MinApiLib.Oidc.DPoP.csproj" />
     <Project Path="src/MinApiLib.Oidc.Http/MinApiLib.Oidc.Http.csproj" />
@@ -51,6 +52,7 @@
     <Project Path="tests/IdP.PostgreSql.Tests/IdP.PostgreSql.Tests.csproj" />
     <Project Path="tests/IdP.Sqlite.Tests/IdP.Sqlite.Tests.csproj" />
     <Project Path="tests/IdP.Tests/IdP.Tests.csproj" />
+    <Project Path="tests/MinApiLib.Ldap.Tests/MinApiLib.Ldap.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.Authentication.Tests/MinApiLib.Oidc.Authentication.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.DPoP.Tests/MinApiLib.Oidc.DPoP.Tests.csproj" />
     <Project Path="tests/MinApiLib.Oidc.Http.Tests/MinApiLib.Oidc.Http.Tests.csproj" />

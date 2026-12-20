@@ -86,6 +86,56 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                 });
 
             migrationBuilder.CreateTable(
+                name: "Directories",
+                columns: table => new
+                {
+                    Alias = table.Column<string>(type: "text", nullable: false),
+                    DisplayName = table.Column<string>(type: "text", nullable: false),
+                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    Order = table.Column<int>(type: "integer", nullable: false),
+                    Host = table.Column<string>(type: "text", nullable: false),
+                    Port = table.Column<int>(type: "integer", nullable: false),
+                    Security = table.Column<int>(type: "integer", nullable: false),
+                    TrustedCertificates = table.Column<string>(type: "text", nullable: true),
+                    BindDn = table.Column<string>(type: "text", nullable: true),
+                    BindPassword = table.Column<string>(type: "text", nullable: true),
+                    BaseDn = table.Column<string>(type: "text", nullable: false),
+                    UserFilter = table.Column<string>(type: "text", nullable: false),
+                    IdAttribute = table.Column<string>(type: "text", nullable: false),
+                    UserNameAttribute = table.Column<string>(type: "text", nullable: false),
+                    EmailAttribute = table.Column<string>(type: "text", nullable: true),
+                    FirstNameAttribute = table.Column<string>(type: "text", nullable: true),
+                    LastNameAttribute = table.Column<string>(type: "text", nullable: true),
+                    PhoneNumberAttribute = table.Column<string>(type: "text", nullable: true),
+                    TrustEmail = table.Column<bool>(type: "boolean", nullable: false),
+                    Attributes = table.Column<string>(type: "jsonb", nullable: false),
+                    Groups = table.Column<string>(type: "jsonb", nullable: false),
+                    SyncIntervalMinutes = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Directories", x => x.Alias);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "DirectorySyncs",
+                columns: table => new
+                {
+                    Alias = table.Column<string>(type: "text", nullable: false),
+                    StartedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    FinishedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    Updated = table.Column<int>(type: "integer", nullable: false),
+                    Disabled = table.Column<int>(type: "integer", nullable: false),
+                    Error = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DirectorySyncs", x => x.Alias);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Events",
                 columns: table => new
                 {
@@ -265,6 +315,9 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                     FirstName = table.Column<string>(type: "text", nullable: true),
                     LastName = table.Column<string>(type: "text", nullable: true),
                     ExternalId = table.Column<string>(type: "text", nullable: true),
+                    Directory = table.Column<string>(type: "text", nullable: true),
+                    DirectoryId = table.Column<string>(type: "text", nullable: true),
+                    DisabledByDirectory = table.Column<bool>(type: "boolean", nullable: false),
                     Attributes = table.Column<string>(type: "jsonb", nullable: false),
                     Enabled = table.Column<bool>(type: "boolean", nullable: false),
                     Groups = table.Column<List<string>>(type: "text[]", nullable: false),
@@ -468,6 +521,11 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                 column: "CreatedAt");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Users_Directory_DirectoryId",
+                table: "Users",
+                columns: new[] { "Directory", "DirectoryId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Users_ExternalId",
                 table: "Users",
                 column: "ExternalId");
@@ -502,6 +560,12 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
 
             migrationBuilder.DropTable(
                 name: "DeviceCodes");
+
+            migrationBuilder.DropTable(
+                name: "Directories");
+
+            migrationBuilder.DropTable(
+                name: "DirectorySyncs");
 
             migrationBuilder.DropTable(
                 name: "Events");

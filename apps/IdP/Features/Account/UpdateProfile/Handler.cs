@@ -25,6 +25,11 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile"
         }
 
         var body = request.Body;
+        if (user.Directory != null && (Changes(body.FirstName, user.FirstName) || Changes(body.LastName, user.LastName) || Changes(body.PhoneNumber, user.PhoneNumber) || Changes(body.Email, user.Email)))
+        {
+            return ApiErrors.Validation("Your name, e-mail and phone number come from your organization: change them there.");
+        }
+
         user.FirstName = body.FirstName?.Trim();
         user.LastName = body.LastName?.Trim();
         user.PhoneNumber = string.IsNullOrWhiteSpace(body.PhoneNumber) ? null : body.PhoneNumber.Trim();
@@ -66,4 +71,6 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/account/profile"
         await request.Events.RaiseAsync(new AuditEvent("Profile updated", user.Id, user.UserName, user.Id, "By the user"));
         return Results.Ok(new Response(await ResponseProfile.FromAsync(user, request.Db, request.Users, cancellationToken), emailChangePending, emailChangePending ? newEmail : null));
     }
+
+    private static bool Changes(string? value, string? current) => (value?.Trim() ?? string.Empty) != (current ?? string.Empty);
 }

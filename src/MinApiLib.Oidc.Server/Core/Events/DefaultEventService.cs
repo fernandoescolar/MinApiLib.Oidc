@@ -106,23 +106,24 @@ public class DefaultEventService : IEventService
     /// <returns></returns>
     protected virtual Task PrepareEventAsync(Event evt)
     {
-        // events are raised while handling a request
-        evt.ActivityId = Context.HttpContext!.TraceIdentifier;
+        // Work in the background, such as a periodic synchronization, has no request.
+        var http = Context.HttpContext;
+        evt.ActivityId = http?.TraceIdentifier ?? System.Diagnostics.Activity.Current?.Id ?? Guid.NewGuid().ToString("N");
         evt.TimeStamp = Clock.GetUtcNow().UtcDateTime;
         evt.ProcessId = Environment.ProcessId;
 
-        if (Context.HttpContext.Connection.LocalIpAddress != null)
+        if (http?.Connection.LocalIpAddress != null)
         {
-            evt.LocalIpAddress = Context.HttpContext.Connection.LocalIpAddress.ToString() + ":" + Context.HttpContext.Connection.LocalPort;
+            evt.LocalIpAddress = http.Connection.LocalIpAddress.ToString() + ":" + http.Connection.LocalPort;
         }
         else
         {
             evt.LocalIpAddress = "unknown";
         }
 
-        if (Context.HttpContext.Connection.RemoteIpAddress != null)
+        if (http?.Connection.RemoteIpAddress != null)
         {
-            evt.RemoteIpAddress = Context.HttpContext.Connection.RemoteIpAddress.ToString();
+            evt.RemoteIpAddress = http.Connection.RemoteIpAddress.ToString();
         }
         else
         {

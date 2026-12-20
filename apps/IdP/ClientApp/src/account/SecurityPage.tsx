@@ -14,7 +14,7 @@ export function SecurityPage() {
       <Loading of={profile}>
         {data => (
           <div className="grid gap-6 lg:grid-cols-2">
-            <PasswordSection profile={data} />
+            {data.directory ? <Card title="Password"><Muted>Your password is the one of your organization. Change it there.</Muted></Card> : <PasswordSection profile={data} />}
             <TotpSection profile={data} />
             <div className="lg:col-span-2"><PasskeysSection profile={data} /></div>
             <div className="lg:col-span-2"><SessionsSection /></div>

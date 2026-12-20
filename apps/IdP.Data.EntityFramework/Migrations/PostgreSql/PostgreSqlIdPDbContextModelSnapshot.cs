@@ -40,6 +40,118 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                     b.ToTable("DataProtectionKeys", (string)null);
                 });
 
+            modelBuilder.Entity("IdP.Data.DirectoryDocument", b =>
+                {
+                    b.Property<string>("Alias")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Attributes")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("BaseDn")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BindDn")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BindPassword")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmailAttribute")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FirstNameAttribute")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Groups")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("IdAttribute")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("LastNameAttribute")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PhoneNumberAttribute")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Security")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SyncIntervalMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("TrustEmail")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("TrustedCertificates")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserFilter")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserNameAttribute")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Alias");
+
+                    b.ToTable("Directories", (string)null);
+                });
+
+            modelBuilder.Entity("IdP.Data.DirectorySyncDocument", b =>
+                {
+                    b.Property<string>("Alias")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Disabled")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Updated")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Alias");
+
+                    b.ToTable("DirectorySyncs", (string)null);
+                });
+
             modelBuilder.Entity("IdP.Data.EventDocument", b =>
                 {
                     b.Property<string>("Id")
@@ -192,6 +304,15 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Directory")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DirectoryId")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("DisabledByDirectory")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Email")
                         .HasColumnType("text");
 
@@ -272,6 +393,8 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
 
                     b.HasIndex("NormalizedUserName")
                         .IsUnique();
+
+                    b.HasIndex("Directory", "DirectoryId");
 
                     b.ToTable("Users", (string)null);
                 });

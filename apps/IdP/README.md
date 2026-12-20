@@ -27,10 +27,10 @@ docker compose -f apps/IdP/docker-compose.yml up
 | Area | Features |
 |---|---|
 | Protocol | Everything in `MinApiLib.Oidc.Server`: authorization code with PKCE, client credentials, refresh tokens, JWT bearer (RFC 7523), device flow, hybrid, `private_key_jwt` and `client_secret_jwt`, PAR, DPoP, resource indicators, introspection, revocation, userinfo, front- and back-channel logout, automatic signing key rotation. Discovery at `/.well-known/openid-configuration` |
-| Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
+| Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; the password of an LDAP directory (Active Directory, OpenLDAP); external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
 | Accounts | The first administrator with a setup code; self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
 | Account console (`/account`) | Profile and free attributes, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
-| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; sessions and tokens (revoke); signing keys; audit events with filters |
+| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
 | SCIM provisioning (`/scim/v2`) | SCIM 2.0 (RFC 7643, RFC 7644) for Microsoft Entra ID, Okta and other provisioning systems: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension, discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`). Authenticated by SCIM tokens created in the administration console. See [SCIM provisioning](#scim-provisioning) |
 | Operations | One database for everything, data protection keys included: MongoDB, PostgreSQL, SQLite or memory (see [Storage](#storage)); Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log when no server is configured |
@@ -89,6 +89,27 @@ in total, an instance refuses more for 15 minutes.
 
 For an installation without people, set `IdP__Admin__Password` and the administrator is created at startup, or
 `IdP__Setup__Code` to choose the code yourself.
+
+### LDAP directories
+
+The users of Active Directory, OpenLDAP and other LDAP servers can sign in with the password they have there. Add the
+directory in **LDAP directories** in the administration console, then use **Test** to see the account one of its users
+would have.
+
+- The first time somebody signs in, the IdP looks for the user name or e-mail in the enabled directories, in order. It
+  checks the password there and creates an account with the name, e-mail, phone number and the other attributes of the
+  mapping. The password is never stored.
+- Each sign-in copies what has changed, the user name included: an account is linked by an identifier that does not
+  change (`entryUUID`, or `objectGUID` in Active Directory).
+- Members of a group of the directory can be in a group here, and get its roles. Nested groups are not followed.
+- The synchronization compares the users that have signed in every few minutes. It disables the ones that are gone,
+  which ends their sessions, and enables them again if they come back. It disables nobody when the search finds no users.
+- Second factors, passkeys, consents and sessions are the ones of this server. Passwords and personal details are
+  changed in the directory.
+
+A local account with the same user name is never linked to the one of a directory: that sign-in is refused, and the log
+says why. If a directory does not answer, its users and whoever signs in for the first time have to wait, and the others
+are not affected. The users of a deleted directory stay, and an administrator can give them a password here.
 
 ### Storage
 
@@ -215,13 +236,14 @@ build installs the frontend's packages and builds it when its sources change; wh
 | [../IdP.Data.MongoDB](../IdP.Data.MongoDB), [../IdP.Data.EntityFramework](../IdP.Data.EntityFramework) | Their implementations. The second has the SQLite and PostgreSQL migrations |
 | [Startup/](Startup) | The choice of the database, and the first data: the `admin` role, the administrator, the standard resources and `IdP:Seed` |
 | [Identity/](Identity) | What the identity provider adds to [MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) and the Identity stores: the profile service (names, group roles, groups, attributes), sign-in (`amr`, `acr`, `idp`), the second-factor and passkey state of a sign-in, the account e-mails, and the manager that registers an OpenID Connect handler for each external provider at run time |
+| [Directories/](Directories) | The sign-in and the synchronization of the users of the LDAP directories, with [MinApiLib.Ldap](../../src/MinApiLib.Ldap/README.md) |
 | [Auditing/](Auditing) | The audit events of the identity provider, and the event sink that writes them and the server's events to the database |
 | [Scim/](Scim) | The SCIM providers of [MinApiLib.Scim](../../src/MinApiLib.Scim/README.md): the users and groups as SCIM resources, and the SCIM token authenticator |
 | [Infrastructure/](Infrastructure) | The page renderer, the API authentication filter (cookie + antiforgery header, or local API bearer token), e-mail |
 | [Features/](Features) | The endpoints, one folder each (below), and the few types several of them share |
 | `Features/<Area>/` | The pages of the sign-in flow: [SignIn](Features/SignIn) (login, second factor, passkeys, external providers, logout), [Registration](Features/Registration) (with e-mail verification), [PasswordReset](Features/PasswordReset), [Authorization](Features/Authorization) (consent, device verification) and [Site](Features/Site) (home, error, and the shells of the two consoles) |
 | [Features/Account/](Features/Account) | The JSON API of the account console (`/api/account`) |
-| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
+| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [Directories](Features/Directories), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
 | [ClientApp/](ClientApp) | The React frontend: `src/flow` (the sign-in pages), `src/account` (the account console), `src/admin` (the administration console), `src/components/ui.tsx` (the UI kit), `src/api.ts` (the JSON client) |
 
 Every endpoint, page or JSON API, is a vertical slice over [MinApiLib](https://github.com/fernandoescolar/MinApiLib):

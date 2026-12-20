@@ -25,7 +25,7 @@ public sealed record Handler() : DeleteHandlerAsync<Request>("/api/account/exter
         }
 
         var alias = request.Alias;
-        if (user.PasswordHash == null && user.Passkeys.Count == 0 && !user.Logins.Any(l => l.LoginProvider != alias))
+        if (user.PasswordHash == null && user.Directory == null && user.Passkeys.Count == 0 && !user.Logins.Any(l => l.LoginProvider != alias))
         {
             return ApiErrors.Validation("Set a password or add a passkey first, or you could not sign in any more.");
         }

@@ -30,6 +30,7 @@
   <ItemGroup>
     <!-- The architecture and the documents of MongoDB are checked once, in IdP.Tests. -->
     <Compile Include="..\IdP.Tests\**\*.cs" Exclude="..\IdP.Tests\bin\**;..\IdP.Tests\obj\**;..\IdP.Tests\Architecture\**;..\IdP.Tests\MongoDB\**" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Ldap\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

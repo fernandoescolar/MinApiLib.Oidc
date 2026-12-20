@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>A managed LDAPv3 client (RFC 4511) without native libraries: simple bind, paged search, StartTLS and LDAPS, with filters (RFC 4515) and distinguished names (RFC 4514). It includes the protocol messages and their encoding, which MinApiLib.Ldap.Server uses too.</Description>
+    <Product>MinApiLib.Oidc</Product>
+    <PackageTags>LDAP;LDAPv3;Active Directory;OpenLDAP;Directory;Identity;MinApiLib</PackageTags>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The package ships its own README instead of the repository's. -->
+    <None Remove="$(RepoRoot)README.md" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

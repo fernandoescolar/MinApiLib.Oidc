@@ -58,10 +58,10 @@ export function CredentialsTab({ user, reload }: { user: UserDetail; reload: () 
       <Section title="Password" actions={
         <>
           <Button variant="secondary" size="sm" onClick={() => { action.clear(); setSettingPassword(true); }}>Set password</Button>
-          <Button variant="secondary" size="sm" onClick={() => act('send-password-reset')} disabled={!user.email || action.busy}>Send reset e-mail</Button>
+          <Button variant="secondary" size="sm" onClick={() => act('send-password-reset')} disabled={!user.email || user.directory !== null || action.busy}>Send reset e-mail</Button>
         </>
       }>
-        <p className="text-sm">{user.hasPassword ? <Badge tone="green">Password set</Badge> : <Badge>No password</Badge>}</p>
+        <p className="text-sm">{user.directory ? <>In the directory <Code>{user.directory}</Code></> : user.hasPassword ? <Badge tone="green">Password set</Badge> : <Badge>No password</Badge>}</p>
       </Section>
 
       <Section title="E-mail" actions={

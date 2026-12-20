@@ -25,6 +25,11 @@ public sealed record Handler() : PostHandlerAsync<Request>("/api/admin/users/{id
             return Results.NotFound();
         }
 
+        if (user.Directory != null)
+        {
+            return ApiErrors.Validation("The password of this user is in its directory.");
+        }
+
         if (user.Email == null)
         {
             return ApiErrors.Validation("The user has no e-mail.");

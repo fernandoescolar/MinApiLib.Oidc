@@ -18,6 +18,8 @@ internal static class MongoClassMaps
             Map<SetupCodeDocument>();
             Map<DataProtectionKeyDocument>();
             Map<IdentityProviderDocument>(map => map.MapIdMember(p => p.Alias));
+            Map<DirectoryDocument>(map => map.MapIdMember(d => d.Alias));
+            Map<DirectorySyncDocument>(map => map.MapIdMember(s => s.Alias));
             Map<EventDocument>(map =>
             {
                 map.MapIdMember(e => e.Id).SetSerializer(new StringSerializer(BsonType.ObjectId)).SetIdGenerator(StringObjectIdGenerator.Instance);

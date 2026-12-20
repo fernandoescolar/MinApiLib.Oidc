@@ -104,9 +104,10 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
             user.PhoneNumber = string.IsNullOrWhiteSpace(body.PhoneNumber) ? null : body.PhoneNumber.Trim();
         }
 
-        if (body.Enabled is { } enabled)
+        if (body.Enabled is { } enabled && enabled != user.Enabled)
         {
             user.Enabled = enabled;
+            user.DisabledByDirectory = false;
         }
 
         user.Roles = body.Roles ?? user.Roles;

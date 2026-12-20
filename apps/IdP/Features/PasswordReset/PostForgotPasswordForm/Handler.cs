@@ -18,7 +18,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/forgot-password")
         if (!string.IsNullOrEmpty(email))
         {
             var user = await request.Users.FindByEmailAsync(email) ?? await request.Users.FindByNameAsync(email);
-            if (user is { Enabled: true, Email: not null })
+            if (user is { Enabled: true, Email: not null, Directory: null })
             {
                 await request.Emails.SendPasswordResetAsync(request.HttpContext, user);
             }

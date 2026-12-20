@@ -10,6 +10,7 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
         => builder
             .RequireAdmin()
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
             .Produces(StatusCodes.Status404NotFound)
             .WithName("SetUserPassword")
             .WithTags("Users")
@@ -23,6 +24,18 @@ public sealed record Handler() : PutHandlerAsync<Request>("/api/admin/users/{id}
         if (user == null)
         {
             return Results.NotFound();
+        }
+
+        if (user.Directory is { } alias)
+        {
+            if (await request.Db.Directories.AnyAsync(d => d.Alias == alias, cancellationToken))
+            {
+                return ApiErrors.Validation("The password of this user is in its directory.");
+            }
+
+            // The directory was deleted: with a password of its own, the user is one of this server.
+            user.Directory = null;
+            user.DirectoryId = null;
         }
 
         // A reset checks the password policy before it changes anything, and saves once: a password that is

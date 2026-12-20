@@ -34,6 +34,9 @@ so every change is listed under *Unreleased*.
   no other server. Before, it needed MongoDB. The tables are created by migrations at startup.
 - **A setup code for the first administrator of `apps/IdP`.** Without `IdP:Admin:Password`, the IdP no longer writes a
   generated password to the log. It writes a setup code, which works once and expires, for the new `/setup` page.
+- **Users of LDAP directories in `apps/IdP`.** The users of Active Directory, OpenLDAP and others sign in with the
+  password they have there. Their accounts, groups and attributes are copied on each sign-in, and an optional
+  synchronization disables the ones that leave.
 - **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
   Protection. Clients can also use `private_key_jwt`.

@@ -45,6 +45,16 @@ public sealed class IdPScimUserProvider(UserManager<IdPUser> users, IIdPDatabase
 
         var wasEnabled = user.Enabled;
         var applied = await ScimUserMapping.ApplyAsync(resource, user, db, cancellationToken);
+        if (applied.Password != null && user.Directory != null)
+        {
+            throw ScimException.InvalidValue("The password of this user is in its directory.");
+        }
+
+        if (wasEnabled != user.Enabled)
+        {
+            user.DisabledByDirectory = false;
+        }
+
         if (applied.UserName != user.UserName)
         {
             Check(await users.SetUserNameAsync(user, applied.UserName));

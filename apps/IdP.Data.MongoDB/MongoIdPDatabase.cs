@@ -13,6 +13,10 @@ internal sealed class MongoIdPDatabase(IdPMongoContext context, OidcServerMongoC
 
     public IRepository<IdentityProviderDocument> IdentityProviders { get; } = new MongoRepository<IdentityProviderDocument>(context.IdentityProviders);
 
+    public IRepository<DirectoryDocument> Directories { get; } = new MongoRepository<DirectoryDocument>(context.Directories);
+
+    public IRepository<DirectorySyncDocument> DirectorySyncs { get; } = new MongoRepository<DirectorySyncDocument>(context.DirectorySyncs);
+
     public IRepository<ScimTokenDocument> ScimTokens { get; } = new MongoRepository<ScimTokenDocument>(context.ScimTokens);
 
     public IRepository<SetupCodeDocument> SetupCodes { get; } = new MongoRepository<SetupCodeDocument>(context.SetupCodes);

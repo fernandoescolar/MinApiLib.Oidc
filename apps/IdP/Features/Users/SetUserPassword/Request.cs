@@ -8,6 +8,7 @@ public readonly record struct Request(
     [FromRoute] string Id,
     [FromBody] RequestBody Body,
     [FromServices] UserManager<IdPUser> Users,
+    [FromServices] IIdPDatabase Db,
     [FromServices] IEventService Events);
 
 public sealed record RequestBody(string? Password);

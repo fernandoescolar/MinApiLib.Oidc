@@ -16,6 +16,10 @@ public interface IIdPDatabase
 
     IRepository<IdentityProviderDocument> IdentityProviders { get; }
 
+    IRepository<DirectoryDocument> Directories { get; }
+
+    IRepository<DirectorySyncDocument> DirectorySyncs { get; }
+
     IRepository<ScimTokenDocument> ScimTokens { get; }
 
     IRepository<SetupCodeDocument> SetupCodes { get; }

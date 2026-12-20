@@ -84,6 +84,56 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                 });
 
             migrationBuilder.CreateTable(
+                name: "Directories",
+                columns: table => new
+                {
+                    Alias = table.Column<string>(type: "TEXT", nullable: false),
+                    DisplayName = table.Column<string>(type: "TEXT", nullable: false),
+                    Enabled = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Order = table.Column<int>(type: "INTEGER", nullable: false),
+                    Host = table.Column<string>(type: "TEXT", nullable: false),
+                    Port = table.Column<int>(type: "INTEGER", nullable: false),
+                    Security = table.Column<int>(type: "INTEGER", nullable: false),
+                    TrustedCertificates = table.Column<string>(type: "TEXT", nullable: true),
+                    BindDn = table.Column<string>(type: "TEXT", nullable: true),
+                    BindPassword = table.Column<string>(type: "TEXT", nullable: true),
+                    BaseDn = table.Column<string>(type: "TEXT", nullable: false),
+                    UserFilter = table.Column<string>(type: "TEXT", nullable: false),
+                    IdAttribute = table.Column<string>(type: "TEXT", nullable: false),
+                    UserNameAttribute = table.Column<string>(type: "TEXT", nullable: false),
+                    EmailAttribute = table.Column<string>(type: "TEXT", nullable: true),
+                    FirstNameAttribute = table.Column<string>(type: "TEXT", nullable: true),
+                    LastNameAttribute = table.Column<string>(type: "TEXT", nullable: true),
+                    PhoneNumberAttribute = table.Column<string>(type: "TEXT", nullable: true),
+                    TrustEmail = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Attributes = table.Column<string>(type: "TEXT", nullable: false),
+                    Groups = table.Column<string>(type: "TEXT", nullable: false),
+                    SyncIntervalMinutes = table.Column<int>(type: "INTEGER", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Directories", x => x.Alias);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "DirectorySyncs",
+                columns: table => new
+                {
+                    Alias = table.Column<string>(type: "TEXT", nullable: false),
+                    StartedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    FinishedAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    Updated = table.Column<int>(type: "INTEGER", nullable: false),
+                    Disabled = table.Column<int>(type: "INTEGER", nullable: false),
+                    Error = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DirectorySyncs", x => x.Alias);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Events",
                 columns: table => new
                 {
@@ -263,6 +313,9 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                     FirstName = table.Column<string>(type: "TEXT", nullable: true),
                     LastName = table.Column<string>(type: "TEXT", nullable: true),
                     ExternalId = table.Column<string>(type: "TEXT", nullable: true),
+                    Directory = table.Column<string>(type: "TEXT", nullable: true),
+                    DirectoryId = table.Column<string>(type: "TEXT", nullable: true),
+                    DisabledByDirectory = table.Column<bool>(type: "INTEGER", nullable: false),
                     Attributes = table.Column<string>(type: "TEXT", nullable: false),
                     Enabled = table.Column<bool>(type: "INTEGER", nullable: false),
                     Groups = table.Column<string>(type: "TEXT", nullable: false),
@@ -466,6 +519,11 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                 column: "CreatedAt");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Users_Directory_DirectoryId",
+                table: "Users",
+                columns: new[] { "Directory", "DirectoryId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Users_ExternalId",
                 table: "Users",
                 column: "ExternalId");
@@ -500,6 +558,12 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
 
             migrationBuilder.DropTable(
                 name: "DeviceCodes");
+
+            migrationBuilder.DropTable(
+                name: "Directories");
+
+            migrationBuilder.DropTable(
+                name: "DirectorySyncs");
 
             migrationBuilder.DropTable(
                 name: "Events");

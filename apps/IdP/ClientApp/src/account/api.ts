@@ -30,6 +30,8 @@ export interface ProfileModel {
   roles: string[];
   groups: string[];
   hasPassword: boolean;
+  /** The directory that has the password and the personal details, if it is not this server. */
+  directory: string | null;
   twoFactorEnabled: boolean;
   recoveryCodesLeft: number;
   passkeys: PasskeyModel[];

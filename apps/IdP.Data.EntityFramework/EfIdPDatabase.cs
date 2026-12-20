@@ -13,6 +13,10 @@ internal sealed class EfIdPDatabase(IDbContextFactory<IdPDbContext> contexts) : 
 
     public IRepository<IdentityProviderDocument> IdentityProviders { get; } = new EfRepository<IdentityProviderDocument>(contexts);
 
+    public IRepository<DirectoryDocument> Directories { get; } = new EfRepository<DirectoryDocument>(contexts);
+
+    public IRepository<DirectorySyncDocument> DirectorySyncs { get; } = new EfRepository<DirectorySyncDocument>(contexts);
+
     public IRepository<ScimTokenDocument> ScimTokens { get; } = new EfRepository<ScimTokenDocument>(contexts);
 
     public IRepository<SetupCodeDocument> SetupCodes { get; } = new EfRepository<SetupCodeDocument>(contexts);

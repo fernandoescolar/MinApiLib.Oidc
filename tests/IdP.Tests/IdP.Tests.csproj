@@ -28,6 +28,7 @@
     <AssemblyMetadata Include="IdPStorage" Value="MongoDB" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\Ldap\*.cs" Link="Shared\%(Filename)%(Extension)" />
     <Compile Include="..\Architecture\*.cs" Link="Architecture\Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

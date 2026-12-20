@@ -15,7 +15,7 @@ public sealed record Handler() : PostHandlerAsync<Request>("/reset-password")
         cancellationToken.ThrowIfCancellationRequested();
 
         var user = request.UserId == null ? null : await request.Users.FindByIdAsync(request.UserId);
-        if (user == null || request.Token == null)
+        if (user is not { Directory: null } || request.Token == null)
         {
             return request.Pages.Message("Invalid link", "This link is not valid.", "/forgot-password", "Ask for a new one", error: true);
         }

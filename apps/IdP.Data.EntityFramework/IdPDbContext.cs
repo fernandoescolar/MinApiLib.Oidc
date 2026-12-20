@@ -20,6 +20,10 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<IdentityProviderDocument> IdentityProviders => Set<IdentityProviderDocument>();
 
+    public DbSet<DirectoryDocument> Directories => Set<DirectoryDocument>();
+
+    public DbSet<DirectorySyncDocument> DirectorySyncs => Set<DirectorySyncDocument>();
+
     public DbSet<EventDocument> Events => Set<EventDocument>();
 
     public DbSet<ScimTokenDocument> ScimTokens => Set<ScimTokenDocument>();
@@ -55,6 +59,7 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
             Json(user.Property(u => u.Attributes));
             user.HasIndex(u => u.CreatedAt);
             user.HasIndex(u => u.ExternalId);
+            user.HasIndex(u => new { u.Directory, u.DirectoryId });
         });
         modelBuilder.Entity<IdPGroup>(group =>
         {
@@ -67,6 +72,22 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
         {
             provider.ToTable("IdentityProviders");
             provider.HasKey(p => p.Alias);
+        });
+        modelBuilder.Entity<DirectoryDocument>(directory =>
+        {
+            directory.ToTable("Directories");
+            directory.HasKey(d => d.Alias);
+            Json(directory.Property(d => d.Attributes));
+            directory.Property(d => d.Groups).HasColumnType(JsonColumnType).HasConversion(
+                new ValueConverter<List<DirectoryGroup>, string>(
+                    groups => JsonSerializer.Serialize(groups, JsonSerializerOptions.Default),
+                    json => JsonSerializer.Deserialize<List<DirectoryGroup>>(json, JsonSerializerOptions.Default)!),
+                new ValueComparer<List<DirectoryGroup>>((a, b) => a!.SequenceEqual(b!), groups => groups.Count, groups => groups.ToList()));
+        });
+        modelBuilder.Entity<DirectorySyncDocument>(sync =>
+        {
+            sync.ToTable("DirectorySyncs");
+            sync.HasKey(s => s.Alias);
         });
         modelBuilder.Entity<ScimTokenDocument>(token =>
         {

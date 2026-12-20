@@ -5,7 +5,7 @@ namespace IdP.Features.GetProfile;
 
 public sealed record Response(
     string Id, string UserName, string? Email, bool EmailConfirmed, string? FirstName, string? LastName, string? PhoneNumber,
-    IReadOnlyList<string> Roles, IReadOnlyList<string> Groups, bool HasPassword, bool TwoFactorEnabled, int RecoveryCodesLeft,
+    IReadOnlyList<string> Roles, IReadOnlyList<string> Groups, bool HasPassword, string? Directory, bool TwoFactorEnabled, int RecoveryCodesLeft,
     IReadOnlyList<ResponsePasskey> Passkeys, IReadOnlyList<ResponseLogin> Logins, DateTime CreatedAt, DateTime? LastSignInAt,
     IReadOnlyDictionary<string, string> Attributes)
 {
@@ -17,7 +17,7 @@ public sealed record Response(
             user.Id, user.UserName, user.Email, user.EmailConfirmed, user.FirstName, user.LastName, user.PhoneNumber,
             user.EffectiveRoles(groups),
             groups.Select(g => g.Name).Order(StringComparer.OrdinalIgnoreCase).ToList(),
-            user.PasswordHash != null, user.TwoFactorEnabled, await users.CountRecoveryCodesAsync(user),
+            user.PasswordHash != null, user.Directory, user.TwoFactorEnabled, await users.CountRecoveryCodesAsync(user),
             user.Passkeys.Select(p => new ResponsePasskey(Base64Url.EncodeToString(p.CredentialId), p.Name, p.CreatedAt, p.IsBackedUp, p.IsUserVerified)).ToList(),
             user.Logins.Select(l => new ResponseLogin(l.LoginProvider, l.ProviderDisplayName, l.ProviderKey, l.LinkedAt)).ToList(),
             user.CreatedAt, user.LastSignInAt, user.Attributes);

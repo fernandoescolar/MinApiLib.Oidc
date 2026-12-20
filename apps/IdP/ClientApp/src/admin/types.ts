@@ -247,6 +247,7 @@ export interface UserSummary {
   roles: string[];
   createdAt: string;
   lastSignInAt: string | null;
+  directory: string | null;
 }
 
 export interface Claim {
@@ -269,6 +270,7 @@ export interface UserDetail {
   twoFactorEnabled: boolean;
   recoveryCodesLeft: number;
   hasPassword: boolean;
+  directory: string | null;
   roles: string[];
   effectiveRoles: string[];
   groups: { id: string; name: string }[];
@@ -413,4 +415,62 @@ export interface ScimSettings {
 export interface NewScimTokenResult {
   token: ScimTokenModel;
   value: string;
+}
+
+export type DirectorySecurity = 'ldaps' | 'startTls' | 'none';
+
+export interface DirectorySync {
+  startedAt: string;
+  finishedAt: string | null;
+  updated: number;
+  disabled: number;
+  error: string | null;
+}
+
+/** What the form of a directory edits. */
+export interface DirectorySettings {
+  alias: string;
+  displayName: string;
+  enabled: boolean;
+  order: number;
+  host: string;
+  port: number;
+  security: DirectorySecurity;
+  trustedCertificates: string | null;
+  bindDn: string | null;
+  baseDn: string;
+  userFilter: string;
+  idAttribute: string;
+  userNameAttribute: string;
+  emailAttribute: string | null;
+  firstNameAttribute: string | null;
+  lastNameAttribute: string | null;
+  phoneNumberAttribute: string | null;
+  trustEmail: boolean;
+  attributes: Record<string, string>;
+  groups: { dn: string; groupId: string }[];
+  syncIntervalMinutes: number;
+}
+
+export interface DirectoryModel extends DirectorySettings {
+  hasBindPassword: boolean;
+  createdAt: string;
+  updatedAt: string;
+  users: number;
+  lastSync: DirectorySync | null;
+}
+
+export interface DirectoryTest {
+  error: string | null;
+  user: {
+    dn: string;
+    id: string | null;
+    userName: string;
+    email: string | null;
+    firstName: string | null;
+    lastName: string | null;
+    phoneNumber: string | null;
+    attributes: Record<string, string>;
+    groups: string[];
+  } | null;
 }

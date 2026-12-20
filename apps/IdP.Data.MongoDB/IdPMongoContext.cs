@@ -18,6 +18,8 @@ public sealed class IdPMongoContext
         Roles = database.GetCollection<IdPRole>("roles");
         Groups = database.GetCollection<IdPGroup>("groups");
         IdentityProviders = database.GetCollection<IdentityProviderDocument>("identityProviders");
+        Directories = database.GetCollection<DirectoryDocument>("directories");
+        DirectorySyncs = database.GetCollection<DirectorySyncDocument>("directorySyncs");
         Events = database.GetCollection<EventDocument>("events");
         ScimTokens = database.GetCollection<ScimTokenDocument>("scimTokens");
         SetupCodes = database.GetCollection<SetupCodeDocument>("setupCodes");
@@ -34,6 +36,10 @@ public sealed class IdPMongoContext
 
     public IMongoCollection<IdentityProviderDocument> IdentityProviders { get; }
 
+    public IMongoCollection<DirectoryDocument> Directories { get; }
+
+    public IMongoCollection<DirectorySyncDocument> DirectorySyncs { get; }
+
     public IMongoCollection<EventDocument> Events { get; }
 
     public IMongoCollection<ScimTokenDocument> ScimTokens { get; }
@@ -49,7 +55,8 @@ public sealed class IdPMongoContext
             // The Identity stores create the indexes they query by (names, e-mails, logins, passkeys, roles).
             new CreateIndexModel<IdPUser>(Builders<IdPUser>.IndexKeys.Ascending(u => u.Groups)),
             new CreateIndexModel<IdPUser>(Builders<IdPUser>.IndexKeys.Descending(u => u.CreatedAt)),
-            new CreateIndexModel<IdPUser>(Builders<IdPUser>.IndexKeys.Ascending(u => u.ExternalId), new CreateIndexOptions { Sparse = true })
+            new CreateIndexModel<IdPUser>(Builders<IdPUser>.IndexKeys.Ascending(u => u.ExternalId), new CreateIndexOptions { Sparse = true }),
+            new CreateIndexModel<IdPUser>(Builders<IdPUser>.IndexKeys.Ascending(u => u.Directory).Ascending(u => u.DirectoryId), new CreateIndexOptions { Sparse = true })
         ], cancellationToken);
 
         await Groups.Indexes.CreateManyAsync(

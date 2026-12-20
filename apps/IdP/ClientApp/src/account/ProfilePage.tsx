@@ -36,6 +36,8 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<ProfileUpdateResult | null>(null);
 
+  // The directory has them, and they would come back on the next sign-in.
+  const managed = initial.directory !== null;
   const emailChanged = email.trim() !== (initial.email ?? '') && email.trim() !== '';
 
   function addRow() {
@@ -94,21 +96,21 @@ function ProfileForm({ initial }: { initial: ProfileModel }) {
       )}
       {error && <Alert kind="error" onClose={() => setError(null)}>{error}</Alert>}
 
-      <Card title="Personal details">
+      <Card title="Personal details" description={managed ? 'They come from your organization. Change them there.' : undefined}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="First name" id="firstName" value={firstName} onChange={e => setFirstName(e.target.value)} error={errors.firstName} autoComplete="given-name" />
-          <Field label="Last name" id="lastName" value={lastName} onChange={e => setLastName(e.target.value)} error={errors.lastName} autoComplete="family-name" />
+          <Field label="First name" id="firstName" value={firstName} onChange={e => setFirstName(e.target.value)} readOnly={managed} error={errors.firstName} autoComplete="given-name" />
+          <Field label="Last name" id="lastName" value={lastName} onChange={e => setLastName(e.target.value)} readOnly={managed} error={errors.lastName} autoComplete="family-name" />
         </div>
-        <Field label="Phone number" id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} error={errors.phoneNumber} autoComplete="tel" />
+        <Field label="Phone number" id="phoneNumber" type="tel" value={phoneNumber} onChange={e => setPhoneNumber(e.target.value)} readOnly={managed} error={errors.phoneNumber} autoComplete="tel" />
         <Field
           label="E-mail"
           id="email"
           type="email"
           value={email}
-          onChange={e => setEmail(e.target.value)}
+          onChange={e => setEmail(e.target.value)} readOnly={managed}
           error={errors.email}
           autoComplete="email"
-          hint={emailChanged ? 'We will send a verification link to the new address. The change applies once you click it.' : 'Changing it requires verifying the new address.'}
+          hint={managed ? undefined : emailChanged ? 'We will send a verification link to the new address. The change applies once you click it.' : 'Changing it requires verifying the new address.'}
         />
         <p className="text-xs text-slate-500">User name: <span className="font-medium text-slate-700">{initial.userName}</span>. It cannot be changed here.</p>
       </Card>

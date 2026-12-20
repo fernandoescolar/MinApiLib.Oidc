@@ -23,6 +23,7 @@ public class LayerDependencyTests
     {
         { "IdP.Identity", [Features, Startup] },
         { "IdP.Auditing", [Features, Startup] },
+        { "IdP.Directories", [Features, Startup] },
         { "IdP.Scim", [Features, Startup] },
         { "IdP.Infrastructure", [Features, Startup] },
         { Features, [Startup] },

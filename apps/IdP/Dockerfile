@@ -19,6 +19,7 @@ ARG MINVERVERSIONOVERRIDE=0.0.0-alpha.0.local
 WORKDIR /repo
 COPY global.json Directory.Build.props Directory.Packages.props dotnet.config .editorconfig ./
 COPY samples/ClientApp.targets samples/
+COPY src/MinApiLib.Ldap/MinApiLib.Ldap.csproj src/MinApiLib.Ldap/
 COPY src/MinApiLib.Oidc.DPoP/MinApiLib.Oidc.DPoP.csproj src/MinApiLib.Oidc.DPoP/
 COPY src/MinApiLib.Oidc.Server/MinApiLib.Oidc.Server.csproj src/MinApiLib.Oidc.Server/
 COPY src/MinApiLib.Oidc.Server.EntityFramework/MinApiLib.Oidc.Server.EntityFramework.csproj src/MinApiLib.Oidc.Server.EntityFramework/
