@@ -45,7 +45,7 @@ COPY --from=frontend /app/wwwroot apps/IdP/wwwroot
 RUN dotnet publish apps/IdP/IdP.csproj -c Release --no-restore -o /out -p:SkipClientApp=true -p:UseAppHost=false
 RUN mkdir /data
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 COPY --from=build /out ./
 # The SQLite database, used when no other is configured. Mount a volume here to keep it.
