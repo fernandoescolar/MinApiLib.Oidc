@@ -237,6 +237,13 @@ public class DefaultClientConfigurationValidator : IClientConfigurationValidator
             return Task.CompletedTask;
         }
 
+        // An assertion names any user of the trusted issuer, so whoever presents it must authenticate too.
+        if (context.Client.AllowedGrantTypes?.Contains(GrantType.JwtBearer) == true && !context.Client.RequireClientSecret)
+        {
+            context.SetError("Client secret is required for the JWT bearer grant, but RequireClientSecret is false.");
+            return Task.CompletedTask;
+        }
+
         if (context.Client.AllowedGrantTypes?.Count > 0)
         {
             // The implicit flow never authenticates the client.

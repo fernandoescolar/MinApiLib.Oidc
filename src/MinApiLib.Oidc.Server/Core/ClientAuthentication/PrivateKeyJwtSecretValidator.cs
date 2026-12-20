@@ -68,68 +68,14 @@ public class PrivateKeyJwtSecretValidator : ISecretValidator
             return fail;
         }
 
-        // RFC 7523 section 3 and RFC 9700 section 4.15: the audience is the token endpoint URL or the issuer identifier.
-        var issuer = await _issuerNameService.GetCurrentAsync();
-        var validAudiences = new[]
-        {
-            string.Concat(issuer.EnsureTrailingSlash(), Constants.ProtocolRoutePaths.Token),
-            issuer
-        };
-
-        var tokenValidationParameters = new TokenValidationParameters
-        {
-            IssuerSigningKeys = trustedKeys,
-            ValidateIssuerSigningKey = true,
-
-            ValidIssuer = parsedSecret.Id,
-            ValidateIssuer = true,
-
-            ValidAudiences = validAudiences,
-            ValidateAudience = true,
-
-            RequireSignedTokens = true,
-            RequireExpirationTime = true,
-            ValidAlgorithms = OidcServerConstants.SupportedSigningAlgorithms,
-
-            ClockSkew = TimeSpan.FromMinutes(5)
-        };
-        try
-        {
-            var handler = new JwtSecurityTokenHandler();
-            handler.ValidateToken(jwtTokenString, tokenValidationParameters, out var token);
-
-            var jwtToken = (JwtSecurityToken)token;
-            if (jwtToken.Subject != jwtToken.Issuer)
-            {
-                _logger.InvalidSubOrIss();
-                return fail;
-            }
-            var exp = jwtToken.Payload.Expiration;
-            if (!exp.HasValue)
-            {
-                _logger.ExpMissing();
-                return fail;
-            }
-
-            var jti = jwtToken.Payload.Jti;
-            if (jti.IsMissing())
-            {
-                _logger.JtiMissing();
-                return fail;
-            }
-
-            if (!await _replayCache.TryAddAsync(Purpose, jti, DateTimeOffset.FromUnixTimeSeconds(exp.Value).AddMinutes(5)))
-            {
-                _logger.JtiReplayDetected();
-                return fail;
-            }
-
-            return success;
-        }
-        catch (Exception e)
-        {
-            _logger.JwtTokenValidationError(e);
-            return fail;
-        }
+        return await ClientAssertionValidator.ValidateAsync(
+            jwtTokenString,
+            parsedSecret.Id,
+            trustedKeys,
+            OidcServerConstants.SupportedSigningAlgorithms,
+            Purpose,
+            _issuerNameService,
+            _replayCache,
+            _logger) ? success : fail;
     }
 }

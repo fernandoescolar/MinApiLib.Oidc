@@ -149,6 +149,11 @@ public class OidcServerOptions
     public TokenExchangeOptions TokenExchange { get; set; } = new TokenExchangeOptions();
 
     /// <summary>
+    /// Gets or sets the options of the JWT bearer authorization grant (RFC 7523).
+    /// </summary>
+    public JwtBearerGrantOptions JwtBearerGrant { get; set; } = new JwtBearerGrantOptions();
+
+    /// <summary>
     /// Gets or sets the logging options
     /// </summary>
     public LoggingOptions Logging { get; set; } = new LoggingOptions();

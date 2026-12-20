@@ -186,4 +186,7 @@ internal static partial class LoggerExtensions
 
     [LoggerMessage(0x623B, LogLevel.Debug, "No matching x509 thumbprint secret found.")]
     public static partial void NoMatchingX509ThumbprintSecret(this ILogger logger);
+
+    [LoggerMessage(0x623C, LogLevel.Error, "Symmetric key secret: {description} is too short for {algorithm}.")]
+    public static partial void SymmetricKeyTooShort(this ILogger logger, string description, string algorithm);
 }

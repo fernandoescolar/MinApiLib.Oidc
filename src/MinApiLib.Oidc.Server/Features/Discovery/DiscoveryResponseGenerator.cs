@@ -291,6 +291,11 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 standardGrantTypes.Add(OidcConstants.GrantTypes.TokenExchange);
             }
 
+            if (Options.JwtBearerGrant.Enabled)
+            {
+                standardGrantTypes.Add(OidcConstants.GrantTypes.JwtBearer);
+            }
+
             var showGrantTypes = new List<string>(standardGrantTypes);
 
             if (Options.Discovery.ShowExtensionGrantTypes)
@@ -298,7 +303,7 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
                 showGrantTypes.AddRange(ExtensionGrants.GetAvailableGrantTypes());
             }
 
-            entries.Add(OidcConstants.Discovery.GrantTypesSupported, showGrantTypes.ToArray());
+            entries.Add(OidcConstants.Discovery.GrantTypesSupported, showGrantTypes.Distinct().ToArray());
         }
     }
 
@@ -317,7 +322,7 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
         }
     }
 
-    // token_endpoint_auth_methods_supported and, for private_key_jwt, its signing algorithms.
+    // token_endpoint_auth_methods_supported and, for the JWT methods, their signing algorithms.
     private void AddClientAuthenticationMethods(Dictionary<string, object> entries)
     {
         if (Options.Discovery.ShowTokenEndpointAuthenticationMethods)
@@ -331,9 +336,20 @@ public class DiscoveryResponseGenerator : IDiscoveryResponseGenerator
 
             entries.Add(OidcConstants.Discovery.TokenEndpointAuthenticationMethodsSupported, types);
 
+            var algorithms = new List<string>();
             if (types.Contains(OidcConstants.EndpointAuthenticationMethods.PrivateKeyJwt))
             {
-                entries.Add("token_endpoint_auth_signing_alg_values_supported", OidcServerConstants.SupportedSigningAlgorithms.ToArray());
+                algorithms.AddRange(OidcServerConstants.SupportedSigningAlgorithms);
+            }
+
+            if (types.Contains(OidcConstants.EndpointAuthenticationMethods.ClientSecretJwt))
+            {
+                algorithms.AddRange(OidcServerConstants.SupportedSymmetricSigningAlgorithms);
+            }
+
+            if (algorithms.Count > 0)
+            {
+                entries.Add("token_endpoint_auth_signing_alg_values_supported", algorithms.ToArray());
             }
         }
     }

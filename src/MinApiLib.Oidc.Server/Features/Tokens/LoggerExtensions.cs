@@ -100,6 +100,15 @@ internal static partial class LoggerExtensions
     [LoggerMessage(0x6064, LogLevel.Debug, "{clientId} token exchange request validation success")]
     public static partial void TokenExchangeValidationSuccess(this ILogger logger, string clientId);
 
+    [LoggerMessage(0x6065, LogLevel.Debug, "Start validation of JWT bearer token request")]
+    public static partial void StartJwtBearerValidation(this ILogger logger);
+
+    [LoggerMessage(0x6066, LogLevel.Debug, "{clientId} JWT bearer token request validation success, issuer {issuer}")]
+    public static partial void JwtBearerValidationSuccess(this ILogger logger, string clientId, string issuer);
+
+    [LoggerMessage(0x6067, LogLevel.Error, "The keys of trusted issuer {issuer} could not be read")]
+    public static partial void TrustedIssuerKeysError(this ILogger logger, Exception exception, string issuer);
+
     [LoggerMessage(0x6600, LogLevel.Trace, "Creating response for client credentials request")]
     public static partial void CreatingClientCredentialsResponse(this ILogger logger);
 

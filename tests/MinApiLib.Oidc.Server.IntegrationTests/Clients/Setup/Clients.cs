@@ -164,6 +164,41 @@ internal class Clients
                     RedirectUris = { "http://code_only" }
                 },
 
+                // Clients used by ClientSecretJwtClient and JwtBearerGrantClient integration tests.
+                new Client
+                {
+                    ClientId = "client.secretjwt",
+                    ClientSecrets =
+                    {
+                        new Secret { Type = SecretTypes.SymmetricKey, Value = ClientSecretJwtClient.Key },
+                        new Secret { Type = SecretTypes.SymmetricKey, Value = ClientSecretJwtClient.ExpiredKey, Expiration = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
+                    },
+                    AllowedGrantTypes = GrantTypes.ClientCredentials,
+                    AllowedScopes = { "api1" }
+                },
+                new Client
+                {
+                    ClientId = "client.hashedsecret",
+                    ClientSecrets = { new Secret(ClientSecretJwtClient.Key.Sha256()) },
+                    AllowedGrantTypes = GrantTypes.ClientCredentials,
+                    AllowedScopes = { "api1" }
+                },
+                new Client
+                {
+                    ClientId = "client.jwtbearer",
+                    ClientSecrets = { new Secret("secret".Sha256()) },
+                    AllowedGrantTypes = GrantTypes.JwtBearer,
+                    AllowOfflineAccess = true,
+                    AllowedScopes = { "api1", "api2" }
+                },
+                new Client
+                {
+                    ClientId = "client.jwtbearer.other",
+                    ClientSecrets = { new Secret("secret".Sha256()) },
+                    AllowedGrantTypes = GrantTypes.JwtBearer,
+                    AllowedScopes = { "api1" }
+                },
+
                 // Clients used by TokenExchangeClient integration tests.
                 new Client
                 {

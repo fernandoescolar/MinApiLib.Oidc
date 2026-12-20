@@ -354,6 +354,61 @@ public static class OidcServerBuilderCustomServiceExtensions
     }
 
     /// <summary>
+    /// Adds client authentication with <c>client_secret_jwt</c>: assertions signed with an HMAC of a secret of type
+    /// <see cref="OidcServerConstants.SecretTypes.SymmetricKey"/>.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddClientSecretJwtAuthentication(this IOidcServerBuilder builder)
+        => builder.AddClientSecretJwtAuthentication<ClientSecretJwtSecretValidator>();
+
+    /// <summary>
+    /// Adds client authentication with <c>client_secret_jwt</c>, with a validator of the host that, for example, reads
+    /// keys stored encrypted.
+    /// </summary>
+    /// <typeparam name="T">The validator.</typeparam>
+    /// <param name="builder">The builder.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddClientSecretJwtAuthentication<T>(this IOidcServerBuilder builder)
+        where T : ClientSecretJwtSecretValidator
+    {
+        builder.Services.TryAddTransient<IReplayCache, DefaultReplayCache>();
+        builder.AddSecretParser<ClientSecretJwtSecretParser>();
+        builder.AddSecretValidator<T>();
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Adds a store of the issuers whose JWTs are accepted as grants, and enables the JWT bearer grant (RFC 7523).
+    /// </summary>
+    /// <typeparam name="T">The store.</typeparam>
+    /// <param name="builder">The builder.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddTrustedIssuerStore<T>(this IOidcServerBuilder builder)
+        where T : class, ITrustedIssuerStore
+    {
+        builder.Services.AddTransient<ITrustedIssuerStore, T>();
+        builder.Services.Configure<OidcServerOptions>(options => options.JwtBearerGrant.Enabled = true);
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Adds the resolver of the users that assertions of trusted issuers name.
+    /// </summary>
+    /// <typeparam name="T">The resolver.</typeparam>
+    /// <param name="builder">The builder.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddJwtBearerSubjectResolver<T>(this IOidcServerBuilder builder)
+        where T : class, IJwtBearerSubjectResolver
+    {
+        builder.Services.AddTransient<IJwtBearerSubjectResolver, T>();
+
+        return builder;
+    }
+
+    /// <summary>
     /// Adds a client configuration validator.
     /// </summary>
     /// <typeparam name="T"></typeparam>
@@ -430,6 +485,17 @@ public static class OidcServerBuilderCustomServiceExtensions
 
         return httpBuilder;
     }
+
+    /// <summary>
+    /// Adds configuration for the HttpClient that reads the published keys of trusted issuers.
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="configureClient">The configuration callback.</param>
+    /// <returns></returns>
+    public static IHttpClientBuilder AddTrustedIssuerKeysHttpClient(this IOidcServerBuilder builder, Action<HttpClient>? configureClient = null)
+        => builder.Services.AddHttpClient(OidcServerConstants.HttpClients.TrustedIssuerKeysHttpClient)
+            .ConfigureHttpClient(configureClient ?? (client => client.Timeout = TimeSpan.FromSeconds(OidcServerConstants.HttpClients.DefaultTimeoutSeconds)))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 
     /// <summary>
     /// Adds configuration for the HttpClient used for JWT request_uri requests.

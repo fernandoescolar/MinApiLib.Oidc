@@ -90,6 +90,12 @@ public static class OidcServerConstants
         public const string X509CertificateName = "X509Name";
         public const string X509CertificateBase64 = "X509CertificateBase64";
         public const string JsonWebKey = "JWK";
+
+        /// <summary>
+        /// A symmetric key for <c>client_secret_jwt</c>. Unlike a shared secret it cannot be stored hashed, because the
+        /// server computes the same HMAC as the client.
+        /// </summary>
+        public const string SymmetricKey = "SymmetricKey";
     }
 
     public static class ProfileDataCallers
@@ -111,6 +117,7 @@ public static class OidcServerConstants
         public const string DeviceCodeValidation = "DeviceCodeValidation";
         public const string ResourceOwnerValidation = "ResourceOwnerValidation";
         public const string TokenExchangeValidation = "TokenExchangeValidation";
+        public const string JwtBearerValidation = "JwtBearerValidation";
     }
 
     public static readonly IEnumerable<string> SupportedSigningAlgorithms = new List<string>
@@ -126,6 +133,14 @@ public static class OidcServerConstants
         SecurityAlgorithms.EcdsaSha256,
         SecurityAlgorithms.EcdsaSha384,
         SecurityAlgorithms.EcdsaSha512
+    };
+
+    /// <summary>The HMAC algorithms accepted in <c>client_secret_jwt</c> assertions, and nowhere else.</summary>
+    public static readonly IEnumerable<string> SupportedSymmetricSigningAlgorithms = new List<string>
+    {
+        SecurityAlgorithms.HmacSha256,
+        SecurityAlgorithms.HmacSha384,
+        SecurityAlgorithms.HmacSha512
     };
 
     public enum RsaSigningAlgorithm
@@ -184,6 +199,7 @@ public static class OidcServerConstants
         public const int DefaultTimeoutSeconds = 10;
         public const string JwtRequestUriHttpClient = "OidcServer:JwtRequestUriClient";
         public const string BackChannelLogoutHttpClient = "OidcServer:BackChannelLogoutClient";
+        public const string TrustedIssuerKeysHttpClient = "OidcServer:TrustedIssuerKeysClient";
     }
 
     public static class NonceAuthorization

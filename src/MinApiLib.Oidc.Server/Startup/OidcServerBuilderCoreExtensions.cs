@@ -95,6 +95,7 @@ public static class OidcServerBuilderCoreExtensions
         builder.Services.AddDistributedMemoryCache();
 
         builder.AddJwtRequestUriHttpClient();
+        builder.AddTrustedIssuerKeysHttpClient();
         builder.AddBackChannelLogoutHttpClient();
 
         return builder;

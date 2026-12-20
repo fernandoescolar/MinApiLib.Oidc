@@ -29,5 +29,9 @@ public static class GrantType
     /// <c>actor_token</c>, and gets an access token for the subject.
     /// </summary>
     public const string TokenExchange = "urn:ietf:params:oauth:grant-type:token-exchange";
+    /// <summary>
+    /// JWT bearer authorization grant (RFC 7523 section 2.1): a JWT of a trusted issuer is the grant.
+    /// </summary>
+    public const string JwtBearer = "urn:ietf:params:oauth:grant-type:jwt-bearer";
     public const string NoncePattern = "urn:auth:nonce";
 }

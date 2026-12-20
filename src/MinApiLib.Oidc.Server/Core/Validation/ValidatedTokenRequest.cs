@@ -95,4 +95,9 @@ public class ValidatedTokenRequest : ValidatedRequest
     /// <c>urn:ietf:params:oauth:grant-type:token-exchange</c> request.
     /// </summary>
     public ValidatedTokenExchange? TokenExchange { get; set; }
+
+    /// <summary>
+    /// Gets or sets the validated assertion (RFC 7523), for a <c>urn:ietf:params:oauth:grant-type:jwt-bearer</c> request.
+    /// </summary>
+    public ValidatedJwtBearerAssertion? JwtBearerAssertion { get; set; }
 }

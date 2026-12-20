@@ -45,6 +45,9 @@ public class GrantTypes
     public static ICollection<string> TokenExchange =>
         new[] { GrantType.TokenExchange };
 
+    public static ICollection<string> JwtBearer =>
+        new[] { GrantType.JwtBearer };
+
     public static ICollection<string> CodeAndNonce =>
         new[] { GrantType.AuthorizationCode, GrantType.NoncePattern };
 }

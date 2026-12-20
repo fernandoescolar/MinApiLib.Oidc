@@ -22,6 +22,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
     private readonly ITokenRequestGrantValidator _deviceCode;
     private readonly ITokenRequestGrantValidator _password;
     private readonly ITokenRequestGrantValidator _tokenExchange;
+    private readonly ITokenRequestGrantValidator _jwtBearer;
     private readonly ITokenRequestGrantValidator _extensionGrant;
 
     public TokenRequestValidator(OidcServerOptions options,
@@ -37,6 +38,11 @@ internal class TokenRequestValidator : ITokenRequestValidator
         IRefreshTokenStore refreshTokenStore,
         IReferenceTokenStore referenceTokenStore,
         ITokenValidator tokenValidator,
+        ITrustedIssuerStore trustedIssuers,
+        ITrustedIssuerKeyService trustedIssuerKeys,
+        IJwtBearerSubjectResolver jwtBearerSubjects,
+        IIssuerNameService issuerName,
+        IReplayCache replayCache,
         IEventService events,
         TimeProvider clock,
         ILogger<TokenRequestValidator> logger)
@@ -52,6 +58,7 @@ internal class TokenRequestValidator : ITokenRequestValidator
         _deviceCode = new DeviceCodeGrantValidator(deviceCodeValidator);
         _password = new ResourceOwnerPasswordGrantValidator(resourceOwnerValidator, scopeValidator, profile, events);
         _tokenExchange = new TokenExchangeGrantValidator(tokenValidator, scopeValidator, profile, clock);
+        _jwtBearer = new JwtBearerGrantValidator(trustedIssuers, trustedIssuerKeys, jwtBearerSubjects, issuerName, replayCache, scopeValidator, profile, clock);
         _extensionGrant = new ExtensionGrantTokenRequestValidator(extensionGrantValidator, scopeValidator, profile);
     }
 
@@ -129,6 +136,8 @@ internal class TokenRequestValidator : ITokenRequestValidator
             OidcConstants.GrantTypes.DeviceCode => _deviceCode,
             OidcConstants.GrantTypes.Password => _password,
             OidcConstants.GrantTypes.TokenExchange => _tokenExchange,
+            // While it is disabled, an extension grant of the host can handle this grant type.
+            OidcConstants.GrantTypes.JwtBearer when _options.JwtBearerGrant.Enabled => _jwtBearer,
             _ => _extensionGrant
         };
 

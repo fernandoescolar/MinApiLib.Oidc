@@ -41,7 +41,9 @@ public class Startup
         builder.AddProfileService<CustomProfileService>();
 
         builder.AddJwtBearerClientAuthentication();
+        builder.AddClientSecretJwtAuthentication();
         builder.AddSecretValidator<ConfirmationSecretValidator>();
+        builder.AddInMemoryTrustedIssuers(TrustedIssuers.Get());
     }
 
     public void Configure(IApplicationBuilder app)

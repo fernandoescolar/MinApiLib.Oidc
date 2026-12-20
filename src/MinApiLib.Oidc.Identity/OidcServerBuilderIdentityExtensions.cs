@@ -60,6 +60,7 @@ public static class OidcServerBuilderIdentityExtensions
         services.TryAddScoped<IdentitySessionUserFactory<TUser>>();
         services.TryAddScoped<IdentitySessionValidator<TUser>>();
         builder.AddResourceOwnerValidator<IdentityResourceOwnerPasswordValidator<TUser>>();
+        builder.AddJwtBearerSubjectResolver<IdentityJwtBearerSubjectResolver<TUser>>();
 
         if (options.ValidateSessionCookie)
         {

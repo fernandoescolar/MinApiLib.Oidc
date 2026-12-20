@@ -65,6 +65,8 @@ global using Microsoft.Extensions.Options;
 global using Microsoft.Extensions.Primitives;
 global using Microsoft.Net.Http.Headers;
 global using Microsoft.IdentityModel.Tokens;
+global using JsonWebToken = Microsoft.IdentityModel.JsonWebTokens.JsonWebToken;
+global using JsonWebTokenHandler = Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler;
 global using System.ComponentModel;
 global using System.Collections.Concurrent;
 global using System.Collections.Frozen;

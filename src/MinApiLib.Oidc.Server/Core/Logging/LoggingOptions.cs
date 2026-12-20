@@ -24,7 +24,8 @@ public class LoggingOptions
             OidcConstants.TokenRequest.Code,
             OidcConstants.TokenRequest.CodeVerifier,
             OidcConstants.TokenRequest.SubjectToken,
-            OidcConstants.TokenRequest.ActorToken
+            OidcConstants.TokenRequest.ActorToken,
+            OidcConstants.TokenRequest.Assertion
         };
 
     /// <summary>

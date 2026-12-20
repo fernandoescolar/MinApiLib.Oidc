@@ -19,6 +19,16 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
     /// <param name="options">The options.</param>
     /// <param name="logger">The logger.</param>
     public JwtBearerClientAssertionSecretParser(OidcServerOptions options, ILogger<JwtBearerClientAssertionSecretParser> logger)
+        : this(options, (ILogger)logger)
+    {
+    }
+
+    /// <summary>
+    /// Initializes a new instance of a class derived from <see cref="JwtBearerClientAssertionSecretParser"/>.
+    /// </summary>
+    /// <param name="options">The options.</param>
+    /// <param name="logger">The logger.</param>
+    protected JwtBearerClientAssertionSecretParser(OidcServerOptions options, ILogger logger)
     {
         _options = options;
         _logger = logger;
@@ -30,7 +40,7 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
     /// <value>
     /// The authentication method.
     /// </value>
-    public string AuthenticationMethod => OidcConstants.EndpointAuthenticationMethods.PrivateKeyJwt;
+    public virtual string AuthenticationMethod => OidcConstants.EndpointAuthenticationMethods.PrivateKeyJwt;
 
     /// <summary>
     /// Tries to find a JWT client assertion token in the request body that can be used for authentication
@@ -93,12 +103,20 @@ public class JwtBearerClientAssertionSecretParser : ISecretParser
         return null;
     }
 
+    /// <summary>
+    /// Whether this parser handles assertions signed with the algorithm. HMAC assertions are <c>client_secret_jwt</c>,
+    /// which <see cref="ClientSecretJwtSecretParser"/> handles, so one request never counts as two authentication methods.
+    /// </summary>
+    /// <param name="algorithm">The <c>alg</c> header of the assertion.</param>
+    protected virtual bool HandlesAlgorithm(string? algorithm)
+        => !OidcServerConstants.SupportedSymmetricSigningAlgorithms.Contains(algorithm, StringComparer.Ordinal);
+
     private string? GetClientIdFromToken(string token)
     {
         try
         {
             var jwt = new JwtSecurityToken(token);
-            return jwt.Subject;
+            return HandlesAlgorithm(jwt.Header.Alg) ? jwt.Subject : null;
         }
         catch (Exception e)
         {

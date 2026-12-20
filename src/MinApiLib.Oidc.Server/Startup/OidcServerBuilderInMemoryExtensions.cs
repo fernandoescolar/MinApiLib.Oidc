@@ -145,6 +145,19 @@ public static class OidcServerBuilderInMemoryExtensions
     }
 
     /// <summary>
+    /// Trusts the issuers given, kept in memory, and enables the JWT bearer grant (RFC 7523).
+    /// </summary>
+    /// <param name="builder">The builder.</param>
+    /// <param name="issuers">The trusted issuers.</param>
+    /// <returns></returns>
+    public static IOidcServerBuilder AddInMemoryTrustedIssuers(this IOidcServerBuilder builder, IEnumerable<TrustedIssuer> issuers)
+    {
+        builder.Services.AddSingleton(issuers);
+
+        return builder.AddTrustedIssuerStore<InMemoryTrustedIssuerStore>();
+    }
+
+    /// <summary>
     /// Adds the in memory stores.
     /// </summary>
     /// <param name="builder">The builder.</param>
