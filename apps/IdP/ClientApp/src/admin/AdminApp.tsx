@@ -16,6 +16,7 @@ import { DirectoriesPage, DirectoryEditPage } from './DirectoriesPage';
 import { TrustedIssuersPage } from './TrustedIssuersPage';
 import { SessionsPage } from './SessionsPage';
 import { KeysPage } from './KeysPage';
+import { LdapServerPage } from './LdapServerPage';
 import { ScimPage } from './ScimPage';
 import { EventsPage } from './EventsPage';
 
@@ -30,6 +31,7 @@ const navItems: { path: string; label: string }[] = [
   { path: '/directories', label: 'LDAP directories' },
   { path: '/trusted-issuers', label: 'Trusted issuers' },
   { path: '/scim', label: 'SCIM provisioning' },
+  { path: '/ldap', label: 'LDAP server' },
   { path: '/sessions', label: 'Sessions & tokens' },
   { path: '/keys', label: 'Signing keys' },
   { path: '/events', label: 'Events' },
@@ -85,6 +87,7 @@ function Shell({ model }: { model: ConsoleModel }) {
         <Route path="/directories/:alias" element={<DirectoryEditPage />} />
         <Route path="/trusted-issuers" element={<TrustedIssuersPage />} />
         <Route path="/scim" element={<ScimPage />} />
+        <Route path="/ldap" element={<LdapServerPage />} />
         <Route path="/sessions" element={<SessionsPage />} />
         <Route path="/keys" element={<KeysPage />} />
         <Route path="/events" element={<EventsPage />} />

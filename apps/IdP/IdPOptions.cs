@@ -49,6 +49,8 @@ public sealed class IdPOptions
 
     public PasswordOptions Password { get; set; } = new();
 
+    public LdapOptions Ldap { get; set; } = new();
+
     public SeedOptions Seed { get; set; } = new();
 
     public sealed class StorageOptions
@@ -140,6 +142,47 @@ public sealed class IdPOptions
         public int MaxFailedAttempts { get; set; } = 5;
 
         public int LockoutMinutes { get; set; } = 5;
+    }
+
+    /// <summary>The LDAP server, which lets other applications read the users and groups. Off by default.</summary>
+    public sealed class LdapOptions
+    {
+        public bool Enabled { get; set; }
+
+        /// <summary>The name everything is under.</summary>
+        public string BaseDn { get; set; } = "dc=example,dc=com";
+
+        /// <summary>The address to listen on; all of them by default.</summary>
+        public string? Address { get; set; }
+
+        /// <summary>The port that starts in clear and changes to TLS with StartTLS. Empty for none.</summary>
+        public int? Port { get; set; } = 389;
+
+        /// <summary>The port with TLS from the start, when there is a certificate. Empty for none.</summary>
+        public int? TlsPort { get; set; } = 636;
+
+        public LdapCertificateOptions Certificate { get; set; } = new();
+
+        /// <summary>Accepts passwords without TLS. Only for a trusted network.</summary>
+        public bool AllowPasswordsInClear { get; set; }
+
+        /// <summary>
+        /// Lets applications check the password of a user with a bind. Never for users with a second factor, which a bind
+        /// cannot ask for.
+        /// </summary>
+        public bool AllowUsers { get; set; }
+    }
+
+    public sealed class LdapCertificateOptions
+    {
+        /// <summary>A PEM file with the certificate and its chain, or a PFX file. It is read again when it changes.</summary>
+        public string? Path { get; set; }
+
+        /// <summary>The PEM file of the private key, when it is not in <see cref="Path"/>.</summary>
+        public string? KeyPath { get; set; }
+
+        /// <summary>The password of the PFX file.</summary>
+        public string? Password { get; set; }
     }
 
     /// <summary>

@@ -75,6 +75,13 @@ builder.Services.AddScim(options =>
     .AddAuthenticator<ScimTokenAuthenticator>();
 
 // The users, with ASP.NET Core Identity over MongoDB: passwords, lockout, e-mail tokens, TOTP, recovery codes, passkeys.
+builder.Services.AddSingleton<LdapNames>();
+if (settings.Ldap.Enabled)
+{
+    builder.Services.AddSingleton<LdapCertificate>();
+    builder.Services.AddSingleton<IConfigureOptions<LdapServerOptions>, LdapServerSettings>();
+}
+
 var identity = builder.Services.AddIdentityCore<IdPUser>(options =>
     {
         options.User.RequireUniqueEmail = false;
@@ -141,6 +148,15 @@ builder.Services.AddScoped<FlowPageRenderer>();
 builder.Services.AddScoped<LoginRenderer>();
 builder.Services.AddScoped<AccountEmails>();
 builder.Services.AddHostedService<Bootstrap>();
+if (settings.Ldap.Enabled)
+{
+    // After the bootstrap, so the database is ready for the first client.
+    builder.Services.AddLdapServer()
+        .AddContainer<LdapUsers>()
+        .AddContainer<LdapGroups>()
+        .AddAuthenticator<LdapAccountAuthenticator>();
+}
+
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 if (settings.ForwardedHeaders)

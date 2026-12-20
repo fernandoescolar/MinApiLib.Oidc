@@ -37,6 +37,9 @@ so every change is listed under *Unreleased*.
 - **Users of LDAP directories in `apps/IdP`.** The users of Active Directory, OpenLDAP and others sign in with the
   password they have there. Their accounts, groups and attributes are copied on each sign-in, and an optional
   synchronization disables the ones that leave.
+- **An LDAP server in `apps/IdP`.** Applications that only speak LDAP read the users and groups, with accounts created in
+  the administration console. It is read-only, needs TLS and is off by default. Applications can also check the password
+  of a user with a bind, when `IdP:Ldap:AllowUsers` allows it and the user has no second factor.
 - **Trusted issuers and `client_secret_jwt` in `apps/IdP`.** The administration console manages the issuers whose JWTs
   clients exchange for access tokens (RFC 7523), and adds symmetric keys to clients, stored encrypted with Data
   Protection. Clients can also use `private_key_jwt`.
@@ -68,6 +71,11 @@ so every change is listed under *Unreleased*.
 - **`MinApiLib.Oidc.Server.EntityFramework`, `MinApiLib.Oidc.Identity.EntityFramework` and
   `MinApiLib.Scim.EntityFramework`.** The stores of the server and of ASP.NET Core Identity, and the SCIM filters, on
   Entity Framework Core, in a context of the host. Tested on SQLite and PostgreSQL.
+- **`MinApiLib.Ldap`.** A managed LDAPv3 client without native libraries: simple bind, paged search, StartTLS and LDAPS,
+  with filters and distinguished names. See [its README](src/MinApiLib.Ldap/README.md).
+- **`MinApiLib.Ldap.Server`.** A read-only LDAPv3 server for .NET hosts. The host implements `ILdapContainer` and
+  `ILdapAuthenticator`; the server has the protocol, the filters, the pages and the limits. See
+  [its README](src/MinApiLib.Ldap.Server/README.md).
 - **`MinApiLib.Oidc.Redis`.** Redis replay caches: `AddRedisReplayCache()` for the server and
   `AddRedisDPoPReplayCache()` for APIs that use `MinApiLib.Oidc.JwtBearer`. Each DPoP proof and client assertion is
   recorded with one `SET NX`, so it is accepted once across every instance. They share the connection of the Redis

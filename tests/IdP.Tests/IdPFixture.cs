@@ -29,6 +29,9 @@ public sealed class IdPFixture : IAsyncLifetime
     /// <summary>The connection string of the database, for the test that looks inside it.</summary>
     public string ConnectionString { get; private set; } = default!;
 
+    /// <summary>The certificate of the LDAP server.</summary>
+    public string LdapCertificatePath => Path.Combine(_contentRoot, "ldap.pem");
+
     public IIdPDatabase Db => Factory.Services.GetRequiredService<IIdPDatabase>();
 
     public async ValueTask InitializeAsync()
@@ -41,6 +44,8 @@ public sealed class IdPFixture : IAsyncLifetime
             """{"src/main.tsx":{"file":"assets/main.js","css":["assets/main.css"],"isEntry":true}}""");
         await File.WriteAllTextAsync(Path.Combine(_contentRoot, "wwwroot", "assets", "main.js"), "// stub");
         await File.WriteAllTextAsync(Path.Combine(_contentRoot, "wwwroot", "assets", "main.css"), "/* stub */");
+
+        await File.WriteAllTextAsync(Path.Combine(_contentRoot, "ldap.pem"), Features.LdapAccounts.LdapTestData.CreateCertificate());
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
@@ -56,6 +61,13 @@ public sealed class IdPFixture : IAsyncLifetime
                 ["IdP:Admin:Password"] = AdminPassword,
                 ["IdP:Admin:Email"] = "admin@example.com",
                 ["IdP:Registration:Enabled"] = "true",
+                ["IdP:Ldap:Enabled"] = "true",
+                ["IdP:Ldap:BaseDn"] = Features.LdapAccounts.LdapTestData.BaseDn,
+                ["IdP:Ldap:Address"] = "127.0.0.1",
+                ["IdP:Ldap:Port"] = "0",
+                ["IdP:Ldap:TlsPort"] = "0",
+                ["IdP:Ldap:Certificate:Path"] = Path.Combine(_contentRoot, "ldap.pem"),
+                ["IdP:Ldap:AllowUsers"] = "true",
                 ["IdP:Seed:ApiScopes:0:Name"] = "orders.read",
                 ["IdP:Seed:ApiScopes:0:DisplayName"] = "Read orders",
                 ["Logging:LogLevel:Default"] = "Warning"

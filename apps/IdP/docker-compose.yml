@@ -27,6 +27,11 @@ services:
       # IdP__Email__Smtp__Port: "587"
       # IdP__Email__Smtp__UserName: ...
       # IdP__Email__Smtp__Password: ...
+      # The LDAP server, for applications that only speak LDAP. Publish the port 636 and mount the certificate too:
+      # IdP__Ldap__Enabled: "true"
+      # IdP__Ldap__BaseDn: dc=example,dc=com
+      # IdP__Ldap__Certificate__Path: /certs/ldap.pem
+      # IdP__Ldap__Certificate__KeyPath: /certs/ldap.key
     depends_on:
       mongodb:
         condition: service_healthy

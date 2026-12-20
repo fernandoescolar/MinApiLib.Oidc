@@ -214,6 +214,22 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                 });
 
             migrationBuilder.CreateTable(
+                name: "LdapAccounts",
+                columns: table => new
+                {
+                    Name = table.Column<string>(type: "text", nullable: false),
+                    Hash = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedBy = table.Column<string>(type: "text", nullable: true),
+                    ExpiresAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    LastUsedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_LdapAccounts", x => x.Name);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PersistedGrants",
                 columns: table => new
                 {
@@ -578,6 +594,9 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
 
             migrationBuilder.DropTable(
                 name: "IdentityResources");
+
+            migrationBuilder.DropTable(
+                name: "LdapAccounts");
 
             migrationBuilder.DropTable(
                 name: "PersistedGrants");

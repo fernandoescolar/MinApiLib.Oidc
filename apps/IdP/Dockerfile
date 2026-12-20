@@ -20,6 +20,7 @@ WORKDIR /repo
 COPY global.json Directory.Build.props Directory.Packages.props dotnet.config .editorconfig ./
 COPY samples/ClientApp.targets samples/
 COPY src/MinApiLib.Ldap/MinApiLib.Ldap.csproj src/MinApiLib.Ldap/
+COPY src/MinApiLib.Ldap.Server/MinApiLib.Ldap.Server.csproj src/MinApiLib.Ldap.Server/
 COPY src/MinApiLib.Oidc.DPoP/MinApiLib.Oidc.DPoP.csproj src/MinApiLib.Oidc.DPoP/
 COPY src/MinApiLib.Oidc.Server/MinApiLib.Oidc.Server.csproj src/MinApiLib.Oidc.Server/
 COPY src/MinApiLib.Oidc.Server.EntityFramework/MinApiLib.Oidc.Server.EntityFramework.csproj src/MinApiLib.Oidc.Server.EntityFramework/
@@ -56,5 +57,7 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     ConnectionStrings__Sqlite="Data Source=/data/idp.db"
 # Health: GET /health answers 200 when the database is reachable.
 EXPOSE 8080
+# The LDAP server, when it is enabled.
+EXPOSE 389 636
 USER $APP_UID
 ENTRYPOINT ["dotnet", "IdP.dll"]

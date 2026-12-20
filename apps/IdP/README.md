@@ -30,9 +30,10 @@ docker compose -f apps/IdP/docker-compose.yml up
 | Sign-in | User name or e-mail and password, with lockout; a second factor with an authenticator app (TOTP) and recovery codes; passkeys (WebAuthn), as the only factor and for `acr_values=phr`; the password of an LDAP directory (Active Directory, OpenLDAP); external OpenID Connect providers (Google, Microsoft Entra ID, another instance of this server, ...), configured at run time; `acr_values=mfa` to require a second factor; `acr_values=idp:<alias>` to skip the login page |
 | Accounts | The first administrator with a setup code; self-registration (optional, with or without e-mail verification), e-mail verification, forgotten password, consent page with remembered consents, device verification page |
 | Account console (`/account`) | Profile and free attributes, e-mail change with verification, password, authenticator app, passkeys, applications with access (revoke), linked external accounts, sign out everywhere, own activity |
-| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; sessions and tokens (revoke); signing keys; audit events with filters |
+| Administration console (`/admin`) | Dashboard; clients (every setting of the server's client model, secrets shown once); identity resources, API scopes and API resources; trusted issuers of the JWT bearer grant; users (credentials, roles, groups, claims, attributes, passkeys, linked accounts, sessions, activity, disable, delete); roles; groups (roles and members); external identity providers; LDAP directories; the accounts of the LDAP server; sessions and tokens (revoke); signing keys; audit events with filters |
 | Administration API (`/api/admin`) | The same operations as JSON. From the console, with the session cookie and an antiforgery header; from scripts, with an access token of this server for the `OidcServerApi` scope issued to a user with the `admin` role |
 | SCIM provisioning (`/scim/v2`) | SCIM 2.0 (RFC 7643, RFC 7644) for Microsoft Entra ID, Okta and other provisioning systems: `/Users` and `/Groups` with filters, paging, sorting, `PATCH` and `.search`, the enterprise user extension, discovery (`/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas`). Authenticated by SCIM tokens created in the administration console. See [SCIM provisioning](#scim-provisioning) |
+| LDAP server | Read-only LDAPv3 over TLS with the users and groups, for applications that only speak LDAP. Off by default. See [LDAP server](#ldap-server) |
 | Operations | One database for everything, data protection keys included: MongoDB, PostgreSQL, SQLite or memory (see [Storage](#storage)); Redis for the distributed cache and the replay cache, so several instances can run together; `/health`; events kept for a configurable number of days; forwarded headers for reverse proxies; e-mails through SMTP, or to the log when no server is configured |
 
 The users' claims come from the user document: `sub`, `name`, `given_name`, `family_name`, `preferred_username`,
@@ -60,6 +61,13 @@ Everything is in the `IdP` section of `appsettings.json`, so as environment vari
 | `IdP__Admin__UserName`, `IdP__Admin__Password`, `IdP__Admin__Email` | `admin`, none, none | The first administrator, created at startup when there is a password and nobody has the `admin` role |
 | `IdP__Setup__Code` | generated | The code `/setup` asks for to create the first administrator, of at least 8 characters |
 | `IdP__Setup__CodeLifetimeMinutes` | `60` | How long a generated setup code works |
+| `IdP__Ldap__Enabled` | `false` | The [LDAP server](#ldap-server) |
+| `IdP__Ldap__BaseDn` | `dc=example,dc=com` | The name everything is under |
+| `IdP__Ldap__Address` | all | The address it listens on |
+| `IdP__Ldap__Port`, `IdP__Ldap__TlsPort` | `389`, `636` | The port with StartTLS and the one with TLS from the start |
+| `IdP__Ldap__Certificate__Path`, `__KeyPath`, `__Password` | | A PEM file and the one of its key, or a PFX file and its password. A renewed certificate is used without a restart |
+| `IdP__Ldap__AllowPasswordsInClear` | `false` | Accepts passwords without TLS. Only for a trusted network |
+| `IdP__Ldap__AllowUsers` | `false` | Lets applications check the password of a user with a bind |
 | `IdP__Registration__Enabled` | `true` | Users can create their own account |
 | `IdP__Registration__RequireEmailVerification` | `false` | A new account must verify its e-mail before signing in |
 | `IdP__Password__RequiredLength`, `RequireDigit`, `RequireUppercase`, `RequireLowercase`, `RequireNonAlphanumeric` | `8`, `false`... | The password rules |
@@ -110,6 +118,32 @@ would have.
 A local account with the same user name is never linked to the one of a directory: that sign-in is refused, and the log
 says why. If a directory does not answer, its users and whoever signs in for the first time have to wait, and the others
 are not affected. The users of a deleted directory stay, and an administrator can give them a password here.
+
+### LDAP server
+
+Applications that only speak LDAP can read the users and groups of this server, with
+[MinApiLib.Ldap.Server](../../src/MinApiLib.Ldap.Server/README.md). It is read-only and off by default. Turn it on with a
+certificate, then create an account for each application in **LDAP server** in the administration console:
+
+```bash
+docker run -p 8080:8080 -p 636:636 -v ./certs:/certs:ro \
+  -e IdP__Ldap__Enabled=true -e IdP__Ldap__BaseDn=dc=example,dc=com \
+  -e IdP__Ldap__Certificate__Path=/certs/ldap.pem -e IdP__Ldap__Certificate__KeyPath=/certs/ldap.key \
+  ghcr.io/fernandoescolar/minapilib-oidc-idp
+```
+
+| Name | What |
+|---|---|
+| `cn=<account>,ou=services,<base>` | The accounts of the applications, to bind. They are not in the searches |
+| `uid=<user name>,ou=users,<base>` | `inetOrgPerson`: `cn`, `displayName`, `givenName`, `sn`, `mail`, `telephoneNumber`, `title`, `departmentNumber`, `employeeNumber`, `preferredLanguage`, and `memberOf` and `entryUUID` when they are asked for |
+| `cn=<group>,ou=groups,<base>` | `groupOfNames`: `cn`, `description`, `member` |
+
+- Disabled users are not there. An e-mail address that is not verified is left out, because LDAP cannot say so and
+  applications know people by it.
+- Deleting an account ends its access at once, in the connections that are open too.
+- Many applications check the password of a user by binding as that user. `IdP__Ldap__AllowUsers` allows it. Wrong
+  passwords count for the lockout of the login page. **Users with a second factor cannot bind**, because LDAP has no way to
+  ask for it. Prefer OpenID Connect where the application has it: here the application sees the password.
 
 ### Storage
 
@@ -237,13 +271,14 @@ build installs the frontend's packages and builds it when its sources change; wh
 | [Startup/](Startup) | The choice of the database, and the first data: the `admin` role, the administrator, the standard resources and `IdP:Seed` |
 | [Identity/](Identity) | What the identity provider adds to [MinApiLib.Oidc.Identity](../../src/MinApiLib.Oidc.Identity/README.md) and the Identity stores: the profile service (names, group roles, groups, attributes), sign-in (`amr`, `acr`, `idp`), the second-factor and passkey state of a sign-in, the account e-mails, and the manager that registers an OpenID Connect handler for each external provider at run time |
 | [Directories/](Directories) | The sign-in and the synchronization of the users of the LDAP directories, with [MinApiLib.Ldap](../../src/MinApiLib.Ldap/README.md) |
+| [Ldap/](Ldap) | The users and groups in the LDAP server of [MinApiLib.Ldap.Server](../../src/MinApiLib.Ldap.Server/README.md), its accounts and its certificate |
 | [Auditing/](Auditing) | The audit events of the identity provider, and the event sink that writes them and the server's events to the database |
 | [Scim/](Scim) | The SCIM providers of [MinApiLib.Scim](../../src/MinApiLib.Scim/README.md): the users and groups as SCIM resources, and the SCIM token authenticator |
 | [Infrastructure/](Infrastructure) | The page renderer, the API authentication filter (cookie + antiforgery header, or local API bearer token), e-mail |
 | [Features/](Features) | The endpoints, one folder each (below), and the few types several of them share |
 | `Features/<Area>/` | The pages of the sign-in flow: [SignIn](Features/SignIn) (login, second factor, passkeys, external providers, logout), [Registration](Features/Registration) (with e-mail verification), [PasswordReset](Features/PasswordReset), [Authorization](Features/Authorization) (consent, device verification) and [Site](Features/Site) (home, error, and the shells of the two consoles) |
 | [Features/Account/](Features/Account) | The JSON API of the account console (`/api/account`) |
-| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [Directories](Features/Directories), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
+| `Features/<Resource>/` | The administration API (`/api/admin`): [Clients](Features/Clients), [IdentityResources](Features/IdentityResources), [ApiScopes](Features/ApiScopes), [ApiResources](Features/ApiResources), [Users](Features/Users), [Roles](Features/Roles), [Groups](Features/Groups), [Grants](Features/Grants), [Keys](Features/Keys), [Events](Features/Events), [IdentityProviders](Features/IdentityProviders), [Directories](Features/Directories), [LdapAccounts](Features/LdapAccounts), [TrustedIssuers](Features/TrustedIssuers), [ScimTokens](Features/ScimTokens), [Dashboard](Features/Dashboard) |
 | [ClientApp/](ClientApp) | The React frontend: `src/flow` (the sign-in pages), `src/account` (the account console), `src/admin` (the administration console), `src/components/ui.tsx` (the UI kit), `src/api.ts` (the JSON client) |
 
 Every endpoint, page or JSON API, is a vertical slice over [MinApiLib](https://github.com/fernandoescolar/MinApiLib):

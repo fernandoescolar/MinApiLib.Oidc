@@ -22,6 +22,8 @@ public interface IIdPDatabase
 
     IRepository<ScimTokenDocument> ScimTokens { get; }
 
+    IRepository<LdapAccountDocument> LdapAccounts { get; }
+
     IRepository<SetupCodeDocument> SetupCodes { get; }
 
     IEventRepository Events { get; }

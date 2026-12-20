@@ -417,6 +417,32 @@ export interface NewScimTokenResult {
   value: string;
 }
 
+export interface LdapAccountModel {
+  name: string;
+  dn: string;
+  createdAt: string;
+  createdBy: string | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  expired: boolean;
+}
+
+export interface LdapServerModel {
+  enabled: boolean;
+  baseDn: string;
+  port: number | null;
+  tlsPort: number | null;
+  startTls: boolean;
+  passwordsInClear: boolean;
+  usersCanBind: boolean;
+  accounts: LdapAccountModel[];
+}
+
+export interface NewLdapAccountResult {
+  account: LdapAccountModel;
+  password: string;
+}
+
 export type DirectorySecurity = 'ldaps' | 'startTls' | 'none';
 
 export interface DirectorySync {

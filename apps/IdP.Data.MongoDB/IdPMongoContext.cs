@@ -22,6 +22,7 @@ public sealed class IdPMongoContext
         DirectorySyncs = database.GetCollection<DirectorySyncDocument>("directorySyncs");
         Events = database.GetCollection<EventDocument>("events");
         ScimTokens = database.GetCollection<ScimTokenDocument>("scimTokens");
+        LdapAccounts = database.GetCollection<LdapAccountDocument>("ldapAccounts");
         SetupCodes = database.GetCollection<SetupCodeDocument>("setupCodes");
         DataProtectionKeys = database.GetCollection<DataProtectionKeyDocument>("dataProtectionKeys");
     }
@@ -43,6 +44,8 @@ public sealed class IdPMongoContext
     public IMongoCollection<EventDocument> Events { get; }
 
     public IMongoCollection<ScimTokenDocument> ScimTokens { get; }
+
+    public IMongoCollection<LdapAccountDocument> LdapAccounts { get; }
 
     public IMongoCollection<SetupCodeDocument> SetupCodes { get; }
 

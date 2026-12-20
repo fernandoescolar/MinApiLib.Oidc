@@ -19,6 +19,8 @@ internal sealed class MongoIdPDatabase(IdPMongoContext context, OidcServerMongoC
 
     public IRepository<ScimTokenDocument> ScimTokens { get; } = new MongoRepository<ScimTokenDocument>(context.ScimTokens);
 
+    public IRepository<LdapAccountDocument> LdapAccounts { get; } = new MongoRepository<LdapAccountDocument>(context.LdapAccounts);
+
     public IRepository<SetupCodeDocument> SetupCodes { get; } = new MongoRepository<SetupCodeDocument>(context.SetupCodes);
 
     public IEventRepository Events { get; } = new MongoEventRepository(context.Events);

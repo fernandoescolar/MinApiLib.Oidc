@@ -449,6 +449,32 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                     b.ToTable("IdentityProviders", (string)null);
                 });
 
+            modelBuilder.Entity("IdP.Data.LdapAccountDocument", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("LdapAccounts", (string)null);
+                });
+
             modelBuilder.Entity("IdP.Data.ScimTokenDocument", b =>
                 {
                     b.Property<string>("Id")

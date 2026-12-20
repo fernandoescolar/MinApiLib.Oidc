@@ -3,6 +3,9 @@
 
 global using System.Buffers.Text;
 global using System.Net;
+global using System.Net.Security;
+global using System.Linq.Expressions;
+global using System.Runtime.CompilerServices;
 global using System.Security.Claims;
 global using System.Text.Json;
 global using System.Text.Json.Serialization;
@@ -36,6 +39,7 @@ global using IdP.Data.MongoDB;
 global using IdP.Identity;
 global using IdP.Directories;
 global using MinApiLib.Ldap;
+global using MinApiLib.Ldap.Server;
 global using MinApiLib.Oidc.Server.Core.Infrastructure;
 global using MinApiLib.Oidc.Server.Features.DeviceFlow;
 global using MinApiLib.Oidc.Server.Features.Session;
@@ -51,6 +55,7 @@ global using System.Text.Encodings.Web;
 global using System.Text.Json.Nodes;
 global using System.Text.Json.Serialization.Metadata;
 global using IdP;
+global using IdP.Ldap;
 global using IdP.Scim;
 global using IdP.Startup;
 global using Microsoft.Data.Sqlite;

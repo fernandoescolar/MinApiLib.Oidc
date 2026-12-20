@@ -212,6 +212,22 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
                 });
 
             migrationBuilder.CreateTable(
+                name: "LdapAccounts",
+                columns: table => new
+                {
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    Hash = table.Column<string>(type: "TEXT", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    CreatedBy = table.Column<string>(type: "TEXT", nullable: true),
+                    ExpiresAt = table.Column<DateTime>(type: "TEXT", nullable: true),
+                    LastUsedAt = table.Column<DateTime>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_LdapAccounts", x => x.Name);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PersistedGrants",
                 columns: table => new
                 {
@@ -576,6 +592,9 @@ namespace IdP.Data.EntityFramework.Migrations.Sqlite
 
             migrationBuilder.DropTable(
                 name: "IdentityResources");
+
+            migrationBuilder.DropTable(
+                name: "LdapAccounts");
 
             migrationBuilder.DropTable(
                 name: "PersistedGrants");

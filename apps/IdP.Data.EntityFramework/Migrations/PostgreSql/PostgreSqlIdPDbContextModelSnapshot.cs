@@ -455,6 +455,32 @@ namespace IdP.Data.EntityFramework.Migrations.PostgreSql
                     b.ToTable("IdentityProviders", (string)null);
                 });
 
+            modelBuilder.Entity("IdP.Data.LdapAccountDocument", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("LdapAccounts", (string)null);
+                });
+
             modelBuilder.Entity("IdP.Data.ScimTokenDocument", b =>
                 {
                     b.Property<string>("Id")

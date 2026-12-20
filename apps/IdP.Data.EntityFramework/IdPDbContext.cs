@@ -28,6 +28,8 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
 
     public DbSet<ScimTokenDocument> ScimTokens => Set<ScimTokenDocument>();
 
+    public DbSet<LdapAccountDocument> LdapAccounts => Set<LdapAccountDocument>();
+
     public DbSet<SetupCodeDocument> SetupCodes => Set<SetupCodeDocument>();
 
     public DbSet<DataProtectionKeyDocument> DataProtectionKeys => Set<DataProtectionKeyDocument>();
@@ -93,6 +95,11 @@ public abstract class IdPDbContext(DbContextOptions options) : DbContext(options
         {
             token.ToTable("ScimTokens");
             token.HasIndex(t => t.Hash).IsUnique();
+        });
+        modelBuilder.Entity<LdapAccountDocument>(account =>
+        {
+            account.ToTable("LdapAccounts");
+            account.HasKey(a => a.Name);
         });
         modelBuilder.Entity<SetupCodeDocument>().ToTable("SetupCodes");
         modelBuilder.Entity<DataProtectionKeyDocument>().ToTable("DataProtectionKeys");

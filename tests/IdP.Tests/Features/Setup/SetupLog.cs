@@ -8,7 +8,7 @@ public sealed class SetupLog : ILoggerProvider, ILogger
 {
     private readonly ConcurrentQueue<string> _messages = new();
 
-    public IReadOnlyList<string> Codes => _messages.SelectMany(m => Regex.Matches(m, "[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}")).Select(m => m.Value).ToList();
+    public IReadOnlyList<string> Codes => _messages.SelectMany(m => Regex.Matches(m, "(?<=setup code )[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}")).Select(m => m.Value).ToList();
 
     public ILogger CreateLogger(string categoryName) => this;
 

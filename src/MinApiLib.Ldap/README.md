@@ -54,3 +54,4 @@ password: a server takes it as an anonymous bind and answers that it is right.
 ## The protocol
 
 `MinApiLib.Ldap.Protocol` has the messages and `LdapCodec`, which reads and writes them.
+[MinApiLib.Ldap.Server](../MinApiLib.Ldap.Server/README.md) is a read-only server on them.

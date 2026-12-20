@@ -48,3 +48,5 @@ global using DotNet.Testcontainers.Builders;
 global using MinApiLib.Ldap;
 global using MinApiLib.Ldap.Testing;
 global using IdP.Directories;
+global using IdP.Ldap;
+global using MinApiLib.Ldap.Server;
